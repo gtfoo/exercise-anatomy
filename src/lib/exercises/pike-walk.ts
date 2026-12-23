@@ -1,8 +1,9 @@
 import type { CurvePoint, Exercise } from "./types";
 
-// One pike walk from a Mixamo clip, converted bone for bone: from a straight
-// arm plank the feet walk in toward the hands until the body is folded into
-// a pike (t = 0.46), then walk back out. The hamstrings and calves are on
+// One pike walk from a Mixamo clip, converted bone for bone, then
+// its steps planted (tools/myo/plant_clip.py): from a straight arm plank the
+// hands and feet walk in toward each other until the body is folded into a
+// pike (t = 0.46), then walk back out. The hamstrings and calves are on
 // stretch at the pike; the shoulders carry more of the weight the higher
 // the hips go. Activation is qualitative.
 

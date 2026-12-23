@@ -32,6 +32,13 @@ letter and a one-line task strands the *why*.
       captures. Pickleball serve's wrist bends 78 degrees at the backswing.
       `from: owner, 2026-12 · "find all exercises with gripping and fix if they are broken"`
 
+- [x] **Plank, burpee and pike walk no longer slide.** Done 2026-12-23. The
+      captures let hands and feet skate: a foot dragged 41 cm getting down
+      to the plank, 113 cm in the burpee, whose feet also kicked back before
+      the hands were down. Each is now still while it is on the floor and
+      lifted when it travels (`tools/myo/plant_clip.py`).
+      `from: owner, 2026-12-23 · "fix plank, burpee and pike walk sliding too"`
+
 - [x] **Yoga that moves like a person.** Done 2026-12-23. Hands and feet slid
       about under hips that never moved, and whole poses blended at once.
       Redrawn in the order they are done, hands and feet planted, one foot

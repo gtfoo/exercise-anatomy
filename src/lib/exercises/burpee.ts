@@ -1,6 +1,7 @@
 import type { CurvePoint, Exercise } from "./types";
 
-// One burpee from a Mixamo clip, converted bone for bone: t = 0 at the
+// One burpee from a Mixamo clip, converted bone for bone, then
+// its hands and feet planted (tools/myo/plant_clip.py): t = 0 at the
 // bottom of the push-up, the feet jump in, the body stands and jumps with
 // the arms overhead, lands, squats, the hands go down and the feet kick
 // back to the bottom again. Activation is qualitative.

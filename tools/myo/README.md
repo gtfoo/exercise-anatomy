@@ -107,6 +107,14 @@ page makes (`src/components/grip.ts`; keep `BAR_LIE` and `WRIST_BEND` the same
 in both), locks the elbows under a bar held overhead, and brings a sprinter's
 elbows in from too far behind. The capture is kept as `<slug>.captured.glb`.
 
+## Hands and feet that skate
+
+`plant_clip.py <slug>` goes after `floor_clip.py`, on a capture whose hands or
+feet slide while they are down (plank, burpee, pike-walk). `PLANTS` in it says
+when each one is down; there it is held still, and between two places it is
+lifted over the floor. Running `floor_clip.py` again afterwards is not needed;
+to start over, convert and floor the clip again first.
+
 ## On the floor
 
 `floor_clip.py <slug>` goes last, on the converted GLB: it measures the figure's
