@@ -16,11 +16,17 @@ negative. The figure rests upright at the origin, facing +Z, feet at z = 0.
 `root` is the pelvis displacement from rest in metres.
 """
 
+import functools
 import json
 import math
+import multiprocessing
 import os
 import sys
 
+# The solvers' matrices are 3 by 3: numpy's own threads only get in each other's way (two strokes took 24 minutes of
+# processor time in 2.5 minutes and had not finished).
+for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
+    os.environ.setdefault(_v, "1")
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -96,6 +102,7 @@ PRONATE = [0.0, 1.0, 0.0, 0.0]
 rig = load_rig()  # app frame: Y-up, +Z forward, metres
 L_THIGH = float(np.linalg.norm(rig["knee.l"] - rig["hip.l"]))
 L_SHIN = float(np.linalg.norm(rig["ankle.l"] - rig["knee.l"]))
+GRIP = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "src", "lib", "grips.json")))  # fit_grip.py
 FOOT = rig["toe.l"] - rig["ankle.l"]  # rest foot vector, ankle -> toe
 L_UPPER = float(np.linalg.norm(rig["elbow.l"] - rig["shoulder.l"]))
 L_FORE = float(np.linalg.norm(rig["wrist.l"] - rig["elbow.l"]))
@@ -1191,37 +1198,102 @@ def crab_walk_sample(t):
 # The owner's reference (sweat.com/exercises/ab-roller, 2026-09-19): kneeling, a hand on each handle directly
 # below the chest, lean forward with a neutral spine so the wheel rolls out, pull it back with the abdominals.
 # The knees stay planted; the thighs and trunk open out toward one line and the arms reach along it.
+#
+# The wheel leads (owner, 2026-12-23: smoother, and the grips corrected). Before, the wrists were aimed at the axle,
+# so the palms sank below it and the fingers into the floor, straight down past a handle nothing held; and the
+# elbows and trunk each followed a curve of their own. Now the wheel rolls on one smooth curve, the hands are closed
+# on its handles, the elbows stay locked just short of straight, and the trunk tips as far as those arms need.
 WHEEL_R = 0.10
+ROLL_HANDS = 0.125  # each hand's middle on its handle, this far from the wheel's (NativeFigure's attachWheel)
+ROLL_WHEEL = (0.70, 1.36)  # the axle ahead of the knees: under the shoulders' front, and at full reach
+ROLL_THIGH = (16.0, 60.0)  # the thighs from upright; as far as a neutral spine allows, not flat to the floor
+ROLL_PITCH = (42.0, 68.0)  # the backs of the hands from hanging toward level: the palms press down on the handles
+ROLL_ELBOW = 12.0  # bent this little throughout
+ROLL_TUCK = (2.0, 7.0)  # the pelvis tucked under against the arch, more as the lever lengthens
 
 
-def ab_roller_stage(thigh_deg, trunk_deg, hand_ahead):
-    """Knees on the floor at z = 0 with the shins behind; the thigh and trunk by angle (rx: positive tips the
-    hips and shoulders forward); the hands on the wheel's axle, hand_ahead in front of the shoulders."""
+def min_jerk(u):
+    """0 to 1 starting and stopping with neither speed nor acceleration: how a hand moves between two rests."""
+    u = max(0.0, min(1.0, u))
+    return u * u * u * (10 - 15 * u + 6 * u * u)
+
+
+def mirror_q(q):
+    return [q[0], -q[1], -q[2], q[3]]
+
+
+def handle_hand(axis_w, down_w, grip="handle"):
+    """The right hand's turn (3x3) with its handle along axis_w toward the thumb, and the hand, square to that,
+    pointing along down_w."""
+    def frame(a, d):
+        a = np.asarray(a, float) / np.linalg.norm(a)
+        d = np.asarray(d, float) - np.dot(d, a) * a
+        d = d / np.linalg.norm(d)
+        return np.column_stack([a, d, np.cross(a, d)])
+    return frame(axis_w, down_w) @ frame(GRIP[grip]["design"]["axis"], (0.0, -1.0, 0.0)).T
+
+
+def held_arm(shoulder, wrist, H, elbow_way):
+    """The right arm from shoulder to wrist with the hand turned H (3x3): the elbow out toward elbow_way, the upper
+    arm turned so the elbow bends as a hinge, and the forearm turned with the hand, so the wrist bends but never
+    twists. Returns the bones' rotations and what the forearm's turn from full supination comes to, degrees."""
+    elbow = two_link_3d(shoulder, wrist, L_UPPER, L_FORE, np.asarray(elbow_way, float))
+    u, f = elbow - shoulder, wrist - elbow
+    u, f = u / np.linalg.norm(u), f / np.linalg.norm(f)
+    crease = f - np.dot(f, u) * u  # the forearm folds toward the inside of the elbow
+    U = _qmat(aim(u, crease))
+    d = H @ np.array([0.0, -1.0, 0.0])
+    ax = np.cross(d, f)
+    sn = float(np.linalg.norm(ax))
+    F = _qmat(q_axis(ax / sn, math.atan2(sn, float(np.dot(d, f))))) @ H if sn > 1e-9 else H  # the hand's own turn, swung onto the forearm
+    F0 = _qmat(aim(f, np.cross(U[:, 0], -f)))  # unturned: the elbow's hinge axis carried down the forearm
+    turned = math.degrees(math.atan2(float(np.dot(np.cross(F0[:, 0], F[:, 0]), -f)), float(np.dot(F0[:, 0], F[:, 0]))))
+    return {"upper_arm.R": qmul(q_from_matrix(U), rest_fix("shoulder.r", "elbow.r")),
+            "forearm.R": qmul(q_from_matrix(F), rest_fix("elbow.r", "wrist.r")), "hand.R": q_from_matrix(H)}, turned
+
+
+def ab_roller_stage(s):
+    """The rollout s of the way out (0 kneeling over the wheel, 1 full reach): the knees on the floor at z = 0 with
+    the shins behind, the hips over them by the thighs' angle, the hands on the handles."""
+    lerp = lambda ab: ab[0] + (ab[1] - ab[0]) * s
     q = all_ident()
-    thigh, trunk = thigh_deg * DEG, trunk_deg * DEG
-    knee = np.array([0.0, 0.06, 0.0])
-    hip = knee + np.array([0.0, math.cos(thigh), math.sin(thigh)]) * L_THIGH
-    root, pelvis_pos = root_for_hip(hip, rx(trunk))
-    q["pelvis"], q["spine"] = rx(trunk), rx(trunk)
-    q["neck"], q["head"] = rx(trunk - 12 * DEG), rx(trunk - 25 * DEG)  # the neck in line, the eyes to the floor ahead
+    thigh = lerp(ROLL_THIGH) * DEG
+    hip = np.array([0.0, 0.06, 0.0]) + np.array([0.0, math.cos(thigh), math.sin(thigh)]) * L_THIGH
+    phi = lerp(ROLL_PITCH) * DEG
+    H = handle_hand((1.0, 0.0, 0.0), (0.0, -math.cos(phi), math.sin(phi)))
+    wrist = np.array([-ROLL_HANDS, WHEEL_R, lerp(ROLL_WHEEL)]) - H @ np.array(GRIP["handle"]["design"]["point"])
+    span = math.sqrt(L_UPPER ** 2 + L_FORE ** 2 + 2 * L_UPPER * L_FORE * math.cos(ROLL_ELBOW * DEG))
+
+    def body(trunk_deg):
+        trunk, pelvis = rx(trunk_deg * DEG), rx((trunk_deg - lerp(ROLL_TUCK)) * DEG)
+        root, pelvis_pos = root_for_hip(hip, pelvis)
+        l5 = pelvis_pos + q_rot(pelvis, rig["l5"] - rig["pelvis"])
+        return trunk, pelvis, root, l5 + q_rot(trunk, rig["shoulder.r"] - rig["l5"])
+
+    lo, hi = 35.0, 100.0  # tipping the trunk brings the shoulders down and forward onto the arms
+    for _ in range(40):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if np.linalg.norm(body(mid)[3] - wrist) > span else (lo, mid)
+    trunk_deg = (lo + hi) / 2
+    trunk, pelvis, root, shoulder = body(trunk_deg)
+    q["pelvis"], q["spine"] = pelvis, trunk
+    q["neck"], q["head"] = rx((trunk_deg - 10) * DEG), rx((trunk_deg - 22) * DEG)  # the neck in line, the eyes to the floor ahead
     for S in ("L", "R"):
         q["thigh." + S], q["shin." + S], q["foot." + S] = rx(thigh), rx(90 * DEG), rx(120 * DEG)  # shins on the floor, toes back
-    for S, side in (("L", "l"), ("R", "r")):
-        shoulder = shoulder_from(pelvis_pos, rx(trunk), side)
-        hand = np.array([shoulder[0], WHEEL_R, shoulder[2] + hand_ahead])
-        up_a, fo_a, _ = two_link(shoulder, hand, L_UPPER, L_FORE, bend_forward=False)
-        q["upper_arm." + S], q["forearm." + S] = rx(up_a), qmul(rx(fo_a), PRONATE)
-        q["hand." + S] = q["fingers." + S] = qmul(rx(fo_a), PRONATE)  # gripping the handles
-    return {"root": [round(float(v), 4) for v in root], "q": q}
+    arm, turned = held_arm(shoulder, wrist, H, (-1.0, -0.15, -0.25))
+    arm["fingers.R"] = arm["hand.R"]  # the site closes them on the handle (grips.json)
+    q.update(arm)
+    q.update({k[:-1] + "L": mirror_q(v) for k, v in arm.items()})
+    AB_DEBUG[round(s, 4)] = {"trunk": trunk_deg, "shoulder": shoulder, "wrist": wrist, "turned": turned, "span": float(np.linalg.norm(shoulder - wrist)) - span}
+    return {"root": [round(float(v), 5) for v in root], "q": q}
+
+
+AB_DEBUG = {}
 
 
 def ab_roller_sample(t):
-    """One rollout from kneeling: out over the first half, back over the second."""
-    f = 0.5 - 0.5 * math.cos(2 * math.pi * t)
-    thigh = 18 + (60 - 18) * f  # as far as a neutral spine allows, not flat to the floor
-    trunk = 62 + (74 - 62) * f
-    ahead = 0.08 + (0.46 - 0.08) * f
-    return ab_roller_stage(thigh, trunk, ahead)
+    """One rollout from kneeling: out over the first half, a moment at full reach, and back."""
+    return ab_roller_stage(min_jerk(t / 0.52) if t < 0.54 else 1.0 - min_jerk((t - 0.56) / 0.44))
 
 
 # ---------- nine from sweat.com (the owner's references, 2026-09-19) ----------
@@ -1434,6 +1506,7 @@ def straight_leg_raise_sample(t):
 STANCE = 0.20  # each foot this far from the midline
 
 
+@functools.lru_cache(maxsize=None)
 def rest_fix(a, b):
     """The least rotation taking the rig's rest direction of the bone from joint a to joint b onto straight
     down. The designs aim each bone as if it hung straight down at rest, but the figure's upper arm hangs 10
@@ -1504,6 +1577,9 @@ def _sdf(field, pts):
     return out
 
 
+_SKIN_PARTS = {}  # each arm's skin by the parts asked for
+
+
 def arm_skin_world(side, q_up, q_fo, q_ha, shoulder_w, pelvis_pos, qp, qs, parts=(1, 2, 3)):
     """The arm's sampled skin vertices mostly skinned to one of `parts` (1 upper arm, 2 forearm, 3 hand), skinned
     by the arm's bone rotations (world, from rest) and the torso's; with the elbow and wrist."""
@@ -1513,8 +1589,10 @@ def arm_skin_world(side, q_up, q_fo, q_ha, shoulder_w, pelvis_pos, qp, qs, parts
     el_w = shoulder_w + R_up @ (el - sh)
     wr_w = el_w + R_fo @ (wr - el)
     l5_w = pelvis_pos + q_rot(qp, rig["l5"] - rig["pelvis"])
-    keep = np.isin(w.argmax(axis=1), parts)
-    v, w = v[keep], w[keep]
+    if (side, parts) not in _SKIN_PARTS:
+        keep = np.isin(w.argmax(axis=1), parts)
+        _SKIN_PARTS[side, parts] = v[keep], w[keep]
+    v, w = _SKIN_PARTS[side, parts]
     world = (w[:, :1] * (l5_w + (v - rig["l5"]) @ _qmat(qs).T) + w[:, 1:2] * (shoulder_w + (v - sh) @ R_up.T)
              + w[:, 2:3] * (el_w + (v - el) @ R_fo.T) + w[:, 3:4] * (wr_w + (v - wr) @ R_ha.T))
     return world, el_w, wr_w
@@ -1621,10 +1699,9 @@ SERVE_HUMERUS_OUT = 130.0  # a serve's racket drop turns the arm well past 90 de
 # forehand and backhand turn their arms out further than they need, and their armpits creased into the chest.
 WRIST_ULNAR, WRIST_RADIAL = 35.0, 20.0  # the wrist bends further toward the little finger than toward the thumb
 # The handle lies diagonally across the palm, from the heel of the hand to the base of the index finger, so the
-# racket leaves the thumb side tilted this far toward the fingers. Held square across the palm instead, a racket
+# racket leaves the thumb side tilted toward the fingers (grips.json). Held square across the palm instead, a racket
 # in line with a straight arm (a serve's contact) wanted the wrist bent 90 degrees, and fell 49 degrees short of
-# upright (owner, 2026-10-11: the serve did not look right). NativeFigure draws the racket at the same tilt.
-GRIP_ANGLE = 30.0
+# upright (owner, 2026-10-11: the serve did not look right).
 
 
 def _humerus_neutral(f, u):
@@ -1680,12 +1757,12 @@ def _fk_arm(S, f, plane, elev, turn, elbow, pron, wflex, wdev):
     u = _qmat(f["trunk"]) @ np.array([side * math.sin(e) * math.sin(a), -math.cos(e), math.sin(e) * math.cos(a)])
     n, _ = _humerus_neutral(f, u[None])
     th = math.radians(turn) * (1.0 if S == "R" else -1.0)
-    z = n[0] * math.cos(th) + np.cross(u, n[0]) * math.sin(th)
-    x = np.cross(-u, z)
+    z = n[0] * math.cos(th) + cross(u, n[0]) * math.sin(th)
+    x = cross(-u, z)
     U = np.column_stack([x, -u, z])
     b = math.radians(elbow)
     d = math.cos(b) * u + math.sin(b) * z
-    F0 = np.column_stack([x, -d, np.cross(x, -d)])
+    F0 = np.column_stack([x, -d, cross(x, -d)])
     Ry, Sw = _grip_pose(S, pron, wflex, wdev)
     F = F0 @ Ry
     q_up = qmul(q_from_matrix(U), rest_fix("shoulder." + s, "elbow." + s))
@@ -1706,20 +1783,23 @@ def arm_bounds(S, hum_out=HUMERUS_OUT):
 ARM_SCALE = np.array([40.0, 40.0, 40.0, 40.0, 40.0, 30.0, 15.0])  # how far each joint moves before it is "a lot"
 
 
-# Where a held racket or paddle is, as NativeFigure draws it: along the racket's way from the palm (7 cm down the
-# hand), its head's centre this far along and its half width across the hand.
+# Where a held racket or paddle is, as NativeFigure draws it: along the racket's way from the grip (_grip_point), its head's centre this far along and its half width across the hand.
 PROPS = {"racket": {"along": (0.2, 0.3, 0.42, 0.52, 0.58), "head": 0.42, "half": 0.12},
          "paddle": {"along": (0.12, 0.2, 0.28, 0.36), "head": 0.25, "half": 0.10}}
+
+
+def _grip_point(S, q, wr):
+    """Where hand S holds the middle of its handle, from its wrist (grips.json)."""
+    p = np.array(GRIP["handle"]["design"]["point"]) * ([1, 1, 1] if S == "R" else [-1, 1, 1])
+    return wr + _qmat(q["hand." + S]) @ p
 
 
 def _prop_points(prop, q, wr, S="R"):
     """Points on the racket or paddle a hand holds: down its length and across its head."""
     P = PROPS[prop]
-    H = _qmat(q["hand." + S])
-    h = H @ np.array([0.0, -1.0, 0.0])  # down the hand, toward the fingers
     way = _racket_way(S, q)
-    across = H @ np.cross(_racket_local(S), [0.0, 0.0, 1.0])  # the head's width, in the hand's x-y plane
-    palm = wr + h * 0.07
+    across = _qmat(q["hand." + S]) @ np.cross(_racket_local(S), [0.0, 0.0, 1.0])  # the head's width, along the palm
+    palm = _grip_point(S, q, wr)
     pts = [palm + way * d for d in P["along"]]
     c = palm + way * P["head"]
     pts += [c + across * P["half"], c - across * P["half"]]
@@ -1752,6 +1832,25 @@ def _points_clear(f, pts):
     return worst
 
 
+def _reach(S, f, q, wr):
+    """What of the arm is to be on its target: the wrist, or as far as the hand holds something (f's `grips`, 0 to
+    1) the grip. Aimed by the wrist, a closed hand sat 9 cm off its handle (owner, 2026-12-23)."""
+    w = f.get("grips", {}).get(S, 0.0)
+    return wr if w == 0.0 else wr + (_grip_point(S, q, wr) - wr) * w
+
+
+def _wrap(deg):
+    return (deg + 180.0) % 360.0 - 180.0
+
+
+def _grip_roll(S, q, n):
+    """How far round the handle a hand has hold of it: from the racket's face (its normal n) to the palm, degrees."""
+    H = _qmat(q["hand." + S])
+    way, palm = H @ _racket_local(S), H @ np.array([0.0, 0.0, 1.0])
+    palm = palm - way * float(palm @ way)
+    return math.degrees(math.atan2(float(cross(n, palm) @ way), float(n @ palm)))
+
+
 def _arm_cost(S, f, x, target=None, g=None, prior=None, prior_scale=None, other=None, g_weight=1.0):
     """What an arm at joint angles x costs: its hand away from target (2 cm counts 1), its racket away from g
     (10 degrees counts 1, times g_weight: how much the hand holds it), leaving the middle of its ranges, its skin in the body (steeply), its hand in the
@@ -1760,8 +1859,14 @@ def _arm_cost(S, f, x, target=None, g=None, prior=None, prior_scale=None, other=
     s = S.lower()
     q, el, wr = _fk_arm(S, f, *x)
     c = 0.5 * ((x[4] / TURN) ** 2 + (x[5] / WRIST_FLEX) ** 2 + (x[6] / WRIST_DEV) ** 2 + (x[2] / 90.0) ** 2)
+    if "elbows_below" in f:  # the upper arm raised no higher than it need be, or the elbow wings up beside the head
+        c += (max(0.0, x[1] - f["elbows_below"]) / 10.0) ** 2
+    if "face" in f:  # the hand keeps its place round the handle: it does not roll in the fist (25 degrees counts 1)
+        n, roll = f["face"]
+        if S in roll:
+            c += (_wrap(_grip_roll(S, q, n) - roll[S]) / 25.0) ** 2
     if target is not None:
-        c += float(np.sum((wr - target) ** 2)) / 0.02 ** 2
+        c += float(np.sum((_reach(S, f, q, wr) - target) ** 2)) / 0.02 ** 2
     if g is not None:
         ang = math.degrees(math.acos(max(-1.0, min(1.0, float(np.dot(_racket_way(S, q), g))))))
         c += g_weight * (ang / 10.0) ** 2
@@ -1798,7 +1903,6 @@ def _fit_arm(S, f, target, g, prev=None, seed=0, other=None, g_weight=1.0, pose=
     joint (_fk_arm's order, None for a joint left free): how a stroke uses each joint at that stage, so that
     among the arms that would put the racket there the one chosen moves as a player's does. A stage asking for
     what no arm can do gets the nearest arm that can."""
-    from scipy.optimize import minimize
     rng = np.random.default_rng(seed)
     bounds = arm_bounds(S, hum_out)
     lo, hi = np.array([b[0] for b in bounds]), np.array([b[1] for b in bounds])
@@ -1810,12 +1914,20 @@ def _fit_arm(S, f, target, g, prev=None, seed=0, other=None, g_weight=1.0, pose=
         named = [(i, float(v)) for i, v in enumerate(pose) if v is not None]
         cost = lambda x: base(x) + sum(((x[i] - v) / 25.0) ** 2 for i, v in named)
         starts.insert(0, np.array([v if v is not None else (a + b) / 2 for v, (a, b) in zip(pose, bounds)], dtype=float))
-    best = None
-    for x0 in starts:
-        r = minimize(cost, x0, method="L-BFGS-B", bounds=bounds, options={"maxiter": 200})
-        if best is None or r.fun < best.fun:
-            best = r
-    return best.x
+    # each start on its own process, since none needs another's answer
+    with multiprocessing.get_context("fork").Pool(int(os.environ.get("EA_POOL", 7)), _fit_worker, (cost, bounds)) as pool:
+        return min(pool.map(_fit_from, starts, chunksize=1), key=lambda r: r[0])[1]
+
+
+def _fit_worker(cost, bounds):
+    global _FIT
+    _FIT = cost, bounds
+
+
+def _fit_from(x0):
+    from scipy.optimize import minimize
+    r = minimize(_FIT[0], x0, method="L-BFGS-B", bounds=_FIT[1], options={"maxiter": 200})
+    return float(r.fun), r.x
 
 
 def _refine_arm(S, f, x0, target=None, g=None, other=None, last=None, g_weight=1.0, hum_out=HUMERUS_OUT):
@@ -1836,6 +1948,7 @@ def _refine_arm(S, f, x0, target=None, g=None, other=None, last=None, g_weight=1
     return minimize(cost, start, method="L-BFGS-B", bounds=arm_bounds(S, hum_out), options={"maxiter": 80}).x
 
 
+SOLVE_N = 64  # frames a stroke's arms are solved at; a clip sampled finer (SAMPLES) splines their angles between
 HANDLE_GAP = 0.13  # the top hand on the handle, this far up it from the bottom hand (at 0.11 its fingers met the
 # bottom wrist for a frame as the racket turned)
 
@@ -1852,7 +1965,8 @@ def _racket_solve(keys, body=None, params=None, prop=None):
     `params(keys, t)` (a racket stroke's own by default; the kayak stroke has its own)."""
     base, params = body or _racket_body, params or _racket_params
     hum_out = keys[0][1].get("hum_out", HUMERUS_OUT)  # how far out this stroke turns the upper arm
-    kayak = base is not _racket_body
+    pinned = base is not _racket_body  # both hands on a prop that has its own path (a paddle, a two-hander's racket)
+    kayak = base is _kayak_body  # and the second half cycle the mirror of the first
 
     def body(**kw):
         f = base(**kw)
@@ -1862,16 +1976,23 @@ def _racket_solve(keys, body=None, params=None, prop=None):
     def left_goal(f, qR):
         """Where the left hand goes and the racket's way for it: on the handle above the right hand when it
         holds the racket (how much it holds: l_holds), else its own place."""
-        if kayak:
+        if pinned:  # its body asks for both grips on the shaft
             return f["hand_L"], f["g"]["L"], 1.0
         w = f["l_holds"]
         rd = _racket_way("R", qR)
-        handle = qR["_wrist"] + rd * HANDLE_GAP
+        handle = _grip_point("R", qR, qR["_wrist"]) + rd * HANDLE_GAP
+        f["grips"] = {"L": w}
         return f["hand_L"] + (handle - f["hand_L"]) * w, rd, w
 
-    # the stages
+    # the stages (of a mirrored cycle the first half's; the second half is theirs, side for side)
     fitted, prev = [], {"R": None, "L": None}
+    half = len(keys) // 2
+    other_side = lambda x: tuple(x[:6]) + (-x[6],)  # one arm's angles as the other's (_fk_arm; arm_bounds)
     for j, (tk, k) in enumerate(keys):
+        if kayak and half <= j < 2 * half:
+            twin = fitted[j - half][1]
+            fitted.append((tk, dict(k, r_arm=other_side(twin["l_arm"]), l_arm=other_side(twin["r_arm"]))))
+            continue
         if j == len(keys) - 1 and abs(tk - 1.0) < 1e-9 and k == keys[0][1]:
             fitted.append((tk, dict(k, r_arm=fitted[0][1]["r_arm"], l_arm=fitted[0][1]["l_arm"])))
             continue
@@ -1887,14 +2008,15 @@ def _racket_solve(keys, body=None, params=None, prop=None):
     # Every frame refined, so a correction never switches on or off between two frames, and round the loop twice,
     # the second time starting from where the first ended, so that the last frame meets the first.
     lastR = lastL = None
-    for rnd in range(2):
+    M = SOLVE_N
+    for rnd in range(3 if kayak else 2):
         xs = []
-        for i in range(N):
-            f = body(**params(fitted, i / N))
+        for i in range(M // 2 if kayak else M):
+            f = body(**params(fitted, i / M))
             # a racket arm has nothing to stay on: it follows its own splined angles (already continuous), moved only
             # to keep clear; held to its previous frame as well, it lagged its own swing, and at a serve's contact
             # the racket was still level when it should have been upright
-            xR = _refine_arm("R", f, f["r_arm"], f["hand_R"] if kayak else None, f["g"]["R"] if kayak else None, last=lastR if kayak else None, hum_out=hum_out)
+            xR = _refine_arm("R", f, f["r_arm"], f["hand_R"] if pinned else None, f["g"]["R"] if pinned else None, last=lastR if pinned else None, hum_out=hum_out)
             qR, _, wrR = _fk_arm("R", f, *xR)
             lastR = xR
             qR["_wrist"] = wrR
@@ -1904,15 +2026,21 @@ def _racket_solve(keys, body=None, params=None, prop=None):
             xL = _refine_arm("L", f, f["l_arm"], tL, gL, other=qR, last=lastL, g_weight=w, hum_out=hum_out)
             lastL = xL
             xs.append((xR, xL))
+        if kayak:  # the next half cycle starts where this one ends, the sides changed over
+            lastR, lastL = np.array(other_side(xs[-1][1])), np.array(other_side(xs[-1][0]))
+            xs += [(other_side(xL), other_side(xR)) for xR, xL in xs]
     # the joint angles smoothed a little round the loop (a frame either way), so an arm letting go of a limit it
     # was held against (the top hand on a turning handle) does so over a few frames, not one
     XR = _cyc_smooth(np.array([x[0] for x in xs]), 1.0)
     XL = _cyc_smooth(np.array([x[1] for x in xs]), 1.0)
+    from scipy.interpolate import CubicSpline
+    round_loop = lambda X: CubicSpline(np.arange(M + 1) / M, np.vstack([X, X[:1]]), bc_type="periodic")
+    XR, XL = round_loop(XR), round_loop(XL)
     out = []
     for i in range(N):
         f = body(**params(fitted, i / N))
-        qR, _, _ = _fk_arm("R", f, *XR[i])
-        qL, _, _ = _fk_arm("L", f, *XL[i])
+        qR, _, _ = _fk_arm("R", f, *XR(i / N))
+        qL, _, _ = _fk_arm("L", f, *XL(i / N))
         q = dict(f["q"])
         q.update(qR)
         q.update(qL)
@@ -1924,23 +2052,11 @@ def _racket_solve(keys, body=None, params=None, prop=None):
 RACKET_DEBUG = {}  # the last solve's working, for probes
 
 
-# The rig's hand axes (its local +x, +y) in the design hand's frame. They are fixed by the converter's alignment of
-# the hand (tools/blender/convert_clip.py) and were measured from converted clips, where they hold to 0.1 degree
-# in every frame: +y runs down the real hand, 13 degrees off the design's straight-down rest, and +x carries a
-# further 12-degree roll. NativeFigure draws the racket in the rig's frame, so the design's racket is put in the
-# same frame; taken in the design's own frame it came out 18 degrees from where the site drew it.
-RIG_HAND_X = {"R": np.array([-0.973, 0.117, 0.199]), "L": np.array([-0.973, -0.117, -0.199])}
-RIG_HAND_Y = {"R": np.array([-0.072, -0.973, 0.219]), "L": np.array([0.072, -0.973, 0.219])}
-
-
 def _racket_local(S):
-    """The racket's way in a hand's own (design) frame, as NativeFigure draws it: out of the thumb side along the
-    rig hand's +x on the right (on the left, the mirror: its -x), tilted GRIP_ANGLE toward the fingers (the rig
-    hand's +y), the handle lying diagonally across the palm."""
-    a = math.radians(GRIP_ANGLE)
-    x = RIG_HAND_X[S] if S == "R" else -RIG_HAND_X[S]
-    v = math.cos(a) * x + math.sin(a) * RIG_HAND_Y[S]
-    return v / float(np.linalg.norm(v))
+    """The handle's way in a hand's own (design) frame, as the closed hand holds it and NativeFigure draws it: out
+    of the thumb side, diagonally across the palm (grips.json; the left hand's the mirror)."""
+    a = np.array(GRIP["handle"]["design"]["axis"])
+    return a if S == "R" else a * [-1, 1, 1]
 
 
 def _racket_way(S, q):
@@ -2081,19 +2197,86 @@ def tennis_forehand_sample(t):
     ], t)
 
 
+# The two-handed backhand (rebuilt 2026-12-23). The racket has its own path, in the court's frame (x left, y up, z to
+# the net), and both hands stay where they hold it; the arms are solved to it. Driven by the right arm's joints, as the
+# one-handed strokes are, the racket went where that arm took it and the left hand chased the handle: its wrist bent
+# 79 degrees and the finish stopped in front of the face.
+# t, trunk's yaw and lean, knee bend, the right hand's grip, the racket's way from the hand to its head, its face
+BACKHAND = [
+    (0.0, 0, 6, 18, (0.00, 1.07, 0.38), (0.20, 0.80, 0.55), (-1.0, 0.1, 0.2)),  # ready
+    (0.18, 48, 7, 20, (0.24, 1.10, 0.27), (0.50, 0.80, -0.20), (0.1, 0.2, 0.95)),  # the unit turn, the head still up
+    (0.32, 72, 8, 23, (0.38, 1.00, 0.08), (0.35, 0.15, -0.92), (0.80, 0.45, 0.35)),  # taken back by the left hip
+    (0.43, 60, 10, 26, (0.36, 0.86, 0.12), (0.35, -0.55, -0.75), (0.93, 0.1, 0.3)),  # the head dropped below the ball
+    (0.53, 18, 8, 20, (0.25, 0.90, 0.44), (0.95, -0.18, 0.22), (-0.20, -0.05, 0.98)),  # contact, out in front
+    (0.61, -8, 6, 16, (0.05, 1.12, 0.52), (0.45, 0.50, 0.74), (-0.85, 0.0, 0.50)),  # through the ball and up
+    (0.69, -30, 5, 15, (-0.17, 1.36, 0.36), (-0.10, 0.98, 0.10), (-0.92, -0.1, 0.40)),
+    (0.78, -38, 5, 15, (-0.24, 1.43, 0.24), (-0.52, 0.42, -0.74), (-0.80, -0.45, 0.30)),  # the finish, over the right shoulder
+    (0.90, -14, 6, 17, (-0.09, 1.22, 0.36), (-0.12, 0.96, 0.18), (-0.98, -0.05, 0.25)),  # and back to ready
+]
+
+
+def _backhand_path(stages):
+    """The stages on one curve round the loop whose speed and its rate of change both carry on through every stage."""
+    from scipy.interpolate import CubicSpline
+    unit = lambda v: np.array(v) / float(np.linalg.norm(v))
+    rows = [np.concatenate([k[1:4], k[4], unit(k[5]), unit(k[6])]) for k in stages]
+    return CubicSpline([k[0] for k in stages] + [1.0], np.array(rows + rows[:1]), bc_type="periodic")
+
+
+def _backhand_params(keys, t):
+    v = BACKHAND_PATH[0](t % 1.0)
+    d = v[6:9] / float(np.linalg.norm(v[6:9]))
+    n = v[9:12] - d * float(v[9:12] @ d)
+    params = dict(yaw_deg=float(v[0]), lean_deg=float(v[1]), knee=float(v[2]), grip=v[3:6], way=d, face=n / float(np.linalg.norm(n)))
+    for a in ("r_arm", "l_arm"):
+        if a in keys[0][1]:
+            x = [loop_spline([(tk, k[a][i]) for tk, k in keys], t) for i in range(7)]
+            params[a] = tuple(float(np.clip(u, lo, hi)) for u, (lo, hi) in zip(x, arm_bounds(a[0].upper())))
+    return params
+
+
+BACKHAND_PATH = []  # the path of the stroke being solved
+BACKHAND_ROLL = {}  # each hand's place round the handle (_grip_roll), once chosen
+
+
+def _backhand_body(yaw_deg, lean_deg, knee, grip, way, face, r_arm=None, l_arm=None):
+    f = _racket_body(yaw_deg, lean_deg, -knee, knee, (0, 0, 0), (0, 0, 0), rdir=(0, 0, 1))
+    f.update(hand_R=grip, hand_L=grip + way * HANDLE_GAP, g={"R": way, "L": way}, r=way, r_arm=r_arm, l_arm=l_arm,
+             grips={"R": 1.0, "L": 1.0}, l_holds=1.0, face=(face, BACKHAND_ROLL), elbows_below=80.0)
+    return f
+
+
+def _choose_roll(keys):
+    """Each hand's one place round the handle: what its arm would choose at contact and through the swing, left free."""
+    prev = {"R": None, "L": None}
+    at = {"R": [], "L": []}
+    for tk in (0.32, 0.43, 0.53, 0.61, 0.69):
+        f = _backhand_body(**_backhand_params(keys, tk))
+        for S in "RL":
+            prev[S] = _fit_arm(S, f, f["hand_" + S], f["g"][S], prev[S], seed=int(tk * 100))
+            at[S].append(_grip_roll(S, _fk_arm(S, f, *prev[S])[0], f["face"][0]))
+    print("free rolls", {S: np.round(v) for S, v in at.items()})
+    w = np.array([1.0, 1.0, 2.0, 1.0, 1.0])
+    for S in "RL":
+        a = np.radians(at[S])
+        BACKHAND_ROLL[S] = math.degrees(math.atan2(float(w @ np.sin(a)), float(w @ np.cos(a))))
+    print("rolls", BACKHAND_ROLL)
+
+
 def tennis_backhand_sample(t):
-    """A two-handed backhand: the unit turn to the left with both hands on the racket, the hands taken back in
-    front of the left hip and the racket head low behind; the swing low to high with the weight moving to the
-    front foot, to a contact just in front of the lead knee with the racket pointing out to the left; the finish
-    over the right shoulder, the racket head pointing back."""
-    return racket_flow([
-        (0, ready_key()),
-        (0.3, key(70, 8, -22, 22, (0.19, -0.23, 0.37), (0.12, -0.30, 0.42), (0.30, -0.66, -0.12), **TWO)),
-        (0.45, key(40, 10, -26, 26, (0.14, -0.27, 0.36), (0.10, -0.42, 0.42), (0.46, -0.70, 0.06), **TWO)),
-        (0.55, key(-5, 8, -20, 20, (0.18, -0.30, 0.32), (0.04, -0.32, 0.38), (0.58, -0.30, 0.56), r_bend=(0.2, -1.0, -0.3), l_bend=(0.6, -1.0, -0.3), both=1)),
-        (0.75, key(-45, 6, -15, 15, (0.02, 0.12, 0.34), (-0.24, 0.06, 0.44), (-0.16, 0.40, 0.10), r_bend=(-0.6, -1.0, -0.3), l_bend=(-0.3, -1.0, 0.1), both=1)),
-        (1, ready_key()),
-    ], t)
+    """A two-handed backhand: the unit turn to the left with the racket head still up, the hands taken back by the
+    left hip and the head dropped behind and below the ball; the swing low to high to a contact out in front of the
+    left hip with the racket pointing out to the left and its face to the net; through the ball, and the finish over
+    the right shoulder with the racket down the back."""
+    return _two_hander(BACKHAND, t)
+
+
+def _two_hander(stages, t):
+    keys = [(k[0], {}) for k in stages] + [(1.0, {})]
+    if not BACKHAND_PATH:
+        BACKHAND_PATH.append(_backhand_path(stages))
+        _choose_roll(keys)
+    return racket_flow(keys, t, body=_backhand_body, params=_backhand_params)
 
 
 def tennis_serve_sample(t):
@@ -2135,18 +2318,24 @@ def pickleball_forehand_sample(t):
     ], t, prop="paddle")
 
 
+# Pickleball's: the same stroke made small, since the ball is slow and the kitchen line near: the paddle back no
+# further than the hip, contact out in front, the finish at the shoulder.
+PICKLE_BACKHAND = [
+    (0.0, 0, 9, 24, (0.00, 0.98, 0.40), (0.22, 0.72, 0.62), (-1.0, 0.1, 0.2)),
+    (0.18, 34, 10, 26, (0.20, 0.96, 0.32), (0.66, 0.70, -0.05), (0.0, 0.1, 0.99)),
+    (0.32, 52, 11, 28, (0.31, 0.88, 0.20), (0.62, 0.05, -0.76), (0.70, 0.35, 0.55)),
+    (0.43, 42, 12, 29, (0.29, 0.79, 0.24), (0.62, -0.45, -0.60), (0.72, 0.05, 0.65)),
+    (0.53, 12, 10, 25, (0.20, 0.83, 0.47), (0.94, -0.16, 0.28), (-0.25, -0.05, 0.97)),
+    (0.62, -10, 9, 22, (0.02, 1.02, 0.50), (0.45, 0.45, 0.77), (-0.85, 0.0, 0.50)),
+    (0.72, -26, 8, 21, (-0.16, 1.20, 0.38), (-0.12, 0.92, 0.36), (-0.95, -0.1, 0.25)),
+    (0.86, -12, 8, 22, (-0.08, 1.10, 0.40), (-0.02, 0.90, 0.42), (-0.98, 0.0, 0.2)),
+]
+
+
 def pickleball_backhand_sample(t):
-    """A two-handed pickleball backhand: shoulders and hips turn to the left as a unit with both hands on the
-    paddle, a short backswing to in front of the left hip, the free hand doing most of the work through a
-    contact in front, the paddle finishing toward the right shoulder."""
-    ready = ready_key(-28, 28, head=(0.14, 0.20, 0.36))
-    return racket_flow([
-        (0, ready),
-        (0.3, key(45, 10, -34, 34, (0.17, -0.24, 0.37), (0.10, -0.32, 0.42), (0.32, -0.56, 0.02), **TWO)),
-        (0.5, key(-5, 8, -30, 30, (0.17, -0.31, 0.31), (0.02, -0.32, 0.36), (0.46, -0.32, 0.48), r_bend=(0.2, -1.0, -0.3), l_bend=(0.6, -1.0, -0.3), both=1)),
-        (0.7, key(-35, 6, -24, 24, (0.06, 0.04, 0.38), (-0.14, 0.02, 0.42), (-0.06, 0.32, 0.10), r_bend=(-0.6, -1.0, -0.3), l_bend=(-0.2, -1.0, 0.4), both=1)),
-        (1, ready),
-    ], t, prop="paddle")
+    """A two-handed backhand drive: a short unit turn to the left, the paddle back by the hip and just below the ball,
+    a compact swing to a contact out in front, the finish at the right shoulder."""
+    return _two_hander(PICKLE_BACKHAND, t)
 
 
 def pickleball_serve_sample(t):
@@ -2457,9 +2646,16 @@ def q_axis(axis, a):
 def q_rot(q, v):
     """Rotate vector v by quaternion q = [x, y, z, w]."""
     x, y, z, w = q
-    u = np.array([x, y, z])
-    v = np.asarray(v, dtype=float)
-    return v + 2 * w * np.cross(u, v) + 2 * np.cross(u, np.cross(u, v))
+    a, b, c = float(v[0]), float(v[1]), float(v[2])
+    tx, ty, tz = 2 * (y * c - z * b), 2 * (z * a - x * c), 2 * (x * b - y * a)
+    return np.array([a + w * tx + y * tz - z * ty, b + w * ty + z * tx - x * tz, c + w * tz + x * ty - y * tx])
+
+
+def cross(a, b):
+    """The cross product of two single vectors (numpy's own takes 25 times as long on one)."""
+    ax, ay, az = float(a[0]), float(a[1]), float(a[2])
+    bx, by, bz = float(b[0]), float(b[1]), float(b[2])
+    return np.array([ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx])
 
 
 def clam_sample(t):
@@ -2929,7 +3125,7 @@ KAYAK_HIP = KAYAK_SEAT + 0.10  # a seated hip joint sits this far above what it 
 KAYAK_PEGS = (0.15, KAYAK_SEAT + 0.12, 0.80)  # each ankle at a foot peg: out from the midline, up, forward
 
 
-def _kayak_body(yaw_deg, lean_deg, r_hand, l_hand, r_bend, l_bend, r_arm=None, l_arm=None, **_):
+def _kayak_body(yaw_deg, lean_deg, r_hand, l_hand, r_arm=None, l_arm=None):
     """One moment of the stroke without its arms: the trunk's yaw and lean over hips that stay in the seat, the
     legs to the pegs, and both hands' places on the shaft (in the boat's frame: x left, y up, z forward)."""
     q = all_ident()
@@ -2955,46 +3151,59 @@ def _kayak_body(yaw_deg, lean_deg, r_hand, l_hand, r_bend, l_bend, r_arm=None, l
             "sh": sh, "r": r, "hand_R": hR, "hand_L": hL,
             "g": {"R": r, "L": -r},  # each hand's thumb side faces the other
             "shared_grip": False, "r_arm": r_arm, "l_arm": l_arm,
-            "bend": {"R": q_rot(yaw, np.asarray(r_bend, dtype=float)), "L": q_rot(yaw, np.asarray(l_bend, dtype=float))},
-            "both": 0.0, "l_holds": 1.0}  # both hands hold the shaft; each has its own place on it
+            "grips": {"R": 1.0, "L": 1.0}, "elbows_below": 65.0, "both": 0.0, "l_holds": 1.0}  # both hands hold the shaft; each has its own place on it
 
 
-def kayak_key(yaw, lean, r_hand, l_hand, r_bend, l_bend):
-    return dict(yaw_deg=yaw, lean_deg=lean, r_hand=tuple(r_hand), l_hand=tuple(l_hand), r_bend=tuple(r_bend), l_bend=tuple(l_bend))
-
-
-def kayak_mirror(k):
-    """The same moment on the other side: left for right, x reversed."""
-    m = lambda v: (-v[0], v[1], v[2])
-    return kayak_key(-k["yaw_deg"], k["lean_deg"], m(k["l_hand"]), m(k["r_hand"]), m(k["l_bend"]), m(k["r_bend"]))
-
-
-LOWER_R, TOP_L = (-0.6, -1.0, -0.2), (0.8, -1.0, -0.1)  # the lower elbow down and out, the top one down and out
-KAYAK_RIGHT = [  # the right stroke; the left is its mirror half a cycle on
-    (0.0, kayak_key(40, 14, (-0.22, 0.72, 0.52), (0.16, 1.08, 0.40), LOWER_R, TOP_L)),  # catch by the right foot
-    (0.14, kayak_key(15, 10, (-0.26, 0.68, 0.22), (0.12, 1.06, 0.36), LOWER_R, TOP_L)),  # the pull
-    (0.27, kayak_key(-12, 8, (-0.34, 0.74, -0.02), (0.24, 0.98, 0.28), (-0.4, -1.0, -0.6), TOP_L)),  # the exit at the hip, the elbow back and down
-    (0.38, kayak_key(-28, 12, (-0.20, 0.95, 0.20), (0.25, 0.84, 0.40), (-0.8, -1.0, -0.1), (0.6, -1.0, -0.2))),  # over
+KAYAK_GRIP = 0.33  # each hand's grip from the middle of the shaft: a paddle is held in the same two places all day
+KAYAK_RIGHT = [
+    # t, trunk's yaw and lean, the shaft's middle, and the way it points from the right hand to the left
+    (0.0, 40, 14, (-0.03, 0.93, 0.50), (0.70, 0.68, -0.22)),  # catch by the right foot
+    (0.14, 15, 10, (-0.07, 0.90, 0.37), (0.68, 0.69, 0.25)),  # the pull
+    (0.27, -12, 8, (-0.05, 0.88, 0.25), (0.83, 0.34, 0.43)),  # the exit at the hip
+    (0.38, -28, 12, (0.03, 0.91, 0.36), (0.90, -0.22, 0.38)),  # over
 ]
 
 
-def kayak_sample(t):
-    keys = KAYAK_RIGHT + [(0.5 + tk, kayak_mirror(k)) for tk, k in KAYAK_RIGHT] + [(1.0, KAYAK_RIGHT[0][1])]
-    return racket_flow(keys, t, body=_kayak_body, params=_kayak_params)
+def _kayak_waves():
+    """The right stroke's stages and their mirror half a cycle on (left for right), each quantity as the few waves
+    that pass nearest them. What a mirror turns over (the yaw, the shaft's place to the side, its rise and its
+    reach) has only odd waves and the rest only even ones, so the two strokes are the same and nothing in either
+    starts or stops: splined from stage to stage, with each hand's own place given, the hands had slid 20 cm along
+    the shaft and back in every stroke (owner, 2026-12-23)."""
+    w = 2 * math.pi
+
+    def waves(vals, odd):
+        ns = (1, 3) if odd else (0, 2)
+        base = lambda t: [f(n * w * t) for n in ns for f in ((math.cos, math.sin) if n else (math.cos,))]
+        ts = [k[0] for k in KAYAK_RIGHT]
+        c = np.linalg.lstsq(np.array([base(t) for t in ts]), np.array(vals, dtype=float), rcond=1e-2)[0]
+        return lambda t: float(np.dot(base(t), c))
+
+    get = lambda f: [f(k) for k in KAYAK_RIGHT]
+    mid = [waves(get(lambda k: k[3][i]), odd=i == 0) for i in range(3)]
+    way = [waves(get(lambda k: k[4][i]), odd=i != 0) for i in range(3)]
+    return waves(get(lambda k: k[1]), True), waves(get(lambda k: k[2]), False), mid, way
+
+
+KAYAK_WAVES = _kayak_waves()
 
 
 def _kayak_params(keys, t):
-    """The stroke's parameters at t, each on a loop spline through the keys."""
-    params = {}
-    for n, v0 in keys[0][1].items():
-        if isinstance(v0, tuple):
-            params[n] = tuple(loop_spline([(tk, d[n][i]) for tk, d in keys], t) for i in range(len(v0)))
-        else:
-            params[n] = loop_spline([(tk, d[n]) for tk, d in keys], t)
-    for n in ("r_arm", "l_arm"):  # each joint kept within its range where the spline overshoots
-        if n in params:
-            params[n] = tuple(float(np.clip(v, lo, hi)) for v, (lo, hi) in zip(params[n], arm_bounds(n[0].upper(), params.get("hum_out", HUMERUS_OUT))))
+    """The stroke at t; the arms' joint angles, once fitted at the stages, on loop splines through them."""
+    yaw, lean, mid, way = KAYAK_WAVES
+    c, r = np.array([f(t) for f in mid]), np.array([f(t) for f in way])
+    r = r / float(np.linalg.norm(r))
+    params = dict(yaw_deg=yaw(t), lean_deg=lean(t), r_hand=tuple(c - KAYAK_GRIP * r), l_hand=tuple(c + KAYAK_GRIP * r))
+    for n in ("r_arm", "l_arm"):
+        if n in keys[0][1]:
+            v = [loop_spline([(tk, d[n][i]) for tk, d in keys], t) for i in range(7)]
+            params[n] = tuple(float(np.clip(x, lo, hi)) for x, (lo, hi) in zip(v, arm_bounds(n[0].upper())))
     return params
+
+
+def kayak_sample(t):
+    ts = [k[0] for k in KAYAK_RIGHT]
+    return racket_flow([(tk, {}) for tk in ts + [0.5 + tk for tk in ts] + [1.0]], t, body=_kayak_body, params=_kayak_params)
 
 
 # ---------- cable machine ----------
@@ -3453,9 +3662,10 @@ def ski_tuck_sample(t):
     hold, absorbing a little as the snow goes by."""
     def tuck(hip_y):
         return skey((0.0, hip_y, -0.16), 55, 68, -30, -50, (0.11, 0.068, 0.03), (-0.11, 0.068, 0.03),
-                    (-0.10, 0.80, 0.55), (0.10, 0.80, 0.55), (-0.45, 0.72, -0.47), (0.45, 0.72, -0.47),
-                    r_pose=(5, 105, -15, 115, 70, 0, 0))  # the arms forward (left free, the fit once swung them up and out)
-    return cable_flow([(0.0, tuck(0.52)), (0.5, tuck(0.50)), (1.0, tuck(0.52))], SKI_MIRROR, t)
+                    (-0.08, 0.66, 0.62), (0.08, 0.66, 0.62), (-0.575, 0.42, -0.34), (0.575, 0.42, -0.34),
+                    r_pose=(10, 80, None, 100, None, None, None))  # the arms forward (left free, the fit once swung
+        # them up and out); the forearm's turn is the pole's to choose
+    return cable_flow([(0.0, tuck(0.52)), (0.5, tuck(0.50)), (1.0, tuck(0.52))], dict(SKI_MIRROR, g_weight=1.5), t)
 
 
 # ---------- snowboarding ----------
@@ -3637,8 +3847,8 @@ DRAGON_PIVOT = (0.51, -0.50)  # the neck's base (C7): its height and z, on the b
 
 def _dragon_body(stance, theta, r_hand, r_arm=None, **_):
     """The dragon flag at theta degrees above the bench, without the arms: the body straight from the neck's base to
-    the toes, pivoting there on the bench, the neck and head lying along the bench; and the right wrist's place on
-    the bench's edge by the ear. The arms are solved by their joints (_cable_solve), mirrored: aimed straight at the
+    the toes, pivoting there on the bench, the neck and head lying along the bench; and the right hand's hold on
+    the bar behind the head. The arms are solved by their joints (_cable_solve), mirrored: aimed straight at the
     grip, the elbows had come out bent 140 degrees backwards."""
     q = all_ident()
     a = (-90.0 - theta) * DEG
@@ -3653,17 +3863,19 @@ def _dragon_body(stance, theta, r_hand, r_arm=None, **_):
     root, pelvis_pos = root_for_hip(hip, body)
     sh = {"R": shoulder_from(pelvis_pos, body, "r"), "L": shoulder_from(pelvis_pos, body, "l")}
     return {"q": q, "root": root, "pelvis_pos": pelvis_pos, "pelvis": body, "trunk": body, "sh": sh,
-            "hand_R": np.asarray(r_hand, dtype=float), "g": {"R": None, "L": None}, "r_arm": r_arm, "midline": True}
+            "hand_R": np.asarray(r_hand, dtype=float), "g": {"R": np.array([1.0, 0.0, 0.0]), "L": np.array([-1.0, 0.0, 0.0])},
+            "grips": {"R": 1.0, "L": 1.0}, "r_arm": r_arm, "midline": True}  # overhand, the thumbs toward each other
 
 
 DRAGON_STANCE = {"builder": _dragon_body, "arms": "mirror"}
-DRAGON_GRIP = (-0.15, DRAGON_BENCH[0] + 0.05, -0.82)  # the right wrist at the bench's end behind the head (by
-# the ear, the elbows had to bend to their limit)
+DRAGON_BAR = (0.50, -0.90)  # the grab bar past the bench's end behind the head: its height and z (flutter-dragon.ts's)
+DRAGON_GRIP = (-0.16, DRAGON_BAR[0], DRAGON_BAR[1])  # the right hand's hold on it (by the ear, the elbows had to bend
+# to their limit; at the bench's own end, 45 cm wide, the hands had nothing to close on and lay open on it)
 DRAGON_ARM = (20, 145, 10, 95, None, 0, None)  # the arms up past the head, the elbows bent and pointing up
 
 
 def dragon_flag_sample(t):
-    """Dragon flag: lying on a bench, gripping it beside the head, the body held straight from the shoulders to the
+    """Dragon flag: lying on a bench, holding a bar behind the head, the body held straight from the shoulders to the
     toes and raised high; lowered slowly as one piece, pivoting on the upper back, until it hovers just above the
     bench, and raised again."""
     key = lambda theta: dict(theta=float(theta), r_hand=DRAGON_GRIP, r_pose=DRAGON_ARM)
@@ -3765,8 +3977,13 @@ CLIPS = {
     "push-up": (pushup_sample, "designed push-up, tools/myo/designed_clip.py"),
 }
 
+# How finely a clip is sampled where 64 a cycle is not enough: the player runs straight from sample to sample, and a
+# slow movement across the whole screen shows the corners.
+SAMPLES = {"ab-roller": 160, "kayaking": 160, "tennis-backhand": 160, "pickleball-backhand": 160}
+
 slug, out = sys.argv[1], sys.argv[2]
 fn, source = CLIPS[slug]
+N = SAMPLES.get(slug, N)
 samples = [fn(i / N) for i in range(N)]
 clip = {"source": source, "fps": N, "cycle": {"start": 0, "end": N, "seconds": 1.0}, "samples": samples}
 json.dump(clip, open(out, "w"))

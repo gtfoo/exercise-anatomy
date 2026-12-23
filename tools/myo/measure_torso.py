@@ -31,8 +31,9 @@ CT = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.u
 NC = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 
 
-def read_skinned(path):
-    """A skinned GLB's joints (names, rest positions) and, per mesh, its vertices with their joints and weights."""
+def read_skinned(path, bind=False):
+    """A skinned GLB's joints (names, rest positions) and, per mesh, its vertices with their joints and weights;
+    with bind, the inverse bind matrices too."""
     data = open(path, "rb").read()
     off, chunks = 12, []
     while off < len(data):
@@ -71,7 +72,7 @@ def read_skinned(path):
             WW.append(W / np.maximum(W.sum(axis=1, keepdims=True), 1e-9))
         if P:
             meshes.append((nd.get("name", ""), np.concatenate(P), np.concatenate(JJ), np.concatenate(WW)))
-    return jnames, joint_pos, meshes
+    return (jnames, joint_pos, meshes, ibm) if bind else (jnames, joint_pos, meshes)
 
 
 def main():

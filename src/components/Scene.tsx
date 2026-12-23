@@ -280,6 +280,7 @@ function Snow({ tracks }: { tracks?: boolean }) {
 
 function Scenery({ scenery }: { scenery: NonNullable<Exercise["scenery"]> }) {
   const plaster = useMemo(() => new THREE.MeshStandardMaterial({ color: "#d9d4cc", roughness: 0.95 }), []);
+  const steel = useMemo(() => new THREE.MeshStandardMaterial({ color: "#5a5652", roughness: 0.45, metalness: 0.6 }), []);
   if (scenery.kind === "wall") {
     // The face sits at `front`; ledges stand 12 cm proud of it at the heights the hands and feet land.
     return (
@@ -308,6 +309,12 @@ function Scenery({ scenery }: { scenery: NonNullable<Exercise["scenery"]> }) {
             <boxGeometry args={[0.26, top - 0.06, 0.06]} />
           </mesh>
         ))}
+        {scenery.handlebar && (
+          <>
+            <Tube a={[-scenery.handlebar.half, scenery.handlebar.y, scenery.handlebar.z]} b={[scenery.handlebar.half, scenery.handlebar.y, scenery.handlebar.z]} r={0.016} material={steel} />
+            <Tube a={[0, scenery.handlebar.y, scenery.handlebar.z]} b={[0, top - 0.03, z - length / 2]} r={0.014} material={steel} />
+          </>
+        )}
       </group>
     );
   }

@@ -50,7 +50,7 @@ export const cableRow = cable(
     footplate: { y: 0.36, z: 0.82, tilt: 0.44 }, // the soles at ROW_ANKLE, the feet tipped 65 degrees up
   },
   { position: [2.6, 1.3, 1.9], target: [0, 0.75, 0.35] },
-  "Seated, feet on the plate, knees a little bent, a V-handle on a low pulley. From the reach, the trunk leaning forward from the hips and the arms long, the trunk comes up as the elbows drive back beside the body and the handle comes to the belly; a pause with the shoulder blades drawn together, and back to the reach.",
+  "Seated, feet on the plate, knees a little bent, two handles joined on a low pulley. From the reach, the trunk leaning forward from the hips and the arms long, the trunk comes up as the elbows drive back beside the body and the handles come to the belly; a pause with the shoulder blades drawn together, and back to the reach.",
   PULL_PHASES,
   [
     { id: "latissimus-dorsi", name: "Latissimus dorsi", group: "Back", role: "prime-mover", note: "Draws the upper arms back and down to the sides; stretched at the reach.", curve: WORK, stretch: LONG_AT_START },
@@ -61,7 +61,7 @@ export const cableRow = cable(
     { id: "lower-trapezius", name: "Lower trapezius", group: "Back", role: "stabiliser", note: "Keeps the shoulder blades down as they draw together.", curve: scale(FINISH, 0.6, 0.2) },
     { id: "biceps-brachii", name: "Biceps brachii", group: "Arm", role: "synergist", note: "Bends the elbows as the handle comes in.", curve: scale(WORK, 0.75, 0.25) },
     { id: "brachialis", name: "Brachialis", group: "Arm", role: "synergist", note: "Elbow flexion, whatever the forearm's turn.", curve: scale(WORK, 0.75, 0.25) },
-    { id: "brachioradialis", name: "Brachioradialis", group: "Arm", role: "synergist", note: "Elbow flexion; the V-handle's thumbs-up grip suits it.", curve: scale(WORK, 0.7, 0.2) },
+    { id: "brachioradialis", name: "Brachioradialis", group: "Arm", role: "synergist", note: "Elbow flexion; the thumbs-up grip suits it.", curve: scale(WORK, 0.7, 0.2) },
     { id: "forearm-flexors", name: "Forearm flexors", group: "Arm", role: "stabiliser", note: "Hold the handle.", curve: GRIP },
     { id: "erector-spinae", name: "Erector spinae", group: "Trunk", role: "synergist", note: "Bring the trunk up from the lean and hold the back straight against the cable's pull.", curve: t([0, 0.55], [0.3, 0.7], [0.42, 0.6], [0.52, 0.55], [1, 0.55]) },
     { id: "gluteus-maximus", name: "Gluteus maximus", group: "Hips and legs", role: "stabiliser", note: "Helps bring the trunk up from the hips; the feet press the plate.", curve: t([0, 0.3], [0.3, 0.45], [0.52, 0.3], [1, 0.3]) },

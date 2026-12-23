@@ -16,11 +16,11 @@ export const abRoller: Exercise = {
   slug: "ab-roller",
   category: "Core",
   name: "Ab roller",
-  durationMs: 4000,
+  durationMs: 5000,
   anchor: "free",
   props: "wheel",
   native: { clip: "/models/clips/ab-roller.glb" },
-  camera: { position: [3.0, 1.3, 1.8], target: [0, 0.45, 0.5] },
+  camera: { position: [4.0, 1.25, 1.75], target: [0, 0.4, 0.4] },
   disclaimer:
     "Kneeling, rolled out as far as a neutral spine allows and pulled back.",
   phases: [

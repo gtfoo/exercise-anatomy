@@ -71,6 +71,10 @@ export type Exercise = {
   barSpacing?: number;
   /** Equipment the viewer attaches to bones: to the hands (`dumbbell`: the right hand's only), pedals to the feet, or a barbell drawn between the hands each frame (`overhead-dumbbell`: one dumbbell held upright in both palms). */
   props?: "dumbbells" | "kettlebell" | "pedals" | "barbell" | "band" | "wheel" | "racket" | "paddle" | "kayak-paddle" | "skis" | "xc-skis" | "snowboard" | "dumbbell" | "overhead-dumbbell";
+  /** How far the racket is turned about its handle in the hand, degrees, so that its face meets the ball square. */
+  racketRoll?: number;
+  /** The left hand stays on the racket the right one holds all through the stroke. */
+  twoHanded?: boolean;
   /** Fixed scenery besides the floor: a wall to climb, a staircase, or a bicycle (drawn to tools/myo/designed_clip.py's BIKE_* constants). */
   scenery?:
     | {
@@ -86,8 +90,8 @@ export type Exercise = {
     | { kind: "bike" }
     /** A foam roller lying across the figure's path (axis along x) at z, drawn to tools/myo/designed_clip.py's ROLLER_R. */
     | { kind: "roller"; radius: number; z: number }
-    /** A flat bench along z, its top at `top` (tools/myo/designed_clip.py's BENCH_TOP), centred at z. */
-    | { kind: "bench"; top: number; length: number; z: number; x?: number }
+    /** A flat bench along z, its top at `top` (tools/myo/designed_clip.py's BENCH_TOP), centred at z; with a grab bar past its end at (y, z), `half` its half width. */
+    | { kind: "bench"; top: number; length: number; z: number; x?: number; handlebar?: { y: number; z: number; half: number } }
     /** Two yoga blocks on edge under the hands, `height` tall (designed_clip.py's BLOCK_H), at x = +-spacing and z. */
     | { kind: "blocks"; height: number; spacing: number; z: number }
     /** A wall behind the figure, its face at z (designed_clip.py's wall_angel_geometry), the slab behind it. */

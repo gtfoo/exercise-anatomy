@@ -9,6 +9,7 @@ import { useViewer } from "@/lib/store";
 import { bindMaterials, paintMaterials, partView, viewFor, type FigureMaterials } from "./figureMaterials";
 import { nerveOf } from "@/lib/nerves";
 import hashes from "@/lib/model-hashes.json";
+import { gripPoints, held, handleApex, holdEquipment, placeInHand, type Hold as Grip } from "./grip";
 
 /**
  * The droplet serves /models/* with a one-day cache and the filenames never
@@ -35,6 +36,7 @@ type Live = {
   action: THREE.AnimationAction;
   duration: number;
   barbell?: Barbell;
+  grip: Grip;
 };
 
 type Barbell = { update: () => void; dispose: () => void };
@@ -61,18 +63,15 @@ function attachBarbell(scene: THREE.Group): Barbell {
     g.add(plate);
   }
   scene.add(g);
-  const left = scene.getObjectByName("mixamorigLeftHand");
-  const right = scene.getObjectByName("mixamorigRightHand");
+  const grips = gripPoints(scene);
   const L = new THREE.Vector3();
   const R = new THREE.Vector3();
   const dir = new THREE.Vector3();
   const X = new THREE.Vector3(1, 0, 0);
   return {
     update() {
-      if (!left || !right) return;
-      scene.updateMatrixWorld(true);
-      left.localToWorld(L.set(0, 0.08, 0.03)); // in the palm, a little down the fingers
-      right.localToWorld(R.set(0, 0.08, 0.03));
+      if (!grips) return;
+      grips(L, R);
       g.position.copy(L).add(R).multiplyScalar(0.5);
       g.quaternion.setFromUnitVectors(X, dir.copy(R).sub(L).normalize());
     },
@@ -103,8 +102,7 @@ function attachKayakPaddle(scene: THREE.Group): Barbell {
     g.add(blade);
   }
   scene.add(g);
-  const left = scene.getObjectByName("mixamorigLeftHand");
-  const right = scene.getObjectByName("mixamorigRightHand");
+  const grips = gripPoints(scene);
   const L = new THREE.Vector3();
   const R = new THREE.Vector3();
   const x = new THREE.Vector3();
@@ -113,10 +111,8 @@ function attachKayakPaddle(scene: THREE.Group): Barbell {
   const basis = new THREE.Matrix4();
   return {
     update() {
-      if (!left || !right) return;
-      scene.updateMatrixWorld(true);
-      left.localToWorld(L.set(0, 0.08, 0.03)); // in the palm, as the barbell
-      right.localToWorld(R.set(0, 0.08, 0.03));
+      if (!grips) return;
+      grips(L, R);
       g.position.copy(L).add(R).multiplyScalar(0.5);
       x.copy(R).sub(L).normalize();
       z.set(0, 0, 1).addScaledVector(x, -x.z);
@@ -178,43 +174,55 @@ function attachBand(scene: THREE.Group): Barbell {
 }
 
 /**
- * An ab wheel: a wheel on an axle held between the hands, placed each frame
- * at their midpoint and pointed from one to the other, spun by how far it
- * has travelled along z (tools/myo/designed_clip.py's WHEEL_R).
+ * An ab wheel: a wheel on an axle with a grip either side, placed each frame
+ * at the hands' midpoint and pointed from one to the other, spun by how far
+ * it has travelled along z (tools/myo/designed_clip.py's WHEEL_R and
+ * ROLL_HANDS). The hub's spokes are there to show it rolling.
  */
 function attachWheel(scene: THREE.Group): Barbell {
   const R = 0.1;
-  const steel = new THREE.MeshStandardMaterial({ color: "#4a4744", roughness: 0.5, metalness: 0.6 });
+  const steel = new THREE.MeshStandardMaterial({ color: "#8d8983", roughness: 0.45, metalness: 0.5 });
   const rubber = new THREE.MeshStandardMaterial({ color: "#2b2b2b", roughness: 0.9, metalness: 0 });
   const g = new THREE.Group();
-  const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.4, 12), steel);
-  axle.rotation.z = Math.PI / 2;
-  g.add(axle);
-  const wheel = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 0.05, 32), rubber);
-  wheel.rotation.z = Math.PI / 2; // the axle along x
   const spin = new THREE.Group(); // turned about the axle, so the spin never swings it
-  spin.add(wheel);
+  const along = (radius: number, length: number, x: number, mat: THREE.Material, to: THREE.Object3D) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, length, 32), mat);
+    m.rotation.z = Math.PI / 2; // the cylinder's length along x, the axle
+    m.position.x = x;
+    to.add(m);
+  };
+  along(0.008, 0.4, 0, steel, g); // the axle
+  for (const side of [-1, 1]) {
+    along(0.016, 0.13, side * 0.127, rubber, g); // the grip the hand closes on, as thick as the fingers were fitted to
+    along(0.021, 0.006, side * 0.194, rubber, g); // its end stop
+  }
+  along(R, 0.045, 0, rubber, spin);
+  along(0.03, 0.054, 0, steel, spin); // the hub
+  for (let k = 0; k < 3; k++) {
+    const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.049, 0.15, 0.014), steel);
+    spoke.rotation.x = (k * Math.PI) / 3;
+    spin.add(spoke);
+  }
   g.add(spin);
   scene.add(g);
-  const left = scene.getObjectByName("mixamorigLeftHand");
-  const right = scene.getObjectByName("mixamorigRightHand");
+  const grips = gripPoints(scene);
   const L = new THREE.Vector3();
   const Rv = new THREE.Vector3();
   const dir = new THREE.Vector3();
   const X = new THREE.Vector3(1, 0, 0);
   return {
     update() {
-      if (!left || !right) return;
-      scene.updateMatrixWorld(true);
-      left.localToWorld(L.set(0, 0.08, 0.03));
-      right.localToWorld(Rv.set(0, 0.08, 0.03));
+      if (!grips) return;
+      grips(L, Rv);
       g.position.copy(L).add(Rv).multiplyScalar(0.5);
-      g.position.y = R; // the wheel sits on the floor whatever the hands do
-      g.quaternion.setFromUnitVectors(X, dir.copy(Rv).sub(L).normalize());
+      g.quaternion.setFromUnitVectors(X, dir.copy(L).sub(Rv).normalize());
       spin.rotation.x = g.position.z / R; // rolls as it travels
     },
     dispose() {
       g.removeFromParent();
+      g.traverse((o) => {
+        if (o instanceof THREE.Mesh) o.geometry.dispose();
+      });
       steel.dispose();
       rubber.dispose();
     },
@@ -234,7 +242,6 @@ function span(m: THREE.Mesh, a: THREE.Vector3, b: THREE.Vector3) {
   m.scale.set(1, len, 1);
 }
 
-const ROPE_HALF = 0.45; // each half of a triceps rope, from the clip to the knot below the hand (at 0.42 a face pull's clip came back to the face)
 const PLATE = 0.045; // a stack plate's thickness
 const STACK = 9; // plates left resting
 const LOAD = 4; // plates lifted with the cap
@@ -263,8 +270,7 @@ function attachCable(scene: THREE.Group, scenery: CableScenery, action: THREE.An
     g.add(m);
     return m;
   };
-  const left = scene.getObjectByName("mixamorigLeftHand");
-  const right = scene.getObjectByName("mixamorigRightHand");
+  const grips = gripPoints(scene);
   const L = new THREE.Vector3();
   const R = new THREE.Vector3();
   const pulleys = scenery.pulleys.map((p) => new THREE.Vector3(...p.at));
@@ -282,11 +288,27 @@ function attachCable(scene: THREE.Group, scenery: CableScenery, action: THREE.An
   // the handle's parts
   const rope = scenery.attachment === "rope";
   const bar = scenery.attachment === "bar" ? tube(0.014, steel) : null;
-  const legs = scenery.attachment === "v-handle" || rope ? [tube(rope ? 0.012 : 0.011, rope ? black : steel), tube(rope ? 0.012 : 0.011, rope ? black : steel)] : [];
+  const legs = rope ? [tube(0.012, black), tube(0.012, black)] : [];
+  const inFist = rope ? [tube(0.0125, black), tube(0.0125, black)] : [];
   const knotGeo = keep(new THREE.SphereGeometry(0.024, 12, 8));
   const knots = rope ? [new THREE.Mesh(knotGeo, black), new THREE.Mesh(knotGeo, black)] : [];
-  const ringGeo = keep(new THREE.TorusGeometry(0.06, 0.009, 8, 24));
-  const rings = scenery.attachment === "handle" ? [new THREE.Mesh(ringGeo, steel)] : two ? [new THREE.Mesh(ringGeo, steel), new THREE.Mesh(ringGeo, steel)] : [];
+  // a D-handle: the grip through the fist along its x, and the strap from its ends to the cable along its y
+  const pair = two || scenery.attachment === "v-handle"; // one in each hand, a seated row's two joined at the cable
+  const half = pair ? 0.062 : 0.1; // wide enough for the one hand or both
+  const strapGeo = keep(new THREE.TorusGeometry(half, 0.006, 8, 24, Math.PI));
+  const barGeo = keep(new THREE.CylinderGeometry(0.016, 0.016, 2 * half, 14));
+  const dHandle = () => {
+    const d = new THREE.Group();
+    const strap = new THREE.Mesh(strapGeo, black);
+    strap.scale.y = 0.11 / half;
+    const hold = new THREE.Mesh(barGeo, steel);
+    hold.rotation.z = Math.PI / 2;
+    d.add(strap, hold);
+    return d;
+  };
+  const rings = scenery.attachment === "handle" ? [dHandle()] : pair ? [dHandle(), dHandle()] : [];
+  const hands = (["Right", "Left"] as const).map((s) => ({ bone: scene.getObjectByName(`mixamorig${s}Hand`)!, axis: held(s).axis }));
+  const turned = new THREE.Quaternion();
   // an ankle strap: a cuff round the shin just above the ankle, the cable clipped to its front
   const cuffGeo = keep(new THREE.TorusGeometry(0.05, 0.016, 8, 24));
   const cuff = ankle ? new THREE.Mesh(cuffGeo, black) : null;
@@ -329,9 +351,7 @@ function attachCable(scene: THREE.Group, scenery: CableScenery, action: THREE.An
   });
 
   const palms = () => {
-    scene.updateMatrixWorld(true);
-    left!.localToWorld(L.set(0, 0.08, 0.03)); // in the palm, as the barbell
-    right!.localToWorld(R.set(0, 0.08, 0.03));
+    grips!(L, R);
     if (foot && shin) {
       foot.getWorldPosition(A);
       shin.getWorldPosition(K);
@@ -344,18 +364,14 @@ function attachCable(scene: THREE.Group, scenery: CableScenery, action: THREE.An
     if (two) return [R.clone(), L.clone()].map((h, c) => h.addScaledVector(pulleys[used[c]].clone().sub(h).normalize(), 0.11));
     const mid = new THREE.Vector3().addVectors(L, R).multiplyScalar(0.5);
     const toward = pulleys[0].clone().sub(mid).normalize();
-    if (scenery.attachment === "v-handle") return [mid.addScaledVector(toward, 0.12)];
-    if (rope) {
-      const half = L.distanceTo(R) / 2;
-      return [mid.addScaledVector(toward, Math.sqrt(Math.max(ROPE_HALF * ROPE_HALF - half * half, 0.0025)))];
-    }
+    if (scenery.attachment === "v-handle" || rope) return [handleApex(scenery.attachment, L, R, pulleys[0], mid)];
     if (scenery.attachment === "handle") return [mid.addScaledVector(toward, 0.11)];
     return [mid];
   };
 
   // the shortest each cable gets through the cycle: there the stack rests
   const shortest = used.map(() => Infinity);
-  if (left && right) {
+  if (grips) {
     const n = 48;
     for (let k = 0; k < n; k++) {
       action.time = (k / n) * duration;
@@ -374,27 +390,35 @@ function attachCable(scene: THREE.Group, scenery: CableScenery, action: THREE.An
   const b = new THREE.Vector3();
   return {
     update() {
-      if (!left || !right) return;
+      if (!grips) return;
       palms();
       const e = ends();
       across.subVectors(L, R).normalize(); // the right palm to the left
       if (bar) span(bar, a.copy(R).addScaledVector(across, -0.4), b.copy(L).addScaledVector(across, 0.4));
       if (legs.length) {
-        span(legs[0], R, e[0]);
-        span(legs[1], L, e[0]);
+        // through the fist the way the hand holds it, a knot below, and from its top to the cable
+        [R, L].forEach((palm, i) => {
+          xx.copy(hands[i].axis).applyQuaternion(hands[i].bone.getWorldQuaternion(turned));
+          if (xx.dot(a.subVectors(e[0], palm)) < 0) xx.negate();
+          a.copy(palm).addScaledVector(xx, -0.07);
+          b.copy(palm).addScaledVector(xx, 0.055);
+          knots[i].position.copy(a);
+          span(inFist[i], a, b);
+          span(legs[i], b, e[0]);
+        });
       }
-      knots.forEach((k, i) => {
-        const palm = i ? L : R;
-        k.position.copy(palm).addScaledVector(a.subVectors(palm, e[0]).normalize(), 0.07); // the knot below the fist
-      });
       rings.forEach((ring, i) => {
-        // the D-handle's loop in the plane of the hands' line and its cable, the grip across the palm
-        const palm = two ? (i ? L : R) : a.addVectors(L, R).multiplyScalar(0.5);
-        y.subVectors(e[i], palm).normalize();
-        z.crossVectors(across, y).normalize();
-        xx.crossVectors(y, z);
+        // the grip as the hand holds it (or along both hands), the strap turned about it toward the cable
+        const palm = pair ? (i ? L : R) : a.addVectors(L, R).multiplyScalar(0.5);
+        const end = e[two ? i : 0];
+        if (pair) xx.copy(hands[i].axis).applyQuaternion(hands[i].bone.getWorldQuaternion(turned));
+        else xx.copy(across);
+        y.subVectors(end, palm);
+        ring.children[0].scale.y = y.length() / half; // the strap, to the cable
+        y.addScaledVector(xx, -y.dot(xx)).normalize();
+        z.crossVectors(xx, y);
         ring.quaternion.setFromRotationMatrix(basis.makeBasis(xx, y, z));
-        ring.position.copy(palm).addScaledVector(y, 0.05);
+        ring.position.copy(palm);
       });
       if (cuff) {
         // K is the unit direction up the shin (palms() left it so)
@@ -483,6 +507,55 @@ function attachSnowboard(scene: THREE.Group): Barbell {
       for (const b of bindings) b.geometry.dispose();
       deck.dispose();
       black.dispose();
+    },
+  };
+}
+
+/**
+ * A kettlebell swung in both hands: its handle through both fists, the bell
+ * beyond them in line with the arms, which is where the swing carries it.
+ */
+function attachKettlebell(scene: THREE.Group): Barbell {
+  const steel = new THREE.MeshStandardMaterial({ color: "#4a4744", roughness: 0.5, metalness: 0.6 });
+  const g = new THREE.Group();
+  const half = 0.085;
+  const post = 0.075;
+  const curve = new THREE.CurvePath<THREE.Vector3>();
+  const at = (x: number, y: number) => new THREE.Vector3(x, y, 0);
+  curve.add(new THREE.LineCurve3(at(-0.055, -0.13), at(-half, -post + 0.02)));
+  curve.add(new THREE.QuadraticBezierCurve3(at(-half, -post + 0.02), at(-half - 0.005, 0), at(-half + 0.03, 0)));
+  curve.add(new THREE.LineCurve3(at(-half + 0.03, 0), at(half - 0.03, 0)));
+  curve.add(new THREE.QuadraticBezierCurve3(at(half - 0.03, 0), at(half + 0.005, 0), at(half, -post + 0.02)));
+  curve.add(new THREE.LineCurve3(at(half, -post + 0.02), at(0.055, -0.13)));
+  const handle = new THREE.Mesh(new THREE.TubeGeometry(curve, 60, 0.016, 12), steel);
+  const bell = new THREE.Mesh(new THREE.SphereGeometry(0.095, 28, 20), steel);
+  bell.position.y = -0.19;
+  g.add(handle, bell);
+  scene.add(g);
+  const grips = gripPoints(scene);
+  const elbows = ["Left", "Right"].map((s) => scene.getObjectByName(`mixamorig${s}ForeArm`));
+  const L = new THREE.Vector3();
+  const R = new THREE.Vector3();
+  const e = new THREE.Vector3();
+  const x = new THREE.Vector3();
+  const y = new THREE.Vector3();
+  const z = new THREE.Vector3();
+  const basis = new THREE.Matrix4();
+  return {
+    update() {
+      if (!grips || !elbows[0] || !elbows[1]) return;
+      grips(L, R);
+      x.subVectors(L, R).normalize();
+      g.position.addVectors(L, R).multiplyScalar(0.5);
+      y.setFromMatrixPosition(elbows[0].matrixWorld).add(e.setFromMatrixPosition(elbows[1].matrixWorld)).multiplyScalar(0.5).sub(g.position); // back up the arms
+      y.addScaledVector(x, -x.dot(y)).normalize();
+      g.quaternion.setFromRotationMatrix(basis.makeBasis(x, y, z.crossVectors(x, y)));
+    },
+    dispose() {
+      g.removeFromParent();
+      handle.geometry.dispose();
+      bell.geometry.dispose();
+      steel.dispose();
     },
   };
 }
@@ -618,14 +691,11 @@ function placeHolds(group: THREE.Group, holds: Hold[], front: number): () => voi
 }
 
 /**
- * Hand-held equipment, parented to the hand bones so it follows the clip.
- * The Mixamo hand bone points along the fingers (local Y) with local Z out
- * of the back of the hand and local X across the palm, so a dumbbell handle
- * lies along X, a little way down the hand and just on the palm side.
- * Returns the function that removes it again.
+ * Hand-held equipment, parented to the hand bones so it follows the clip,
+ * its handle where the closed hand holds one (grip.ts). Returns the function that removes it again.
  */
-function attachProps(scene: THREE.Group, props: Exercise["props"]): () => void {
-  if (!props || props === "barbell" || props === "band" || props === "wheel" || props === "kayak-paddle" || props === "snowboard" || props === "overhead-dumbbell") return () => {}; // placed per frame, see attachBarbell, attachBand, attachWheel, attachKayakPaddle, attachSnowboard and attachOverheadDumbbell
+function attachProps(scene: THREE.Group, props: Exercise["props"], racketRoll = 0): () => void {
+  if (!props || props === "barbell" || props === "kettlebell" || props === "band" || props === "wheel" || props === "kayak-paddle" || props === "snowboard" || props === "overhead-dumbbell") return () => {}; // placed per frame, see attachBarbell, attachKettlebell, attachBand, attachWheel, attachKayakPaddle, attachSnowboard and attachOverheadDumbbell
   const steel = new THREE.MeshStandardMaterial({
     color: "#4a4744",
     roughness: 0.5,
@@ -680,13 +750,11 @@ function attachProps(scene: THREE.Group, props: Exercise["props"]): () => void {
     // A pole in each hand: it leaves the fist out of the little finger's side, the way a racket handle leaves the
     // thumb's (the racket below; tools/myo/designed_clip.py's POLE), the grip above the thumb, a basket near the tip.
     const POLE = 1.15;
-    for (const side of ["Left", "Right"]) {
+    for (const side of ["Left", "Right"] as const) {
       const hand = scene.getObjectByName(`mixamorig${side}Hand`);
       if (!hand) continue;
       const g = new THREE.Group();
-      g.position.set(0, 0.07, 0.03);
-      g.rotation.z = side === "Right" ? Math.PI / 6 : -Math.PI / 6;
-      if (side === "Left") g.scale.x = -1; // the left hand's thumb side is its -x
+      placeInHand(g, side);
       const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.006, POLE + 0.08, 10), steel);
       shaft.rotation.z = Math.PI / 2;
       shaft.position.x = (0.08 - POLE) / 2;
@@ -708,16 +776,14 @@ function attachProps(scene: THREE.Group, props: Exercise["props"]): () => void {
     };
   }
   if (props === "racket" || props === "paddle") {
-    // Held in the right hand like a hammer: the handle runs out of the thumb side along the hand's local +x,
-    // tilted 30 degrees toward the fingers (+y) because it lies diagonally across the palm, the head beyond it in
-    // the hand's x-y plane, so the face turns with the palm (tools/myo/designed_clip.py's GRIP_ANGLE).
+    // Held in the right hand like a hammer: the handle lies diagonally across the palm and runs out of the thumb
+    // side, the head beyond it, the face turned in the hand by the stroke's own grip (racketRoll).
     const hand = scene.getObjectByName("mixamorigRightHand");
     if (hand) {
       const frame = new THREE.MeshStandardMaterial({ color: "#2b2b2b", roughness: 0.6 });
       const strings = new THREE.MeshStandardMaterial({ color: "#d8d8d0", roughness: 0.9, transparent: true, opacity: 0.55, side: THREE.DoubleSide });
       const g = new THREE.Group();
-      g.position.set(0, 0.07, 0.03);
-      g.rotation.z = Math.PI / 6;
+      placeInHand(g, "Right", (racketRoll * Math.PI) / 180);
       if (props === "racket") {
         const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.28, 12), steel);
         handle.rotation.z = Math.PI / 2;
@@ -730,12 +796,12 @@ function attachProps(scene: THREE.Group, props: Exercise["props"]): () => void {
         face.scale.set(1.25, 1, 1);
         g.add(handle, head, face);
       } else {
-        const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.15, 12), steel);
+        const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.19, 12), steel);
         handle.rotation.z = Math.PI / 2;
-        handle.position.x = 0.045;
+        handle.position.x = 0.055; // long enough for the backhand's second hand
         const face = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.012, 40), frame);
         face.rotation.x = Math.PI / 2;
-        face.position.x = 0.25;
+        face.position.x = 0.27;
         face.scale.set(1.2, 1, 1);
         g.add(handle, face);
       }
@@ -747,34 +813,11 @@ function attachProps(scene: THREE.Group, props: Exercise["props"]): () => void {
       steel.dispose();
     };
   }
-  if (props === "kettlebell") {
-    // One bell held in both hands: parented to the left hand, offset toward the
-    // right one, the handle across the palms and the bell hanging below them.
-    const hand = scene.getObjectByName("mixamorigLeftHand");
-    if (hand) {
-      const g = new THREE.Group();
-      g.position.set(-0.05, 0.07, 0.03);
-      const handle = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.014, 12, 32, Math.PI), steel);
-      handle.rotation.set(0, 0, 0); // arc in the local XY plane, open toward -Y (the wrist), bell side at +Y... rotated below
-      handle.rotation.x = Math.PI / 2;
-      handle.rotation.z = Math.PI;
-      handle.position.z = 0.0;
-      const bell = new THREE.Mesh(new THREE.SphereGeometry(0.085, 24, 16), steel);
-      bell.position.set(0, 0, 0.13);
-      g.add(handle, bell);
-      hand.add(g);
-      added.push(g);
-    }
-    return () => {
-      for (const g of added) g.removeFromParent();
-      steel.dispose();
-    };
-  }
-  for (const side of props === "dumbbell" ? ["Right"] : ["Left", "Right"]) {
+  for (const side of props === "dumbbell" ? (["Right"] as const) : (["Left", "Right"] as const)) {
     const hand = scene.getObjectByName(`mixamorig${side}Hand`);
     if (!hand) continue;
     const g = new THREE.Group();
-    g.position.set(0, 0.07, 0.03);
+    placeInHand(g, side);
     const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.17, 16), steel);
     handle.rotation.z = Math.PI / 2;
     g.add(handle);
@@ -810,7 +853,8 @@ export default function NativeFigure({ exercise }: { exercise: Exercise }) {
 
   useEffect(() => {
     const materials = bindMaterials(scene, ids, boneIds, ligamentIds, tendonIds, nerveIds);
-    const props = attachProps(scene, exercise.props);
+    const props = attachProps(scene, exercise.props, exercise.racketRoll);
+    const grip = holdEquipment(scene, exercise);
     // A converted clip carries position and scale tracks for every bone, baked
     // from the rig it was converted against; only the rotations and the hips'
     // travel are the movement. Applying the rest would pull the bones to that
@@ -821,7 +865,7 @@ export default function NativeFigure({ exercise }: { exercise: Exercise }) {
       ? new THREE.AnimationClip(
           raw.name,
           raw.duration,
-          raw.tracks.filter((tr) => tr.name.endsWith(".quaternion") || tr.name === "mixamorigHips.position"),
+          raw.tracks.filter((tr) => (tr.name.endsWith(".quaternion") && !grip.moves(tr.name)) || tr.name === "mixamorigHips.position"),
         )
       : undefined;
     if (!clip) {
@@ -829,6 +873,7 @@ export default function NativeFigure({ exercise }: { exercise: Exercise }) {
       live.current = null;
       return () => {
         props();
+        grip.dispose();
         for (const m of Object.values(materials)) m.dispose();
       };
     }
@@ -839,9 +884,15 @@ export default function NativeFigure({ exercise }: { exercise: Exercise }) {
     action.setLoop(THREE.LoopRepeat, Infinity);
     action.play();
     action.paused = true; // the transport drives time, not the clock
+    grip.learn((u) => {
+      action.time = u * clip.duration;
+      mixer.update(0);
+    });
     const barbell =
       exercise.props === "barbell"
         ? attachBarbell(scene)
+        : exercise.props === "kettlebell"
+          ? attachKettlebell(scene)
         : exercise.props === "band"
           ? attachBand(scene)
           : exercise.props === "wheel"
@@ -862,17 +913,19 @@ export default function NativeFigure({ exercise }: { exercise: Exercise }) {
       action,
       duration: clip.duration,
       barbell,
+      grip,
     };
     return () => {
       action.stop();
       mixer.uncacheRoot(scene);
       props();
+      grip.dispose();
       barbell?.dispose();
       holds();
       for (const m of Object.values(materials)) m.dispose();
       live.current = null;
     };
-  }, [scene, animations, ids, boneIds, ligamentIds, tendonIds, nerveIds, clipUrl, exercise.props, wall, cable]);
+  }, [scene, animations, ids, boneIds, ligamentIds, tendonIds, nerveIds, clipUrl, exercise, wall, cable]);
 
   const setHovered = useViewer((s) => s.setHovered);
   const setSelected = useViewer((s) => s.setSelected);
@@ -890,7 +943,9 @@ export default function NativeFigure({ exercise }: { exercise: Exercise }) {
     paintMaterials(l.materials, exercise, t, hovered, selected, viewFor(exercise, tab));
     // Scrub: the clip's last frame equals its first for a loop, so t = 1 wraps to 0.
     l.action.time = (t % 1) * l.duration;
+    l.grip.release();
     l.mixer.update(0);
+    l.grip.hold(t);
     l.barbell?.update();
     (window as unknown as { __figure?: THREE.Group }).__figure = scene; // for probing bone positions from the console
   });

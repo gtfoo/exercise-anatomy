@@ -93,7 +93,8 @@ through its own weights (`check_tpose.py` showed this holds up) and bakes
 that into every mesh; builds an armature with Mixamo's 65 bone names,
 hierarchy and rest orientations (copied from the FBX, mismatch 0.000°) at
 OUR joints; remaps the vertex groups (one spine split over
-Spine/Spine1/Spine2 by height, fingers to the middle finger); writes
+Spine/Spine1/Spine2 by height, each finger to its own three joints by
+`split_hand`); writes
 `out/mixamo-rig.json` (heads, tails, rolls, the per-bone rest alignment `cb`,
 joints); exports the figure with no animation.
 
@@ -104,6 +105,8 @@ holds world deltas from OUR rest, maps onto a Mixamo bone as
 `delta · cb⁻¹`; the root is then placed per frame by the anchor (planted
 left foot, left wrist on the bar, or the clip's root plus an offset), and a
 `fingers.L/R` rotation in the clip drives all four fingers' first phalanges.
+On a page where the hands hold something the site ignores the clip's finger
+tracks and closes the hands itself (`src/components/grip.ts`).
 `mixamo_rest.py` only prints Mixamo's rest frames, for reference.
 
 Caveats: the armature object must be named `Armature` (the app treats that

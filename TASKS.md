@@ -19,6 +19,19 @@ letter and a one-line task strands the *why*.
       each curve against the OpenSim lower-limb result before trusting it.
       `from: owner, 2026-09-10 · "the muscles are just lighting up at random period"`
 
+- [x] **Grips: every page that holds something.** Done 2026-12-23. The fingers
+      have their own joints, one fitted closed hand (`tools/myo/fit_grip.py` ->
+      `src/lib/grips.json`) is used on every page, and `grip.ts` keeps it on
+      the bar, handle, rope, pole, racket or paddle each frame. Re-solved on
+      it: ab roller (smoother, 5 s), kayak (a rigid paddle, both strokes
+      mirrored), tennis and pickleball backhands (two hands on the handle
+      throughout), the other strokes, skiing, the cable pages, and the dragon
+      flag, which now holds a bar. The seated row has two joined D-handles.
+      Left as they are: the clean and the snatch still turn the hands over
+      fast, and the overhead squat's bar starts tilted; both are in the
+      captures. Pickleball serve's wrist bends 78 degrees at the backswing.
+      `from: owner, 2026-12 · "find all exercises with gripping and fix if they are broken"`
+
 - [x] **Tell the droplet agent `/models/*` can go immutable.** Done: the letter went 2026-09-11 and the droplet applied it the same day (models and _next/static immutable for a year, HTML no-cache with a working ETag); the reply is archived. Every model
       URL now carries a content hash as a query string (`?v=<sha1[:10]>`,
       `scripts/hash-models.mjs` before dev and build), so a re-converted

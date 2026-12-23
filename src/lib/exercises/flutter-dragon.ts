@@ -52,10 +52,10 @@ export const dragonFlag: Exercise = {
   durationMs: 4000,
   anchor: "free",
   native: { clip: "/models/clips/dragon-flag.glb" },
-  scenery: { kind: "bench", top: 0.45, length: 1.2, z: -0.25 }, // designed_clip.py's DRAGON_BENCH
+  scenery: { kind: "bench", top: 0.45, length: 1.2, z: -0.25, handlebar: { y: 0.5, z: -0.9, half: 0.27 } }, // designed_clip.py's DRAGON_BENCH and DRAGON_BAR
   camera: { position: [3.2, 1.4, 1.2], target: [0, 0.85, 0.0] },
   disclaimer:
-    "Lying on a bench, gripping it beside the head. The body is held straight as a board from the upper back to the toes, raised high, then lowered slowly as one piece, pivoting on the upper back, until it hovers just above the bench, and raised again. The hips do not bend.",
+    "Lying on a bench, holding a bar behind the head. The body is held straight as a board from the upper back to the toes, raised high, then lowered slowly as one piece, pivoting on the upper back, until it hovers just above the bench, and raised again. The hips do not bend.",
   phases: [
     { name: "lower", t0: 0, t1: 0.6 },
     { name: "hover", t0: 0.6, t1: 0.7 },
@@ -69,7 +69,7 @@ export const dragonFlag: Exercise = {
     { id: "latissimus-dorsi", name: "Latissimus dorsi", group: "Back and arms", role: "prime-mover", note: "Pulls the arms down against the bench to hold the body up from the shoulders.", curve: scale(LOWER, 0.9, 0.4) },
     { id: "teres-major", name: "Teres major", group: "Back and arms", role: "synergist", note: "Pulls with the latissimus.", curve: scale(LOWER, 0.75, 0.3) },
     { id: "triceps-long-head", name: "Triceps, long head", group: "Back and arms", role: "synergist", note: "Crosses the shoulder: helps pull the arms down against the bench.", curve: scale(LOWER, 0.6, 0.3) },
-    { id: "forearm-flexors", name: "Forearm flexors", group: "Back and arms", role: "stabiliser", note: "Grip the bench.", curve: FLAT(0.6) },
+    { id: "forearm-flexors", name: "Forearm flexors", group: "Back and arms", role: "stabiliser", note: "Grip the bar.", curve: FLAT(0.6) },
     { id: "gluteus-maximus", name: "Gluteus maximus", group: "Hips and legs", role: "stabiliser", note: "Keeps the hips straight so the body does not fold.", curve: scale(LOWER, 0.6, 0.3) },
     { id: "rectus-femoris", name: "Rectus femoris", group: "Hips and legs", role: "stabiliser", note: "Holds the legs in line and the knees straight.", curve: scale(LOWER, 0.6, 0.3) },
     { id: "erector-spinae", name: "Erector spinae", group: "Trunk", role: "stabiliser", note: "Co-contracts with the abdominals to hold the spine straight.", curve: FLAT(0.35) },

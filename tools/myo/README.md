@@ -79,3 +79,22 @@ the right side and `_left` for the left.
   is reported, not resolved.
 - The 3D retargeter pitches the squat's foot ~20° toes-down; the flat-foot
   rule here hides that, the viewer does not (see `TASKS.md`).
+
+## Grips
+
+A closed hand is one constant pose relative to the hand bone, the same on every
+page. `fit_grip.py` finds it, curling each finger of the skinned hand round a
+bar until its skin touches, and writes `src/lib/grips.json`: the finger
+rotations, and the point and axis of what is held. Two things read that file,
+and must agree:
+
+- `designed_clip.py` places the hands of a designed clip by the grip's point
+  and axis (`_grip_point`, `_racket_local`), not by the wrist.
+- `src/components/grip.ts` holds the equipment at run time: each frame it lays
+  the grip's axis along the bar, shaft, rope or handle and moves the arm by
+  what that takes, so a captured clip's hands stay on the bar too. Which way
+  round a hand holds is settled once per clip; deciding it per frame flipped
+  hands over wherever two lines crossed.
+
+Re-run `fit_grip.py` after rebuilding the figure, then re-solve the designed
+clips that hold something. `EA_POOL` sets the solver's worker processes.

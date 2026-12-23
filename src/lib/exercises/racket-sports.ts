@@ -11,13 +11,15 @@ import type { CurvePoint, Exercise } from "./types";
 // (pickleball forehand and backhand), usapickleball.org (pickleball serve).
 
 const t = (...pts: [number, number][]): CurvePoint[] => pts;
-const stroke = (slug: string, name: string, what: string, durationMs: number, props: "racket" | "paddle", camera: Exercise["camera"], phases: Exercise["phases"], muscles: Exercise["muscles"]): Exercise => ({
+const stroke = (slug: string, name: string, what: string, durationMs: number, props: "racket" | "paddle", camera: Exercise["camera"], phases: Exercise["phases"], muscles: Exercise["muscles"], racketRoll?: number): Exercise => ({
   slug,
   category: "Racket sports",
   name,
   durationMs,
   anchor: "free",
   props,
+  racketRoll,
+  twoHanded: slug.endsWith("backhand"),
   native: { clip: `/models/clips/${slug}.glb` },
   camera,
   disclaimer: what,
@@ -58,7 +60,7 @@ export const tennisForehand = stroke("tennis-forehand", "Tennis forehand", "A to
   { id: "gluteus-medius", name: "Gluteus medius", group: "Legs", role: "synergist", note: "Steadies each hip as the weight passes from the back foot to the front.", curve: t([0, 0.3], [0.5, 0.6], [1, 0.3]), right: t([0, 0.3], [0.3, 0.6], [0.5, 0.5], [1, 0.3]) },
   { id: "vastus-lateralis", name: "Vastus lateralis", group: "Legs", role: "synergist", note: "Both knees bend into the swing and push out of it, the right more.", curve: LEGS, right: t([0, 0.4], [0.3, 0.8], [0.45, 1], [0.55, 0.8], [0.75, 0.5], [1, 0.4]) },
   { id: "gastrocnemius-medial", name: "Gastrocnemius (medial)", group: "Legs", role: "stabiliser", note: "Pushes off the back foot as the hips turn.", curve: t([0, 0.3], [0.5, 0.4], [1, 0.3]), right: t([0, 0.3], [0.45, 0.7], [0.55, 0.6], [1, 0.3]) },
-]);
+], -45);
 
 export const tennisBackhand = stroke("tennis-backhand", "Tennis backhand", "A two-handed backhand, right-handed: the unit turn to the left with both hands on the racket, the weight from the back foot to the front, contact just in front of the lead knee, the racket over the right shoulder.", 2200, "racket", { position: [-2.4, 1.5, 3.0], target: [0, 0.9, 0] }, GROUND_PHASES, [
   { id: "pectoralis-major", name: "Pectoralis major", group: "Arms", role: "prime-mover", note: "Left: the top hand's side drives the racket forward, as on a left-handed forehand.", curve: SWING, right: t([0, 0.2], [0.55, 0.4], [1, 0.2]) },
@@ -77,7 +79,7 @@ export const tennisBackhand = stroke("tennis-backhand", "Tennis backhand", "A tw
   { id: "gluteus-medius", name: "Gluteus medius", group: "Legs", role: "synergist", note: "Steadies each hip as the weight moves from the back foot to the front.", curve: t([0, 0.3], [0.3, 0.6], [0.5, 0.5], [1, 0.3]), right: t([0, 0.3], [0.5, 0.6], [1, 0.3]) },
   { id: "vastus-lateralis", name: "Vastus lateralis", group: "Legs", role: "synergist", note: "Both knees bend into the swing and push out of it, the left more.", curve: t([0, 0.4], [0.3, 0.8], [0.45, 1], [0.55, 0.8], [0.75, 0.5], [1, 0.4]), right: LEGS },
   { id: "gastrocnemius-medial", name: "Gastrocnemius (medial)", group: "Legs", role: "stabiliser", note: "Pushes off the back foot as the hips turn.", curve: t([0, 0.3], [0.45, 0.7], [0.55, 0.6], [1, 0.3]), right: t([0, 0.3], [0.5, 0.4], [1, 0.3]) },
-]);
+], -105);
 
 // The serve: stance (0), toss and trophy (0.25), racket drop (0.4), contact (0.5), follow-through (0.7), stance.
 const SERVE_PHASES = [
@@ -108,7 +110,7 @@ export const tennisServe = stroke("tennis-serve", "Tennis serve", "A flat serve,
   { id: "gluteus-maximus", name: "Gluteus maximus", group: "Legs", role: "prime-mover", note: "Extends the hips in the leg drive.", curve: DRIVE, right: DRIVE },
   { id: "gastrocnemius-medial", name: "Gastrocnemius (medial)", group: "Legs", role: "synergist", note: "Pushes up onto the toes at the top of the drive.", curve: t([0, 0.2], [0.4, 0.8], [0.5, 0.9], [0.6, 0.3], [1, 0.2]), right: t([0, 0.2], [0.4, 0.8], [0.5, 0.9], [0.6, 0.3], [1, 0.2]) },
   { id: "soleus", name: "Soleus", group: "Legs", role: "synergist", note: "Ankle push with gastrocnemius.", curve: t([0, 0.3], [0.4, 0.7], [0.5, 0.8], [0.6, 0.3], [1, 0.3]) },
-]);
+], -14);
 
 // Pickleball ground strokes: ready (0), short backswing (0.3), contact (0.5), follow-through (0.7), ready.
 const PSWING = t([0, 0.2], [0.3, 0.3], [0.42, 0.7], [0.5, 1], [0.6, 0.7], [0.7, 0.35], [1, 0.2]);
@@ -138,7 +140,7 @@ export const pickleballForehand = stroke("pickleball-forehand", "Pickleball fore
   { id: "vastus-lateralis", name: "Vastus lateralis", group: "Legs", role: "prime-mover", note: "Both knees stay bent, the loading platform the drive comes from.", curve: PLEGS, right: t([0, 0.55], [0.3, 0.85], [0.45, 1], [0.55, 0.8], [0.7, 0.6], [1, 0.55]) },
   { id: "vastus-medialis", name: "Vastus medialis", group: "Legs", role: "synergist", note: "Knee control with the other vasti.", curve: PLEGS, right: PLEGS },
   { id: "gluteus-medius", name: "Gluteus medius", group: "Legs", role: "stabiliser", note: "Steadies the hips as the weight shifts.", curve: t([0, 0.3], [0.5, 0.55], [1, 0.3]), right: t([0, 0.3], [0.3, 0.55], [0.5, 0.5], [1, 0.3]) },
-]);
+], -42);
 
 export const pickleballBackhand = stroke("pickleball-backhand", "Pickleball backhand", "A two-handed backhand, right-handed: shoulders and hips turn to the left as a unit with both hands on the paddle, a short backswing, the top hand doing most of the work through contact in front, the paddle finishing toward the right shoulder.", 1800, "paddle", { position: [-2.4, 1.5, 3.0], target: [0, 0.85, 0] }, PICKLE_PHASES, [
   { id: "pectoralis-major", name: "Pectoralis major", group: "Arms", role: "prime-mover", note: "Left: the top hand's side drives the paddle forward.", curve: PSWING, right: t([0, 0.2], [0.5, 0.35], [1, 0.2]) },
@@ -156,7 +158,7 @@ export const pickleballBackhand = stroke("pickleball-backhand", "Pickleball back
   { id: "vastus-lateralis", name: "Vastus lateralis", group: "Legs", role: "prime-mover", note: "Both knees stay bent through the stroke.", curve: t([0, 0.55], [0.3, 0.85], [0.45, 1], [0.55, 0.8], [0.7, 0.6], [1, 0.55]), right: PLEGS },
   { id: "vastus-medialis", name: "Vastus medialis", group: "Legs", role: "synergist", note: "Knee control with the other vasti.", curve: PLEGS, right: PLEGS },
   { id: "gluteus-medius", name: "Gluteus medius", group: "Legs", role: "stabiliser", note: "Steadies the hips as the weight shifts.", curve: t([0, 0.3], [0.3, 0.55], [0.5, 0.5], [1, 0.3]), right: t([0, 0.3], [0.5, 0.55], [1, 0.3]) },
-]);
+], 72);
 
 // The pickleball serve: stance (0), backswing (0.3), contact (0.5), follow-through (0.72), stance.
 const PSERVE = t([0, 0.2], [0.3, 0.3], [0.42, 0.7], [0.5, 1], [0.6, 0.6], [0.72, 0.3], [1, 0.2]);
@@ -178,4 +180,4 @@ export const pickleballServe = stroke("pickleball-serve", "Pickleball serve", "A
   { id: "gluteus-maximus", name: "Gluteus maximus", group: "Legs", role: "synergist", note: "Right: the weight moves from the back foot forward as the hips turn to the net.", curve: t([0, 0.3], [0.5, 0.55], [1, 0.3]), right: t([0, 0.3], [0.42, 0.6], [0.5, 0.75], [1, 0.3]) },
   { id: "vastus-lateralis", name: "Vastus lateralis", group: "Legs", role: "stabiliser", note: "Soft knees through the swing.", curve: t([0, 0.4], [0.3, 0.55], [0.5, 0.5], [1, 0.4]), right: t([0, 0.4], [0.3, 0.55], [0.5, 0.5], [1, 0.4]) },
   { id: "gluteus-medius", name: "Gluteus medius", group: "Legs", role: "stabiliser", note: "Steadies the hips through the weight shift.", curve: t([0, 0.3], [0.5, 0.5], [1, 0.3]), right: t([0, 0.3], [0.5, 0.5], [1, 0.3]) },
-]);
+], 26);
