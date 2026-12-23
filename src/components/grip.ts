@@ -87,8 +87,14 @@ const WRIST_BEND = (60 * Math.PI) / 180;
 /** Between the handle's line and the forearm's, radians: no roll round the handle below the first, all of it past the second. */
 const ROLL_FADE = [(8 * Math.PI) / 180, (35 * Math.PI) / 180];
 
-/** A rope's way out of the fist on the thumb's side, from the forearm's own line, radians: as far as the wrist tilts. */
-const ROPE_LIE = [(42 * Math.PI) / 180, (88 * Math.PI) / 180];
+/**
+ * How far what is held may leave the forearm's own line on the thumb's side before the wrist would tilt too far, and by
+ * how much it then lies askew in the fist instead; and how far the hand bends off the forearm before it rolls, radians. A rope simply bends; a bar gripped wide lies a little
+ * diagonally across the palm.
+ */
+type Lie = { from: number; to: number; slack: number; bend: number };
+const ROPE_LIE: Lie = { from: (42 * Math.PI) / 180, to: (88 * Math.PI) / 180, slack: Math.PI, bend: (25 * Math.PI) / 180 };
+const BAR_LIE: Lie = { from: (68 * Math.PI) / 180, to: (104 * Math.PI) / 180, slack: (20 * Math.PI) / 180, bend: WRIST_BEND };
 
 /** One arm, moved to put its hand's grip on a line. */
 class Arm {
@@ -148,10 +154,10 @@ class Arm {
    * Hold a line: the hand turned the least that lays its grip along it (the
    * part of that turn about the forearm's length made by the forearm, as an
    * arm makes it), and the elbow and shoulder given what brings the grip onto
-   * it, the elbow staying in its own plane. `w` is how much it holds. What is
-   * `soft` (a rope) bends round a fist that cannot lie along it.
+   * it, the elbow staying in its own plane. `w` is how much it holds; `lie`,
+   * how it may lie in the fist where the wrist cannot follow it.
    */
-  hold(line: Line, at: THREE.Vector3, w = 1, soft = false): void {
+  hold(line: Line, at: THREE.Vector3, w = 1, lie?: Lie): void {
     const [upper, fore, hand] = this.bones;
     const s = upper.getWorldPosition(new THREE.Vector3());
     const turnBy = new THREE.Quaternion();
@@ -162,9 +168,18 @@ class Arm {
       const dir = this.sense < 0 ? line.dir.clone().negate() : line.dir;
       const along = wr.clone().sub(e).normalize();
       const near = along.dot(dir) < 0 ? along.clone().negate() : along;
-      const lie = near.angleTo(dir);
+      const apart = near.angleTo(dir);
       const out = along.angleTo(dir);
-      const to = soft ? dir.clone().applyAxisAngle(along.clone().cross(dir).normalize(), THREE.MathUtils.clamp(out, ROPE_LIE[0], ROPE_LIE[1]) - out) : dir;
+      const askew = lie ? THREE.MathUtils.clamp(THREE.MathUtils.clamp(out, lie.from, lie.to) - out, -lie.slack, lie.slack) : 0;
+      const to = askew ? dir.clone().applyAxisAngle(along.clone().cross(dir).normalize(), askew) : dir;
+      if (lie === ROPE_LIE) {
+        // pulling straight along the forearm, a rope leaves the fist to no side of its own: the hand stays as it is turned
+        const own = a.clone().addScaledVector(along, -a.dot(along)).normalize();
+        const side = dir.clone().addScaledVector(along, -dir.dot(along));
+        const alone = 1 - THREE.MathUtils.smoothstep(side.length(), 0.2, 0.6);
+        side.normalize().lerp(own, alone).normalize();
+        to.copy(along).multiplyScalar(Math.cos(out + askew)).addScaledVector(side, Math.sin(out + askew));
+      }
       turnBy.identity().slerp(new THREE.Quaternion().setFromUnitVectors(a, to), w);
       const t = along.dot(new THREE.Vector3(turnBy.x, turnBy.y, turnBy.z));
       const twist = new THREE.Quaternion(along.x * t, along.y * t, along.z * t, turnBy.w).normalize();
@@ -174,12 +189,13 @@ class Arm {
       // forearm nears the handle's line: rolling eases nothing there, and which way to roll flips from side to side
       const far = new THREE.Vector3(0, 1, 0).applyQuaternion(hand.getWorldQuaternion(new THREE.Quaternion()));
       const bend = far.angleTo(along);
-      if (bend > WRIST_BEND) {
+      const most = lie?.bend ?? WRIST_BEND;
+      if (bend > most) {
         const flat = (v: THREE.Vector3) => v.clone().addScaledVector(dir, -v.dot(dir));
         const from = flat(far);
         const onto = flat(along);
         const roll = Math.atan2(from.clone().cross(onto).dot(dir), from.dot(onto));
-        this.turn(2, new THREE.Quaternion().setFromAxisAngle(dir, (roll * (bend - WRIST_BEND) * THREE.MathUtils.smoothstep(lie, ROLL_FADE[0], ROLL_FADE[1])) / bend));
+        this.turn(2, new THREE.Quaternion().setFromAxisAngle(dir, (roll * (bend - most) * THREE.MathUtils.smoothstep(apart, ROLL_FADE[0], ROLL_FADE[1])) / bend));
       }
       // the wrist, to where the turned hand's grip meets its place
       const goal = hand.getWorldPosition(new THREE.Vector3()).add(at.clone().sub(this.grip(new THREE.Vector3())).multiplyScalar(w));
@@ -344,8 +360,9 @@ export function holdEquipment(scene: THREE.Object3D, exercise: Exercise): Hold {
         right.hold(l, mid.addScaledVector(l.dir, -half));
         return;
       }
-      left.hold(l, nearest(l, L), 1, line === "rope");
-      right.hold(r, nearest(r, R), 1, line === "rope");
+      const lie = line === "rope" ? ROPE_LIE : exercise.props === "barbell" || cable?.attachment === "bar" ? BAR_LIE : undefined;
+      left.hold(l, nearest(l, L), 1, lie);
+      right.hold(r, nearest(r, R), 1, lie);
     },
     dispose() {
       arms.forEach((a) => a.release());

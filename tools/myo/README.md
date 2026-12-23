@@ -88,6 +88,29 @@ and converted with the options its hips and head were made with: freestyle `--an
 --head follow --loop-blend 6`; backstroke `--anchor free --loop-blend 6`.
 Mixamo captures are left as captured.
 
+## Captures already on the site's skeleton
+
+`settle_clip.py <slug>` does the same for a Mixamo capture after
+`convert_clip.py` (clean-and-jerk, snatch, overhead-squat, kettlebell-swing,
+sprint, wall-climb, pistol-squat). On a barbell it first makes the hold the
+page makes (`src/components/grip.ts`; keep `BAR_LIE` and `WRIST_BEND` the same
+in both), locks the elbows under a bar held overhead, and brings a sprinter's
+elbows in from too far behind. The capture is kept as `<slug>.captured.glb`.
+
+## On the floor
+
+`floor_clip.py <slug>` goes last, on the converted GLB: it measures the figure's
+skin, lays the bearing palms flat, and raises hands, feet, knees and body out
+of the floor, straight arms and legs staying straight. It marks the clip and
+will not do it twice; convert again to start over. Run on: half-moon plank burpee push-up low-lunge
+childs-pose downward-dog side-plank pigeon-pose sun-salutation handstand
+double-leg-lift cobra-pose headstand seated-twist pike-push-up cat-cow planche
+crow-pose wheel-pose quad-stretch copenhagen-plank pike-walk chair-pose
+triangle-pose straight-leg-raise flutter-kicks sit-up glute-bridge
+bicycle-crunch hollow-hold v-up straight-leg-sit-up hamstring-stretch
+foam-rolling. A new floor exercise needs it too: the page draws the floor only
+as a shadow, so a hand 20 cm through it is easy to miss. `--check` only measures.
+
 ## Lifts: where the bar goes
 
 A held bar travels straight up and down over the middle of the foot, and

@@ -32,6 +32,20 @@ letter and a one-line task strands the *why*.
       captures. Pickleball serve's wrist bends 78 degrees at the backswing.
       `from: owner, 2026-12 · "find all exercises with gripping and fix if they are broken"`
 
+- [x] **The ones that were not perfect.** Done 2026-12-23. Planche (hands
+      turned out, balanced, the legs clear of the floor), face pull (pull
+      first, turn out last), clean, snatch and overhead squat (elbows locked
+      overhead, no wrung forearms), kettlebell swing, sprint, wall climb.
+      The remaining pages measured against the floor: 34 clips had hands,
+      feet or knees 2 to 30 cm through it, push-up and plank included; now
+      none of those by more than 2 cm (`tools/myo/floor_clip.py`). Not run on the
+      barbell and kettlebell captures, whose feet still dip 4 to 6 cm. Redrawn: side plank, half
+      moon, low lunge, child's pose, foam rolling, ski tuck (skis were under
+      the snow). Left: headstand arms and the cobra's elbows at the start,
+      10-14 degrees past the usual range; clean and jerk does not end where
+      it starts, so it jumps when it repeats.
+      `from: owner, 2026-12-23 · "yes push and then work on the not perfect ones"`
+
 - [x] **Movements of the most common exercises.** Done 2026-12-23. 33 pages
       measured (foot slip, floor contact, balance, bar path, joint angles)
       and seen from the side at six moments. Rebuilt: deadlift and Romanian

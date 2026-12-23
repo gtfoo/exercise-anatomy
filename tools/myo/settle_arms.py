@@ -212,11 +212,16 @@ def straighten(samples, rig, most=8.0):
     return out
 
 
-def settle(samples, rig, free=None, more=0.0):
+def settle(samples, rig, free=None, more=0.0, rep=None, overhead=False):
     """The clip with its arms' turns settled; the elbows and wrists stay where they are, and the hands' own turn too,
     but for the frames where free says a hand touches nothing: {"L"/"R": 0..1 a frame}. `more`: degrees further palm
-    down than the clip says, for a hand the site turns onto its handle (grip.ts)."""
+    down than the clip says, for a hand the site turns onto its handle (grip.ts). `rep`: the frames in about three
+    seconds, where the clip is longer than one repetition; the arms' turns are steadied over a fortieth of that.
+    `overhead`: a bar thrown overhead, whose shoulders turn out as far as they go; they get there from turned in by
+    way of neutral, never round the back."""
     n = len(samples)
+    rep = rep or n
+    turn_out = 110.0 if overhead else TURN_OUT
     grid = np.arange(-180, 180, STEP)
     out = _copy(samples)
     for S in "RL":
@@ -227,13 +232,14 @@ def settle(samples, rig, free=None, more=0.0):
             side, flex, pron = a.joints(np.full(n, float(t)))
             pron = pron + more
             cost[:, j] = (side / 6) ** 2 + (np.maximum(-flex, 0) / 6) ** 2
-            cost[:, j] += a.sure * ((_over(t, -TURN_IN, TURN_OUT) / 10) ** 2 + 0.2 * (t / 60) ** 2)
+            cost[:, j] += a.sure * ((_over(t, -TURN_IN, turn_out) / 10) ** 2 + 0.2 * (t / 60) ** 2)
             cost[:, j] += ((_over(pron, -PRON, PRON) / 10) ** 2 + 0.2 * (pron / 60) ** 2) * (1 - loose)
         # The cheapest closed loop of turns: from every start, the cost of a step growing with its square. The neutral
         # itself swings round near overhead, so a step is measured between the frames, not the angles.
         ref = _angle(np.roll(a.n0, 1, 0) - _dot(np.roll(a.n0, 1, 0), a.u)[:, None] * a.u, a.n0, a.u) * a.sign
-        diff = (grid[:, None] - grid[None, :] + 180) % 360 - 180  # to, from
-        step = [(((diff + r + 180) % 360 - 180) * n / 64 / 9) ** 2 * 0.5 for r in ref]
+        diff = grid[:, None] - grid[None, :]  # to, from
+        near = (lambda x: x) if overhead else (lambda x: (x + 180) % 360 - 180)
+        step = [(near(diff + (r + 180) % 360 - 180) * rep / 64 / 9) ** 2 * 0.5 for r in ref]
         best = None
         for start in np.argsort(cost[0])[:: max(1, len(grid) // 24)][:12]:
             c = np.full(len(grid), np.inf)
@@ -254,7 +260,7 @@ def settle(samples, rig, free=None, more=0.0):
         turn = grid[best[1]].astype(float)
         # The grid's steps taken out: the crease's direction averaged over the frames around, on the arm's own axis.
         z = a.frame(turn)[..., 2]
-        z = _around(z, max(1.0, n / 40))
+        z = _around(z, max(1.0, rep / 40))
         z -= _dot(z, a.u)[:, None] * a.u
         z /= np.linalg.norm(z, axis=1, keepdims=True)
         U = np.stack([np.cross(-a.u, z), -a.u, z], -1)
@@ -264,7 +270,7 @@ def settle(samples, rig, free=None, more=0.0):
             # Under a palm pressed flat the forearm's turn jumps for a small tilt of the wrist: spread over the frames around.
             pron = np.unwrap(np.radians(a.joints(turn)[2]))
             if abs(pron[0] - pron[-1]) < math.pi:
-                a.Hs = _about(a.d, (_around(pron, n / 32) - pron) * -a.sign) @ a.Hs
+                a.Hs = _about(a.d, (_around(pron, rep / 32) - pron) * -a.sign) @ a.Hs
         qu, qf, qh = _quat(U @ a.fu), _quat(a.Hs @ a.ff), _quat(a.H)
         _set(out, "upper_arm.", S, qu)
         _set(out, "forearm.", S, qf)
