@@ -37,7 +37,7 @@ Cuts in use (CMU FBX from Hugging Face `gbionics/cmu-fbx`, 30 fps):
 | exercise | take | frames | anchor |
 |---|---|---|---|
 | pull-up | 01_12 | 117:213 | hands, bar 2.3 |
-| jumping jacks | 14_06 | 64:96 | free (13_29's jacks are a step-jack, hips move 2 mm) |
+| jumping jacks (not shown since 2026-12-23: the knees never straighten; the page plays a designed clip) | 14_06 | 64:96 | free (13_29's jacks are a step-jack, hips move 2 mm) |
 | forward lunge | (designed, `tools/myo/designed_clip.py`) | | 144_17 frames 168-252 was tried: back thigh 28° out |
 | push-up | (designed) | | no free floor push-up exists |
 | freestyle | 126_12 | 297:364 | free, root offset y 0.216 |

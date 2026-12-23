@@ -1,11 +1,10 @@
 import type { CurvePoint, Exercise } from "./types";
-import type { MotionClip3D } from "@/lib/kinematics/types";
-import motion3d from "@/lib/motion/jumping-jacks-3d.json";
 
-// One jumping jack from CMU subject 14 trial 6: arms overhead and feet apart
-// at t = 0, together at about t = 0.5, apart again at t = 1, with a real hop
-// each way (subject 13's take, tried first, was a step-jack: the hips moved
-// 2 mm). Activation is qualitative: no estimate has been run for this movement.
+// One designed jumping jack (tools/myo/designed_clip.py): arms overhead and
+// feet apart at t = 0, together at t = 0.5, apart again at t = 1, a hop each
+// way, landing on the balls of the feet with soft knees. It replaces a CMU
+// capture (subject 14 trial 6) whose knees never straightened (owner,
+// 2026-12-23). Activation is qualitative.
 
 const scaled = (c: readonly CurvePoint[], k: number): CurvePoint[] => c.map(([x, y]) => [x, y * k] as CurvePoint);
 const t = (...pts: [number, number][]): CurvePoint[] => pts;
@@ -23,9 +22,8 @@ export const jumpingJacks: Exercise = {
   slug: "jumping-jacks",
   category: "Cardio",
   name: "Jumping jacks",
-  durationMs: 1070, // the captured cycle at its real tempo
+  durationMs: 1070,
   anchor: "free",
-  motion3d: motion3d as unknown as MotionClip3D,
   native: { clip: "/models/clips/jumping-jacks.glb" },
   camera: { position: [2.4, 1.5, 2.6], target: [0, 0.95, 0] },
   disclaimer:

@@ -116,7 +116,7 @@ export const shoulderTap = core("shoulder-tap", "Shoulder tap", "in a high plank
 ]);
 
 // Lying on the right side: the right (lower) obliques lift, the left (upper) side abducts the top leg.
-export const doubleLegLift = core("double-leg-lift", "Double-leg lift", "lying on the right side with the arm along the mat under the head, hips stacked, both legs lifted by drawing the hip to the ribs", 3200, { position: [3.2, 1.2, 0.6], target: [0, 0.3, 0] }, [
+export const doubleLegLift = core("double-leg-lift", "Double-leg lift", "lying on the right side with the arm along the mat under the head, hips stacked, both legs lifted by drawing the hip to the ribs", 3200, { position: [-3.2, 1.2, 0.6], target: [0, 0.3, 0] }, [
   { name: "lift", t0: 0, t1: 0.5 },
   { name: "lower", t0: 0.5, t1: 1 },
 ], [

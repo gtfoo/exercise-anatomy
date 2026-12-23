@@ -29,6 +29,8 @@ for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
     os.environ.setdefault(_v, "1")
 import numpy as np
 
+import settle_arms
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from rigfk import load_rig
 
@@ -322,6 +324,30 @@ def sequence(stages, t):
     return stages[-1][1]
 
 
+def reach(shoulder, wrist, pole, S):
+    """An arm from its shoulder to a wrist, the elbow toward `pole`: the upper arm's and the forearm's rotations
+    (settle_arms.py turns them about their length)."""
+    d = np.asarray(wrist, dtype=float) - shoulder
+    dist = min(float(np.linalg.norm(d)), L_UPPER + L_FORE - 1e-4)
+    u = d / float(np.linalg.norm(d))
+    side = np.asarray(pole, dtype=float)
+    side = side - np.dot(side, u) * u
+    side = side / float(np.linalg.norm(side))
+    c = (L_UPPER ** 2 + dist ** 2 - L_FORE ** 2) / (2 * L_UPPER * dist)
+    elbow = shoulder + (u * c + side * math.sqrt(max(1 - c * c, 0.0))) * L_UPPER
+    s = S.lower()
+    return (qmul(aim(elbow - shoulder), rest_fix("shoulder." + s, "elbow." + s)),
+            qmul(aim(shoulder + u * dist - elbow), rest_fix("elbow." + s, "wrist." + s)))
+
+
+def flat_palm(yaw_deg):
+    """A palm flat on the floor, the fingers ahead (+z) turned yaw_deg about the vertical, positive toward +x."""
+    return qmul(q_axis([0, 1, 0], yaw_deg * DEG), qmul(rx(-90 * DEG), PRONATE))
+
+
+PLANCHE_OUT = 75.0  # the fingers turned out: straight ahead, the lean bent the wrists back 120 degrees
+
+
 def planche_stage(shoulder_y, shoulder_z, trunk_deg, thigh_deg, shin_deg, spread_deg, gaze_deg):
     """Hands planted at z = 0; the shoulders placed, the trunk hung from them, the legs by angle. The straight
     arms run from the shoulders to the hands, so the lean sets their angle."""
@@ -343,7 +369,7 @@ def planche_stage(shoulder_y, shoulder_z, trunk_deg, thigh_deg, shin_deg, spread
         d = hand - shoulder
         a = angle_of(d / max(float(np.linalg.norm(d)), 1e-9))
         q["upper_arm." + S], q["forearm." + S] = rx(a), qmul(rx(a), PRONATE)
-        q["hand." + S] = q["fingers." + S] = qmul(rx(-90 * DEG), PRONATE)  # palms flat, fingers forward
+        q["hand." + S] = q["fingers." + S] = flat_palm(PLANCHE_OUT if S == "L" else -PLANCHE_OUT)
     return {"root": [round(float(v), 4) for v in root], "q": q}
 
 
@@ -825,43 +851,83 @@ def barbell_standing(thigh_deg, shin_deg, trunk_deg, head_deg, arms=None):
 
 
 # ---------- the barbell lifts ----------
+# A bar on the floor or in hanging hands travels straight up and down over the middle of the foot; anything ahead of
+# that would tip the lifter over. Until 2026-12-23 the arms hung from wherever the trunk put the shoulders, and the
+# bar swung 25 cm (deadlift) and 50 cm (Romanian) forward on the way down.
+BAR_LINE = 0.125  # the wrists' z with the ankles at 0: the bar just clear of the shins and thighs, over mid-foot
+LIFT_GRIP = 0.27  # each wrist from the midline, outside the knees
+
+
+def bar_lift(thigh_deg, shin_deg, trunk_deg, head_deg):
+    """A standing lift with straight arms, angled back or forward so the bar keeps to its line."""
+    s = barbell_standing(thigh_deg, shin_deg, trunk_deg, head_deg)
+    q, pelvis_pos = s["q"], rig["pelvis"] + np.array(s["root"])
+    for S, side, sgn in (("L", "l", 1), ("R", "r", -1)):
+        shoulder = shoulder_from(pelvis_pos, q["spine"], side)
+        dx, dz = sgn * LIFT_GRIP - shoulder[0], BAR_LINE - shoulder[2]
+        drop = math.sqrt((L_UPPER + L_FORE - 0.004) ** 2 - dx * dx - dz * dz)
+        q["upper_arm." + S], q["forearm." + S] = reach(shoulder, shoulder + np.array([dx, -drop, dz]), [sgn * 0.3, 0.0, -1.0], S)
+        q["hand." + S] = q["fingers." + S] = qmul(rx(math.atan2(-dz, drop)), PRONATE)
+    return s
+
+
+# The hips go back first; the knees bend once the bar is past them, and straighten before it comes back up to them.
+DEADLIFT = {
+    "thigh": [(0, 0), (0.05, 0), (0.30, -36), (0.5, -66), (0.70, -36), (0.95, 0), (1, 0)],
+    "shin": [(0, 0), (0.05, 0), (0.30, 2), (0.5, 14), (0.70, 2), (0.95, 0), (1, 0)],
+    "trunk": [(0, 0), (0.05, 0), (0.30, 52), (0.5, 62), (0.70, 52), (0.95, 0), (1, 0)],
+}
+
+
 def deadlift_sample(t):
-    """A conventional deadlift as a rep from the top: hinge and bend down to the bar, stand back up. The arms hang
-    straight; the bar is drawn between the hands."""
-    thigh = splined([(0, 0), (0.5, -60), (1, 0)], t)
-    shin = splined([(0, 0), (0.5, 20), (1, 0)], t)
-    trunk = splined([(0, 0), (0.5, 65), (1, 0)], t)
-    return barbell_standing(thigh, shin, trunk, trunk * 0.5)
+    """A conventional deadlift as a rep from the top: hinge, then bend down to the bar on the floor, and stand up."""
+    k = lambda n: splined(DEADLIFT[n], t)
+    return bar_lift(k("thigh"), k("shin"), k("trunk"), k("trunk") * 0.6)
 
 
 def rdl_sample(t):
-    """A Romanian deadlift: the knees soft and still, the hips hinge back until the trunk is near level and the
-    bar hangs below the knees, then stand."""
-    trunk = splined([(0, 2), (0.5, 80), (1, 2)], t)
-    return barbell_standing(-15, 5, trunk, trunk * 0.45)
+    """A Romanian deadlift: the knees soft and nearly still, the hips pushed back until the trunk nears level, the bar
+    sliding down the thighs to the upper shins, then stand."""
+    f = 0.5 - 0.5 * math.cos(2 * math.pi * t)
+    return bar_lift(-6 - 32 * f, 4 - 3 * f, 1 + 69 * f, 32 * f)
+
+
+PRESS_LINE = [(0, 0.155), (0.20, 0.165), (0.38, 0.06), (0.5, 0.02), (0.62, 0.06), (0.80, 0.165), (1, 0.155)]  # the wrists' z
 
 
 def overhead_press_sample(t):
-    """A strict overhead press: the bar at the front of the shoulders with the elbows ahead, pressed to straight
-    arms overhead, and lowered. The angles interpolate, so the bar travels up the front."""
-    up = splined([(0, -45), (0.5, -178), (1, -45)], t)
+    """A strict overhead press: from the front of the shoulders the bar goes straight up, close past the face with the
+    chin drawn back, then in over the shoulders to straight arms, and back the same way (until 2026-12-23 it swung out
+    in an arc 25 cm ahead of the face)."""
+    f = 0.5 - 0.5 * math.cos(2 * math.pi * t)
     q = all_ident()
-    root, _ = root_for_hip(np.array([0.0, float(rig["hip.l"][1]), 0.0]), IDENT)
-    lean = splined([(0, -6), (0.5, 0), (1, -6)], t)  # a little lean back to clear the chin at the bottom
-    q["pelvis"], q["spine"] = rx(lean * DEG), rx(lean * DEG)
-    q["neck"], q["head"] = rx(lean * 0.5 * DEG), rx(0.0)
-    for S in ("L", "R"):
-        q["upper_arm." + S] = rx(up * DEG)
-        q["forearm." + S] = q["hand." + S] = q["fingers." + S] = qmul(rx(180 * DEG), PRONATE)  # vertical under the bar
+    lean = splined([(0, -7), (0.2, -8), (0.5, 0), (0.8, -8), (1, -7)], t)
+    root, pelvis_pos = root_for_hip(np.array([0.0, float(rig["hip.l"][1]), 0.0]), rx(lean * 0.4 * DEG))
+    q["pelvis"], q["spine"] = rx(lean * 0.4 * DEG), rx(lean * DEG)
+    q["neck"], q["head"] = rx(lean * 1.2 * DEG), rx(lean * 0.5 * DEG)
+    for S, side, sgn in (("L", "l", 1), ("R", "r", -1)):
+        shoulder = shoulder_from(pelvis_pos, q["spine"], side)
+        x, z = sgn * 0.255, splined(PRESS_LINE, t)
+        top = shoulder[1] + math.sqrt((L_UPPER + L_FORE - 0.006) ** 2 - (x - shoulder[0]) ** 2 - (z - shoulder[2]) ** 2)
+        wrist = np.array([x, shoulder[1] + 0.05 + (top - shoulder[1] - 0.05) * f, z])
+        q["upper_arm." + S], q["forearm." + S] = reach(shoulder, wrist, [sgn * 0.55, -1.0, 0.45], S)
+        q["hand." + S] = q["fingers." + S] = qmul(rx(180 * DEG), PRONATE)  # stacked over the forearm
     return {"root": [round(float(v), 4) for v in root], "q": q}
 
 
 def barbell_row_sample(t):
-    """A bent-over barbell row: hinged to 70 degrees with the knees soft, the bar pulled from hanging arms to the
-    lower chest with the elbows driven back, and lowered."""
-    up = splined([(0, 0), (0.5, 95), (1, 0)], t)
-    fo = splined([(0, 0), (0.5, -20), (1, 0)], t)
-    return barbell_standing(-15, 5, 70, 40, arms=(up, fo))
+    """A bent-over barbell row: hinged to 66 degrees with the hips back, so lifter and bar balance over the feet; the
+    bar pulled from hanging arms to the lower ribs with the elbows driven back, and lowered."""
+    s = barbell_standing(-38, 4, 66, 40)
+    q, pelvis_pos = s["q"], rig["pelvis"] + np.array(s["root"])
+    f = 0.5 - 0.5 * math.cos(2 * math.pi * t)
+    for S, side, sgn in (("L", "l", 1), ("R", "r", -1)):
+        shoulder = shoulder_from(pelvis_pos, q["spine"], side)
+        low = np.array([sgn * LIFT_GRIP, shoulder[1] - 0.51, 0.16])
+        high = np.array([sgn * LIFT_GRIP, shoulder[1] - 0.17, 0.09])
+        q["upper_arm." + S], q["forearm." + S] = reach(shoulder, low + (high - low) * f, [sgn * 0.45, 0.4, -1.0], S)
+        q["hand." + S] = q["fingers." + S] = PRONATE
+    return s
 
 
 BENCH_TOP = 0.45
@@ -923,13 +989,13 @@ def bench_press_sample(t):
     hip_l = np.array([0.0, BENCH_TOP + 0.07, 0.15])
     thigh_a, shin_a, _ = two_link(hip_l, np.array([0.0, 0.06, 0.55]), L_THIGH, L_SHIN, bend_forward=True)  # the knee up
     set_legs(q, thigh_a, shin_a, 0.0)  # thighs out to the knees, shins down to the planted feet
-    # The hands hold one spot on the bar (owner, 2026-09-20): a fixed grip width, the bar over the lower chest,
-    # lowered to the chest and pressed to straight arms; the elbows bend out and down in the frontal plane.
+    # The hands hold one spot on the bar (owner, 2026-09-20): a fixed grip width, the bar touching the lower chest
+    # and pressed up and a little back to straight arms over the shoulders; the elbows bend out and down in the frontal plane.
     f = 0.5 - 0.5 * math.cos(2 * math.pi * t)
     _, pelvis_pos = root_for_hip(hip_l, trunk)
     for S, side, sgn in (("L", "l", 1), ("R", "r", -1)):
         shoulder = shoulder_from(pelvis_pos, trunk, side)
-        grip = np.array([sgn * BENCH_GRIP, 0.0, shoulder[2] + 0.10])
+        grip = np.array([sgn * BENCH_GRIP, 0.0, shoulder[2] + 0.13 - 0.10 * f])  # from the lower chest up to over the shoulders
         reach = L_UPPER + L_FORE - 0.01
         dx, dz = grip[0] - shoulder[0], grip[2] - shoulder[2]
         top = shoulder[1] + math.sqrt(max(reach * reach - dx * dx - dz * dz, 0.0))
@@ -1066,7 +1132,17 @@ def sun_salutation_sample(t):
 
     cobra = cobra_sample(0.55)
     dog = downward_dog_sample(0.55)
-    return sequence([(0, mountain), (0.08, arms_up), (0.18, fold), (0.3, plank), (0.42, cobra), (0.56, dog), (0.72, fold), (0.84, arms_up), (1, mountain)], t)
+    s = sequence([(0, mountain), (0.08, arms_up), (0.18, fold), (0.3, plank), (0.42, cobra), (0.56, dog), (0.72, fold), (0.84, arms_up), (1, mountain)], t)
+    # Between overhead and the fold the arms sweep down in front, reaching ahead of the trunk. Blended the shortest way
+    # they passed behind the back, where no shoulder goes.
+    f = smooth((t - 0.08) / 0.10) if 0.08 < t < 0.18 else smooth((0.84 - t) / 0.12) if 0.72 < t < 0.84 else None
+    if f is not None:
+        for S, sgn in (("L", -1), ("R", 1)):
+            palm = q_axis([0, 1, 0], sgn * math.pi * f)  # from facing ahead, through facing in, to facing back
+            for bone, end in (("upper_arm.", up_a), ("forearm.", fo_a), ("hand.", fo_a - 90 * DEG), ("fingers.", fo_a - 90 * DEG)):
+                a = rx(-175 * DEG + (end + 175 * DEG) % (2 * math.pi) * f)
+                s["q"][bone + S] = a if bone == "upper_arm." else qmul(a, palm)
+    return s
 
 
 # ---------- tree, chair, triangle, seated twist ----------
@@ -1118,6 +1194,9 @@ def triangle_sample(t):
     return sequence([(0, stand_sample(0)), (0.2, wide), (0.4, tri), (0.75, tri), (0.9, wide), (1, stand_sample(0))], t)
 
 
+TWIST_WRIST = [(-0.24, 0.11, -0.02), (-0.30, 0.75, 0.50), (0.06, 0.66, 0.35)]  # beside the hip, over the knee, upright past it
+
+
 def seated_twist_sample(t):
     """Ardha Matsyendrasana: sitting with the right leg straight, the left foot stepped over it beside the right
     knee, the trunk twisted to the left with the right arm hooked round the left knee and the left hand on the
@@ -1132,17 +1211,24 @@ def seated_twist_sample(t):
         bent = twist_deg / 45.0
         q["thigh.L"] = qmul(rx(-(88 + 52 * bent) * DEG), q_axis([0, 0, 1], -25 * bent * DEG))  # the left knee up and across
         q["shin.L"], q["foot.L"] = rx(-88 * (1 - bent) * DEG), rx(-78 * (1 - bent) * DEG)
-        # The arms are set in the trunk's frame and turned with it: the right reaches forward and across to hook
-        # the left knee, the left props on the floor behind.
-        r_up = qmul(spine, qmul(q_axis([0, 0, 1], 30 * bent * DEG), rx(-55 * bent * DEG)))
-        r_fo = qmul(spine, qmul(q_axis([0, 0, 1], 45 * bent * DEG), rx(-95 * bent * DEG)))
-        l_arm = qmul(spine, qmul(q_axis([0, 0, 1], -15 * bent * DEG), rx(40 * bent * DEG)))
-        q["upper_arm.R"], q["forearm.R"] = r_up, r_fo
-        q["hand.R"] = q["fingers.R"] = r_fo
-        q["upper_arm.L"] = q["forearm.L"] = l_arm
-        q["hand.L"] = q["fingers.L"] = qmul(spine, qmul(q_axis([0, 0, 1], -15 * bent * DEG), rx(-50 * bent * DEG)))  # palm on the floor
         return {"root": [round(float(v), 4) for v in root], "q": q}
-    return entered(stage(0), stage(45), t)
+    s = entered(stage(0), stage(45), t)
+    # The arms, from the fingertips on the floor beside the hips: the right goes up over the left knee and its elbow
+    # sets against the outside of it, the forearm upright; the left props the trunk from behind.
+    q, pelvis_pos, f = s["q"], rig["pelvis"] + np.array(s["root"]), envelope(t)
+    tent = lambda yaw: qmul(q_axis([0, 1, 0], yaw * DEG), qmul(rx(-55 * DEG), PRONATE))
+    shoulder = shoulder_from(pelvis_pos, q["spine"], "r")
+    way = [np.array(TWIST_WRIST[0]), np.array(TWIST_WRIST[1]), np.array(TWIST_WRIST[2])]
+    wrist = way[0] * (1 - f) ** 2 + way[1] * 2 * f * (1 - f) + way[2] * f * f
+    pole = np.array([-1.0, 0.0, -1.0]) * (1 - f) + np.array([0.35, -1.0, 0.35]) * f
+    q["upper_arm.R"], q["forearm.R"] = reach(shoulder, wrist, pole, "R")
+    fore = q_rot(q["forearm.R"], rig["wrist.r"] - rig["elbow.r"])
+    q["hand.R"] = q["fingers.R"] = q_slerp(tent(-10), aim(fore, [1.0, 0.0, 0.0]), smooth(min(f * 2, 1.0)))
+    shoulder = shoulder_from(pelvis_pos, q["spine"], "l")
+    wrist = np.array([0.24, 0.11, -0.02]) * (1 - f) + np.array([0.13, 0.115, -0.24]) * f
+    q["upper_arm.L"], q["forearm.L"] = reach(shoulder, wrist, [1.0, 0.0, -1.0], "L")
+    q["hand.L"] = q["fingers.L"] = tent(10 + 130 * f)
+    return s
 
 
 # ---------- crab walk (banded, lateral) ----------
@@ -1450,38 +1536,39 @@ def high_plank_sample():
 
 def shoulder_tap_sample(t):
     """sweat.com/exercises/shoulder-tap: in a high plank, the right hand crosses to tap the left shoulder and
-    returns, then the left hand taps the right shoulder."""
-    plank = high_plank_sample()
-
-    def tap(S, sgn):
-        s = {"root": list(plank["root"]), "q": dict(plank["q"])}
-        across = q_axis([0, 1, 0], sgn * 70 * DEG)  # the arm folds across the chest
-        s["q"]["upper_arm." + S] = qmul(across, rx(-40 * DEG))
-        s["q"]["forearm." + S] = s["q"]["hand." + S] = s["q"]["fingers." + S] = qmul(across, rx(-130 * DEG))
-        return s
-    right, left = tap("R", 1), tap("L", -1)  # the right hand (at -x) swings toward +x, the left shoulder
-    return sequence([(0, plank), (0.15, right), (0.35, right), (0.5, plank), (0.65, left), (0.85, left), (1, plank)], t)
+    returns, then the left hand taps the right shoulder. The arm folds first and crosses after, so the hand passes
+    ahead of the planted arm; the hand is let go as it lifts (EASED, below)."""
+    s = high_plank_sample()
+    S, sgn, u = ("R", 1, 2 * t) if t < 0.5 else ("L", -1, 2 * t - 1)  # the right hand (at -x) swings toward +x
+    g = smooth(min(u / 0.38, 1.0)) if u < 0.5 else smooth(min((1 - u) / 0.38, 1.0))
+    across = q_axis([0, 1, 0], sgn * 70 * g ** 2.2 * DEG)
+    s["q"]["upper_arm." + S] = qmul(across, rx(-40 * g * DEG))
+    s["q"]["forearm." + S] = qmul(across, rx(-130 * g * DEG))
+    return s
 
 
 def double_leg_lift_sample(t):
     """sweat.com/exercises/double-leg-lift: lying on the right side, the right arm along the mat under the head,
     hips stacked and the legs in line; the obliques draw the right hip toward the ribs and lift both legs;
     lower."""
-    roll = q_axis([0, 0, 1], -90 * DEG)  # from lying on the back onto the right side, the front toward +x
+    roll = q_axis([0, 0, 1], 90 * DEG)  # from lying on the back onto the right side, the front toward -x (rolled the
+    # other way until 2026-12-23, it lay on its left with that shoulder under the floor and the free arm behind it)
 
     def stage(lift_deg):
         q = all_ident()
         body = qmul(roll, rx(-90 * DEG))
-        root, _ = root_for_hip(np.array([0.0, 0.14, 0.0]), body)
+        root, pelvis_pos = root_for_hip(np.array([0.0, 0.20, 0.0]), body)
         q["spine"], q["neck"], q["head"] = body, body, body
-        q["pelvis"] = qmul(roll, qmul(q_axis([0, 1, 0], -lift_deg * 0.3 * DEG), rx(-90 * DEG)))  # the hip hikes with the legs
-        legs = qmul(roll, qmul(q_axis([0, 1, 0], -lift_deg * DEG), rx(-90 * DEG)))  # the legs rise toward world +y
+        q["pelvis"] = qmul(roll, qmul(q_axis([0, 1, 0], lift_deg * 0.3 * DEG), rx(-90 * DEG)))  # the hip hikes with the legs
+        legs = qmul(roll, qmul(q_axis([0, 1, 0], lift_deg * DEG), rx(-90 * DEG)))  # the legs rise toward world +y
         for S in ("L", "R"):
             q["thigh." + S], q["shin." + S] = legs, legs
-            q["foot." + S] = qmul(roll, qmul(q_axis([0, 1, 0], -lift_deg * DEG), rx(-70 * DEG)))
+            q["foot." + S] = qmul(roll, qmul(q_axis([0, 1, 0], lift_deg * DEG), rx(-70 * DEG)))
         q["upper_arm.R"] = q["forearm.R"] = q["hand.R"] = q["fingers.R"] = qmul(roll, rx(90 * DEG))  # along the mat overhead
-        q["upper_arm.L"] = qmul(roll, rx(-20 * DEG))  # the left hand on the floor in front
-        q["forearm.L"] = q["hand.L"] = q["fingers.L"] = qmul(roll, qmul(q_axis([0, 0, 1], -60 * DEG), rx(-60 * DEG)))
+        # the left hand on the floor in front of the chest, the elbow up over it
+        shoulder = shoulder_from(pelvis_pos, body, "l")
+        q["upper_arm.L"], q["forearm.L"] = reach(shoulder, [shoulder[0] - 0.36, 0.04, shoulder[2] + 0.06], [-0.7, 0.9, 0.3], "L")
+        q["hand.L"] = q["fingers.L"] = flat_palm(-115.0)
         return {"root": [round(float(v), 4) for v in root], "q": q}
     f = 0.5 - 0.5 * math.cos(2 * math.pi * t)
     return stage(22 * f)
@@ -2599,8 +2686,8 @@ def cat_cow_report():
 # body is placed from the bent arm each frame.
 DIP_BAR = 1.30
 DIPS = {
-    "arm": [(0, 0), (0.05, 0), (0.42, 92), (0.5, 92), (0.88, 0), (1, 0)],  # upper arm from vertical, elbow back
-    "trunk": [(0, 5), (0.05, 5), (0.42, 26), (0.5, 26), (0.88, 5), (1, 5)],  # leant forward at the bottom
+    "arm": [(0, 0), (0.05, 0), (0.42, 82), (0.5, 82), (0.88, 0), (1, 0)],  # upper arm from vertical, elbow back: just short of level, as far behind the chest as a shoulder goes
+    "trunk": [(0, 5), (0.05, 5), (0.42, 28), (0.5, 28), (0.88, 5), (1, 5)],  # leant forward at the bottom
 }
 
 
@@ -2702,7 +2789,7 @@ def clam_sample(t):
 # ahead of pure sideways), elbows nearly straight, palms ending face down,
 # and lower under control. The dumbbells are drawn by the viewer, attached
 # to the hand bones.
-RAISE = [(0, 0), (0.05, 0), (0.45, 88), (0.55, 88), (0.95, 0), (1, 0)]
+RAISE = [(0, 14), (0.05, 14), (0.45, 88), (0.55, 88), (0.95, 14), (1, 14)]  # from just clear of the thighs: at 0 the hands were inside them
 
 
 def lateral_raise_sample(t):
@@ -2927,8 +3014,25 @@ def warrior3_hold():
     return {"root": [round(float(v), 4) for v in root], "q": q}
 
 
+WHEEL_ANKLE = (0.073, 0.307)  # the ankles' height and place, from lying to the hold
+WHEEL_WRIST = (0.03, -0.67)  # and the wrists', beside the ears
+WHEEL_OUT = 25.0  # the fingers toward the feet and a little out, as far as a forearm turns
+
+
 def wheel_sample(t):
-    return entered(supine_sample(knees_bent=True, hands_by_ears=True), wheel_hold(), t)
+    """From lying with the knees up and the hands by the ears, pressed up into the arch. The hands and feet stay
+    planted: blended between the two poses, the hands had started 17 cm over the floor, the wrists bent back 134
+    degrees, and both slid."""
+    s = entered(supine_sample(knees_bent=True, hands_by_ears=True), wheel_hold(), t)
+    q, pelvis_pos = s["q"], rig["pelvis"] + np.array(s["root"])
+    for S, side, sgn in (("L", "l", 1), ("R", "r", -1)):
+        hip = hip_from(pelvis_pos, q["pelvis"], side)
+        th, sh, _ = two_link(hip, np.array([hip[0], *WHEEL_ANKLE]), L_THIGH, L_SHIN, bend_forward=True)
+        q["thigh." + S], q["shin." + S], q["foot." + S] = rx(th), rx(sh), IDENT
+        shoulder = shoulder_from(pelvis_pos, q["spine"], side)
+        q["upper_arm." + S], q["forearm." + S] = reach(shoulder, [shoulder[0], *WHEEL_WRIST], [sgn * 0.15, 0.6, -1.0], S)
+        q["hand." + S] = q["fingers." + S] = flat_palm(sgn * WHEEL_OUT)
+    return s
 
 
 def wheel_hold():
@@ -3884,6 +3988,68 @@ def dragon_flag_sample(t):
     return cable_flow([(0.0, key(75)), (0.6, key(10)), (0.7, key(10)), (1.0, key(75))], DRAGON_STANCE, t)
 
 
+
+# ---------- jumping jacks ----------
+# Two hops a cycle: feet apart with the arms overhead at t 0, together with the arms down at 0.5. Each landing is on
+# the balls of the feet, the heels lowering as the knees give, and each hop leaves from the toes. Designed 2026-12-23:
+# the capture it replaces never straightened its knees (38 to 74 degrees) and carried its arms bent.
+JACK_AIR = 0.21  # each flight's share of the cycle, about 0.22 s
+JACK_HOP = 0.06  # its height
+JACK_WIDE, JACK_NARROW = 0.33, 0.085  # each ankle from the midline
+JACK_TOES = 22.0  # the heels' lift at take-off and landing
+JACK_PIVOT = (0.06, 0.175)  # from the ankle down and ahead to the tread of the toes
+
+
+def jumping_jacks_sample(t):
+    u = (t * 2 + 0.5 * (1 - 2 * JACK_AIR)) % 1  # each half: on the ground, then in the air
+    ground = 1 - 2 * JACK_AIR
+    landing = u < ground
+    v = u / ground if landing else (u - ground) / (2 * JACK_AIR)
+    arc = 4 * v * (1 - v)
+    dip = JACK_HOP * ground / (2 * JACK_AIR)  # as deep as keeps the hips' speed through take-off and landing
+    # how far apart: changes only in the air
+    if landing:
+        wide = 1.0 if (t < 0.25 or t > 0.75) else 0.0
+    else:
+        wide = 1 - smooth(v) if t < 0.5 else smooth(v)
+    x = JACK_NARROW + (JACK_WIDE - JACK_NARROW) * wide
+    lift = JACK_TOES * (1 - arc ** 0.6 if landing else 1 + 0.2 * arc)
+    a = lift * DEG
+    down, ahead = JACK_PIVOT
+    ankle_y = down * math.cos(a) + ahead * math.sin(a) + (0.0 if landing else 0.6 * JACK_HOP * arc)
+    ankle_z = -0.037 + ahead - (ahead * math.cos(a) - down * math.sin(a))
+    q = all_ident()
+    toes_up = JACK_PIVOT[0] * math.cos(JACK_TOES * DEG) + JACK_PIVOT[1] * math.sin(JACK_TOES * DEG)
+    leg = L_THIGH + L_SHIN - 0.008
+    stand = lambda ax: toes_up + math.sqrt(leg ** 2 - (ax - 0.099) ** 2)
+    c = 0.5 + 0.5 * math.cos(2 * math.pi * t)
+    hip_y = stand(JACK_NARROW) - 0.008 + (stand(JACK_WIDE) - stand(JACK_NARROW)) * c + (-dip * arc if landing else JACK_HOP * arc)
+    lean = 4 + (6 * arc if landing else 0)
+    trunk = rx(lean * DEG)
+    root, pelvis_pos = root_for_hip(np.array([0.0, hip_y, -0.02 - (0.03 * arc if landing else 0)]), trunk)
+    q["pelvis"], q["spine"], q["neck"], q["head"] = trunk, trunk, rx(lean * 0.5 * DEG), IDENT
+    # The arms swing through the side, a little ahead of the body, a touch before the feet arrive.
+    raised = 0.5 + 0.5 * math.cos(2 * math.pi * t)
+    for S, side, sgn in (("L", "l", 1), ("R", "r", -1)):
+        hip = hip_from(pelvis_pos, trunk, side)
+        out = (4 + 14 * wide) * sgn * DEG
+        front = [math.sin(out), 0.0, math.cos(out)]
+        ankle = np.array([sgn * x, ankle_y, ankle_z])
+        knee = two_link_3d(hip, ankle, L_THIGH, L_SHIN, np.array(front))
+        q["thigh." + S] = qmul(aim(knee - hip, front), rest_fix("hip." + side, "knee." + side))
+        q["shin." + S] = qmul(aim(ankle - knee, front), rest_fix("knee." + side, "ankle." + side))
+        q["foot." + S] = qmul(q_axis([0, 1, 0], out), rx(a))
+        shoulder = shoulder_from(pelvis_pos, trunk, side)
+        b = (14 + 157 * raised) * DEG
+        reach_out = (L_UPPER + L_FORE) * 0.985
+        way = np.array([sgn * math.sin(b), -math.cos(b), 0.16 + 0.10 * math.sin(b)])
+        wrist = shoulder + way / np.linalg.norm(way) * reach_out
+        # the elbow a little out and back when low, out when high
+        q["upper_arm." + S], q["forearm." + S] = reach(shoulder, wrist, [sgn * (0.3 + raised), 0.0, -1.0 + raised], S)
+        q["hand." + S] = q["fingers." + S] = q["forearm." + S]
+    return {"root": [round(float(v_), 4) for v_ in root], "q": q}
+
+
 CLIPS = {
     "stand": (stand_sample, "rest pose, tools/myo/designed_clip.py"),
     "plank": (plank_sample, "designed forearm plank, tools/myo/designed_clip.py"),
@@ -3972,6 +4138,7 @@ CLIPS = {
     "hamstring-stretch": (hamstring_fold_sample, "designed stretch, tools/myo/designed_clip.py"),
     "side-plank": (side_plank_sample, "designed yoga hold, tools/myo/designed_clip.py"),
     "pull-up": (pull_up_sample, "designed pose, src/lib/kinematics/pull-up.ts"),
+    "jumping-jacks": (jumping_jacks_sample, "designed jumping jack, tools/myo/designed_clip.py"),
     "lateral-raise": (lateral_raise_sample, "designed dumbbell lateral raise, tools/myo/designed_clip.py"),
     "clamshell": (clam_sample, "designed clamshell, tools/myo/designed_clip.py"),
     "l-sit": (lsit_sample, "designed L-sit on parallel bars, tools/myo/designed_clip.py"),
@@ -3983,10 +4150,42 @@ CLIPS = {
 # slow movement across the whole screen shows the corners.
 SAMPLES = {"ab-roller": 160, "kayaking": 160, "tennis-backhand": 160, "pickleball-backhand": 160}
 
+# Clips whose arms are aimed only (reach), so always turned by settle_arms.py.
+AIMED = {"deadlift", "romanian-deadlift", "barbell-row", "overhead-press", "jumping-jacks"}
+# Clips whose hands leave the floor, or hold nothing: there the hand is turned back into range too (settle_arms.py).
+EASED = {"shoulder-tap", "sun-salutation", "childs-pose", "crab-walk", "headstand", "seated-twist", "jumping-jacks"}
+
+
+# An overhand grip with the elbows straight under the bar asks more turn of the forearm than it has: the elbows are
+# carried out by this many degrees. And where the site turns the hand further onto its handle, the upper arm takes
+# this much of it.
+FLARE = {"cycling": 22.0}
+ONTO_HANDLE = {"deadlift": 20.0, "romanian-deadlift": 20.0, "straight-arm-pulldown": 45.0, "face-pull": 25.0}
+
+
+def free_hands(samples):
+    """How free each hand is a frame, 0 on the floor to 1 clear of it, from the wrist's height."""
+    if slug in ("crab-walk", "headstand", "jumping-jacks"):  # before the chest; clasped behind the head; in the air
+        return {S: [1.0] * len(samples) for S in "LR"}
+    out = {"L": [], "R": []}
+    for f in samples:
+        for S, side in (("L", "l"), ("R", "r")):
+            q = f["q"]
+            at = shoulder_from(rig["pelvis"] + np.array(f["root"]), q["spine"], side)
+            at = at + q_rot(q["upper_arm." + S], rig["elbow." + side] - rig["shoulder." + side])
+            at = at + q_rot(q["forearm." + S], rig["wrist." + side] - rig["elbow." + side])
+            out[S].append(smooth(min(max((float(at[1]) - 0.08) / 0.27, 0.0), 1.0)))
+    return {S: settle_arms._around(np.array(v), 1.8) for S, v in out.items()}  # peeled off the floor, not flicked
+
+
 slug, out = sys.argv[1], sys.argv[2]
 fn, source = CLIPS[slug]
 N = SAMPLES.get(slug, N)
 samples = [fn(i / N) for i in range(N)]
+if slug in FLARE:
+    samples = settle_arms.flare(samples, rig, FLARE[slug])
+if settle_arms.out_of_range(samples, rig) or slug in EASED or slug in FLARE or slug in AIMED or slug in ONTO_HANDLE:
+    samples = settle_arms.settle(samples, rig, free_hands(samples) if slug in EASED else None, ONTO_HANDLE.get(slug, 0.0))
 clip = {"source": source, "fps": N, "cycle": {"start": 0, "end": N, "seconds": 1.0}, "samples": samples}
 json.dump(clip, open(out, "w"))
 roots = np.array([s["root"] for s in samples])

@@ -32,6 +32,30 @@ letter and a one-line task strands the *why*.
       captures. Pickleball serve's wrist bends 78 degrees at the backswing.
       `from: owner, 2026-12 · "find all exercises with gripping and fix if they are broken"`
 
+- [x] **Movements of the most common exercises.** Done 2026-12-23. 33 pages
+      measured (foot slip, floor contact, balance, bar path, joint angles)
+      and seen from the side at six moments. Rebuilt: deadlift and Romanian
+      deadlift (the bar swung 25 and 50 cm forward; now it stays over
+      mid-foot), barbell row (hips back, balanced), overhead press (straight
+      up past the face), bench press (lower chest to over the shoulders),
+      jumping jacks (designed; the capture stayed in a crouch). The rest of
+      the 33 were left as they were. Not reviewed this way: the sports, the
+      less common yoga and cable pages.
+      `src/lib/motion/jumping-jacks-3d.json` is no longer used by the site.
+      `from: owner, 2026-12-23 · "check for the exercises for correct and realistic movements and fix the most common ones"`
+
+- [x] **Arms, elbows and wrists: realistic bends.** Done 2026-12-23. All 108
+      pages were measured joint by joint. Elbows bent backwards or sideways
+      (jumping jacks, both swims, headstand, bench press, about 30 more) are
+      hinges again: `tools/myo/settle_arms.py`. Redrawn: the wheel (its hands
+      were 17 cm over the floor at the start), planche hands, shoulder tap,
+      seated twist (the arm now hooks the knee), double-leg lift (it lay on
+      the wrong side), sun salutation (arms sweep down in front), lateral
+      raise start, dips a little shallower. Left: the planche's wrists still
+      bend 105-110 degrees, and the Mixamo lifts (clean, snatch, overhead
+      squat, kettlebell) and sprint are as captured.
+      `from: owner, 2026-12-23 · "check for realistic bends"`
+
 - [x] **Cable crossover: the shoulders too far back, the back enlarged.** Done
       2026-12-23. Open, its upper arms were 25 degrees behind the shoulders'
       line and 130 up; now level with it and 112. The enlarged back was the

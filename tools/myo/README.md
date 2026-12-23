@@ -70,6 +70,33 @@ after that stage for checking.
 Naming in the model: legs and trunk carry `_r`/`_l`; the arms are bare for
 the right side and `_left` for the left.
 
+## Arms: real bends
+
+`settle_arms.py` turns a clip's arm bones about their own length so the elbow
+is a hinge and the shoulder and forearm stay in range; elbows, wrists and
+planted or gripping hands stay where the clip put them. `designed_clip.py`
+calls it on any clip out of range. Its tables say what else a clip needs:
+`EASED` (the hands leave the floor or hold nothing, so they relax there),
+`FLARE` (the elbows carried out, for an overhand grip) and `ONTO_HANDLE` (the
+site turns the hand further onto its handle). A capture is done by hand:
+
+```
+tools/myo/.venv/bin/python tools/myo/settle_arms.py --straighten src/lib/motion/{freestyle,backstroke}-3d.json
+```
+
+and converted with the options its hips and head were made with: freestyle `--anchor free --root-offset 0 0.216 0
+--head follow --loop-blend 6`; backstroke `--anchor free --loop-blend 6`.
+Mixamo captures are left as captured.
+
+## Lifts: where the bar goes
+
+A held bar travels straight up and down over the middle of the foot, and
+lifter plus bar must balance over the feet. `bar_lift` keeps the wrists on
+`BAR_LINE` and angles the straight arms to it; the hips have to go back far
+enough for that. The press goes straight up past the face, then in over the
+shoulders (`PRESS_LINE`); the bench press from the lower chest to over the
+shoulders.
+
 ## Known limits
 
 - Generic 84 kg model, unscaled to the figure; leg lengths differ by ~2 cm.

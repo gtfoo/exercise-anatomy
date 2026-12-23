@@ -87,8 +87,8 @@ const WRIST_BEND = (60 * Math.PI) / 180;
 /** Between the handle's line and the forearm's, radians: no roll round the handle below the first, all of it past the second. */
 const ROLL_FADE = [(8 * Math.PI) / 180, (35 * Math.PI) / 180];
 
-/** The nearest a rope through the fist comes to the forearm's own line, radians, before the wrist would be bent for it. */
-const ROPE_LIE = (62 * Math.PI) / 180;
+/** A rope's way out of the fist on the thumb's side, from the forearm's own line, radians: as far as the wrist tilts. */
+const ROPE_LIE = [(42 * Math.PI) / 180, (88 * Math.PI) / 180];
 
 /** One arm, moved to put its hand's grip on a line. */
 class Arm {
@@ -163,7 +163,8 @@ class Arm {
       const along = wr.clone().sub(e).normalize();
       const near = along.dot(dir) < 0 ? along.clone().negate() : along;
       const lie = near.angleTo(dir);
-      const to = soft && lie < ROPE_LIE ? dir.clone().applyAxisAngle(near.clone().cross(dir).normalize(), ROPE_LIE - lie) : dir;
+      const out = along.angleTo(dir);
+      const to = soft ? dir.clone().applyAxisAngle(along.clone().cross(dir).normalize(), THREE.MathUtils.clamp(out, ROPE_LIE[0], ROPE_LIE[1]) - out) : dir;
       turnBy.identity().slerp(new THREE.Quaternion().setFromUnitVectors(a, to), w);
       const t = along.dot(new THREE.Vector3(turnBy.x, turnBy.y, turnBy.z));
       const twist = new THREE.Quaternion(along.x * t, along.y * t, along.z * t, turnBy.w).normalize();
