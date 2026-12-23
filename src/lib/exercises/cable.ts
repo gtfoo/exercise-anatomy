@@ -147,7 +147,7 @@ export const cableCrossover = cable(
     attachment: "handles",
   },
   { position: [0.9, 1.6, 3.4], target: [0, 1.15, 0] },
-  "High to low, between two columns: leaning a little forward with the knees soft, the arms sweep from wide and high, the chest open, down and in until the hands meet in front of the hips, the elbows softly bent and still; a pause, and back up and out.",
+  "High to low, between two columns: leaning a little forward with the knees soft, the arms sweep from wide, the hands a little above the shoulders and no further back than them, down and in until the hands meet in front of the hips, the elbows softly bent and still; a pause, and back up and out.",
   [
     { name: "sweep in", t0: 0, t1: 0.42 },
     { name: "squeeze", t0: 0.42, t1: 0.52 },

@@ -53,6 +53,31 @@ meshes = [o for o in bpy.data.objects if o.type == "MESH" and any(m.type == "ARM
 print("figure: %d meshes, bones %s" % (len(meshes), [b.name for b in ours.data.bones]))
 
 
+def let_go(o, arm, full=0.95, power=3):
+    """Loosen a trunk muscle's hold on the arm away from its tendon. The figure's weights blend by distance, so the
+    latissimus 10-15 cm below the armpit followed a raised arm at half strength and the back stood out in a kite
+    (owner, 2026-12-23). Of a muscle strung between the arm and the waist only the tendon goes with the arm: the hold
+    falls off by `power` from where it is `full`. With no power it lets go altogether: the serratus runs from the ribs
+    to the shoulder blade, which stays with the trunk here, and its tips had come out past the latissimus's edge."""
+    g = o.vertex_groups.get(arm)
+    for v in o.data.vertices:
+        mine = [(e.group, e.weight) for e in v.groups]
+        w = next((w for i, w in mine if i == g.index), 0.0)
+        rest = sum(w for i, w in mine if i != g.index)
+        if w <= 0 or rest <= 0:
+            continue
+        new_w = min(w / (w + rest) / full, 1.0) ** power if power else 0.0
+        for i, x in mine:
+            o.vertex_groups[i].add([v.index], new_w if i == g.index else x * (1 - new_w) / rest, "REPLACE")
+
+
+for o in meshes:
+    if o.name.startswith(("latissimus-dorsi", "nerve-thoracodorsal")):
+        let_go(o, "upper_arm." + o.name[-1])
+    if o.name.startswith(("serratus-anterior", "nerve-long-thoracic")):
+        let_go(o, "upper_arm." + o.name[-1], power=0)
+
+
 def world_q(pb):
     return (ours.matrix_world @ pb.matrix).to_3x3().to_quaternion()
 

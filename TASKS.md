@@ -32,6 +32,14 @@ letter and a one-line task strands the *why*.
       captures. Pickleball serve's wrist bends 78 degrees at the backswing.
       `from: owner, 2026-12 · "find all exercises with gripping and fix if they are broken"`
 
+- [x] **Cable crossover: the shoulders too far back, the back enlarged.** Done
+      2026-12-23. Open, its upper arms were 25 degrees behind the shoulders'
+      line and 130 up; now level with it and 112. The enlarged back was the
+      figure's: the latissimus followed a raised arm at half strength 10-15 cm
+      below the armpit, on every page. Only its tendon goes with the arm now,
+      and the serratus not at all (`let_go` in `build_mixamo_rig.py`).
+      `from: owner, 2026-12-23 · "the back is greatly and unrealistically enlarged when pulling back"`
+
 - [x] **Tell the droplet agent `/models/*` can go immutable.** Done: the letter went 2026-09-11 and the droplet applied it the same day (models and _next/static immutable for a year, HTML no-cache with a working ETag); the reply is archived. Every model
       URL now carries a content hash as a query string (`?v=<sha1[:10]>`,
       `scripts/hash-models.mjs` before dev and build), so a re-converted

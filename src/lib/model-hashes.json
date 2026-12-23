@@ -10,7 +10,7 @@
   "/models/clips/breaststroke.glb": "bdc26c68ea",
   "/models/clips/bridge-pose.glb": "ac2186a5db",
   "/models/clips/burpee.glb": "365f06ca36",
-  "/models/clips/cable-crossover.glb": "379a1ac1e7",
+  "/models/clips/cable-crossover.glb": "3eb139b3f0",
   "/models/clips/cable-curl.glb": "5e92cf59e5",
   "/models/clips/cable-lateral-raise.glb": "676771edb0",
   "/models/clips/cable-row.glb": "c0f9c79980",
@@ -109,5 +109,5 @@
   "/models/clips/wheel-pose.glb": "192e9d6591",
   "/models/clips/windshield-wipers.glb": "89da67812d",
   "/models/clips/woodchop.glb": "f223653a27",
-  "/models/figure-mixamo.glb": "e0b33877e6"
+  "/models/figure-mixamo.glb": "db4e8b217e"
 }
