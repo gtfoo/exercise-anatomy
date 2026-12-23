@@ -92,7 +92,8 @@ blender --background --python convert_clip.py -- out/mixamo-rig.json out/clips/f
 through its own weights (`check_tpose.py` showed this holds up) and bakes
 that into every mesh, first loosening the latissimus from the arm below its tendon
 and the serratus altogether (`let_go`: a raised arm had drawn the back out in
-a kite); builds an armature with Mixamo's 65 bone names,
+a kite), and taking every one-sided mesh off the other side's limbs (`own_side`,
+`strap`: both thighs had pulled at each gracilis); builds an armature with Mixamo's 65 bone names,
 hierarchy and rest orientations (copied from the FBX, mismatch 0.000°) at
 OUR joints; remaps the vertex groups (one spine split over
 Spine/Spine1/Spine2 by height, each finger to its own three joints by

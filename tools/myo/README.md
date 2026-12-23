@@ -88,6 +88,16 @@ and converted with the options its hips and head were made with: freestyle `--an
 --head follow --loop-blend 6`; backstroke `--anchor free --loop-blend 6`.
 Mixamo captures are left as captured.
 
+## Planted poses
+
+A pose that bears weight on the floor is drawn with `planted()` (hands, knees
+and feet given as places on the floor, the hips moving over them) or `wide()`
+(standing wide, seen from the front), not by blending two whole poses: blended,
+everything slides under hips that never move, and no one moves like that. A
+foot goes somewhere by a stage that lifts it, one foot at a time, and the
+stages follow the order a person does them in. To find a clip that skates,
+measure how far each hand and foot travels while it is on the floor.
+
 ## Captures already on the site's skeleton
 
 `settle_clip.py <slug>` does the same for a Mixamo capture after

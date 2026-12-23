@@ -136,7 +136,8 @@ export const headstand = yoga("headstand", "Headstand", "Sirsasana, supported on
   m("gastrocnemius-medial", "Gastrocnemius (medial)", "Legs", "stabiliser", 0.4, "Points the toes."),
 ]);
 
-export const pigeonPose = yoga("pigeon-pose", "Pigeon pose", "Eka Pada Rajakapotasana, the upright preparation with the left shin forward", { position: [2.8, 1.3, 2.4], target: [0, 0.4, 0.1] }, [
+export const pigeonPose: Exercise = {
+  ...yoga("pigeon-pose", "Pigeon pose", "Eka Pada Rajakapotasana, the upright preparation with the left shin forward", { position: [2.8, 1.3, 2.4], target: [0, 0.4, 0.1] }, [
   st(m("gluteus-maximus", "Gluteus maximus", "Front hip", "stabiliser", 0.15, "Left: the pose's target, lengthened by the flexed, turned-out front hip. Right: extends the back hip.", 0.4), 0.9, 0.05),
   st(m("gluteus-medius", "Gluteus medius", "Front hip", "stabiliser", 0.15, "Left: on stretch with the maximus.", 0.3), 0.7, 0.05),
   st(m("gluteus-minimus", "Gluteus minimus", "Front hip", "stabiliser", 0.15, "Left: lengthened with the medius.", 0.3), 0.6, 0.05),
@@ -149,7 +150,16 @@ export const pigeonPose = yoga("pigeon-pose", "Pigeon pose", "Eka Pada Rajakapot
   m("external-obliques", "External obliques", "Trunk", "stabiliser", 0.35, "Square the pelvis with rectus abdominis.", 0.45),
   m("anterior-deltoid", "Anterior deltoid", "Arms", "stabiliser", 0.4, "The hands on the floor take some of the trunk's weight."),
   m("triceps-long-head", "Triceps, long head", "Arms", "stabiliser", 0.4, "Props the trunk on the hands."),
-]);
+  ]),
+  durationMs: 9000,
+  phases: [
+    { name: "knee forward", t0: 0, t1: 0.15 },
+    { name: "leg back", t0: 0.15, t1: 0.27 },
+    { name: "hips down, chest up", t0: 0.27, t1: ENTER },
+    { name: "hold", t0: ENTER, t1: RELEASE },
+    { name: "release", t0: RELEASE, t1: 1 },
+  ],
+};
 
 export const downwardDog = yoga("downward-dog", "Downward dog", "Adho Mukha Svanasana, from all fours", { position: [3.2, 1.3, 1.6], target: [0, 0.55, 0.1] }, [
   m("anterior-deltoid", "Anterior deltoid", "Arms", "prime-mover", 0.65, "Presses the floor away with the arms overhead in line with the trunk."),

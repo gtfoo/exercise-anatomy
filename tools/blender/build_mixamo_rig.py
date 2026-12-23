@@ -71,6 +71,42 @@ def let_go(o, arm, full=0.95, power=3):
             o.vertex_groups[i].add([v.index], new_w if i == g.index else x * (1 - new_w) / rest, "REPLACE")
 
 
+def own_side(o):
+    """Take the other side's limbs off a one-sided mesh. The inner thighs all but touch at rest, so weights by distance
+    tied up to a third of each gracilis to the opposite thigh: with the legs apart both pulled at it and it opened
+    from 4 cm wide to 10 (owner, 2026-12-23: "the Gracilis is enlarged too much")."""
+    other = {"L": ".R", "R": ".L"}[o.name[-1]]
+    theirs = {g.index for g in o.vertex_groups if g.name.endswith(other)}
+    for v in o.data.vertices:
+        mine = [(e.group, e.weight) for e in v.groups]
+        rest = sum(w for i, w in mine if i not in theirs)
+        if rest <= 0 or not any(i in theirs and w > 0 for i, w in mine):
+            continue
+        for i, w in mine:
+            o.vertex_groups[i].add([v.index], 0.0 if i in theirs else w / rest, "REPLACE")
+
+
+def strap(o, length=0.16):
+    """A long strap from the pubic bone, the gracilis: it leaves the pelvis for the thigh evenly over its first
+    `length`, each level as one, so it stays as wide as it is."""
+    side = o.name[-1]
+    pelvis = o.vertex_groups.get("pelvis") or o.vertex_groups.new(name="pelvis")
+    thigh = o.vertex_groups.get("thigh." + side)
+    high = [(o.matrix_world @ v.co).z for v in o.data.vertices]
+    top = max(high)
+    for v, z in zip(o.data.vertices, high):
+        both = sum(e.weight for e in v.groups if e.group in (pelvis.index, thigh.index))
+        held = max(0.0, 1 - (top - z) / length)
+        if both > 0:
+            pelvis.add([v.index], both * held, "REPLACE")
+            thigh.add([v.index], both * (1 - held), "REPLACE")
+
+
+for o in meshes:
+    if o.name[-2:] in ("_L", "_R", ".L", ".R"):
+        own_side(o)
+    if o.name.startswith("gracilis"):
+        strap(o)
 for o in meshes:
     if o.name.startswith(("latissimus-dorsi", "nerve-thoracodorsal")):
         let_go(o, "upper_arm." + o.name[-1])

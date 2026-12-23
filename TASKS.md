@@ -32,6 +32,17 @@ letter and a one-line task strands the *why*.
       captures. Pickleball serve's wrist bends 78 degrees at the backswing.
       `from: owner, 2026-12 · "find all exercises with gripping and fix if they are broken"`
 
+- [x] **Yoga that moves like a person.** Done 2026-12-23. Hands and feet slid
+      about under hips that never moved, and whole poses blended at once.
+      Redrawn in the order they are done, hands and feet planted, one foot
+      stepping at a time: sun salutation (now 20 s), pigeon, triangle,
+      warrior I and II, half moon, low lunge, calf stretch, downward dog
+      (its feet hung 21 cm up), cobra, child's pose, crow. The gracilis no
+      longer swells with the legs apart: up to a third of it was tied to the
+      other thigh (`own_side` in `tools/blender/build_mixamo_rig.py`, 18
+      meshes).
+      `from: owner, 2026-12-23 · "look at pigeon pose", "no human beings move like that", "triangle pose too", "the Gracilis is enlarged too much"`
+
 - [x] **The ones that were not perfect.** Done 2026-12-23. Planche (hands
       turned out, balanced, the legs clear of the floor), face pull (pull
       first, turn out last), clean, snatch and overhead squat (elbows locked

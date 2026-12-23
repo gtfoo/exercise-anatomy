@@ -481,86 +481,7 @@ def flat_foot_turned(deg):
     return q_axis([0, 1, 0], deg * DEG)
 
 
-def warrior1_hold():
-    """Virabhadrasana I: the left foot forward with the knee bent, the right leg straight behind with the foot
-    turned out, hips square, trunk upright, arms overhead."""
-    q = all_ident()
-    hip = np.array([0.0, 0.59, 0.10])
-    root, _ = root_for_hip(hip, rx(4 * DEG))
-    q["pelvis"], q["spine"] = rx(4 * DEG), rx(4 * DEG)
-    q["thigh.L"], q["shin.L"], q["foot.L"] = rx(-75 * DEG), rx(-5 * DEG), IDENT
-    q["thigh.R"], q["shin.R"], q["foot.R"] = rx(51 * DEG), rx(51 * DEG), flat_foot_turned(-45)
-    set_arms(q, -175 * DEG, -175 * DEG)
-    return {"root": [round(float(v), 4) for v in root], "q": q}
-
-
-def warrior1_sample(t):
-    step = all_ident()
-    hip = np.array([0.0, 0.8, 0.05])
-    r, _ = root_for_hip(hip, rx(4 * DEG))
-    step["thigh.L"], step["shin.L"], step["foot.L"] = rx(-45 * DEG), rx(-10 * DEG), rx(-20 * DEG)  # the front foot reaching
-    step["thigh.R"], step["shin.R"], step["foot.R"] = rx(25 * DEG), rx(25 * DEG), flat_foot_turned(-30)
-    set_arms(step, -90 * DEG, -90 * DEG)
-    step["root"] = [round(float(v), 4) for v in r]
-    step = {"root": step.pop("root"), "q": step}
-    return sequence([(0, stand_sample(0)), (0.22, step), (0.4, warrior1_hold()), (0.75, warrior1_hold()), (0.88, step), (1, stand_sample(0))], t)
-
-
-def warrior2_hold():
-    """Virabhadrasana II: a wide stance along x, the left knee bent over its foot, the right leg straight, both
-    arms out level along the stance, the gaze over the front hand."""
-    q = all_ident()
-    root, _ = root_for_hip(np.array([0.0, 0.62, 0.0]), IDENT)
-    q["thigh.L"], q["shin.L"], q["foot.L"] = q_axis([0, 0, 1], 70 * DEG), IDENT, flat_foot_turned(90)
-    q["thigh.R"], q["shin.R"], q["foot.R"] = q_axis([0, 0, 1], -48 * DEG), q_axis([0, 0, 1], -48 * DEG), flat_foot_turned(15)
-    for S, sgn in (("L", 1), ("R", -1)):
-        for b in ("upper_arm", "forearm", "hand", "fingers"):
-            q[b + "." + S] = q_axis([0, 0, 1], sgn * 90 * DEG)
-    q["neck"], q["head"] = q_axis([0, 1, 0], 30 * DEG), q_axis([0, 1, 0], 65 * DEG)
-    return {"root": [round(float(v), 4) for v in root], "q": q}
-
-
-def warrior2_sample(t):
-    wide = all_ident()  # the legs stepped wide before the knee bends
-    r, _ = root_for_hip(np.array([0.0, 0.80, 0.0]), IDENT)
-    wide["thigh.L"] = wide["shin.L"] = q_axis([0, 0, 1], 30 * DEG)
-    wide["thigh.R"] = wide["shin.R"] = q_axis([0, 0, 1], -30 * DEG)
-    wide["foot.L"], wide["foot.R"] = flat_foot_turned(60), flat_foot_turned(10)
-    for S, sgn in (("L", 1), ("R", -1)):
-        for b in ("upper_arm", "forearm", "hand", "fingers"):
-            wide[b + "." + S] = q_axis([0, 0, 1], sgn * 45 * DEG)
-    wide = {"root": [round(float(v), 4) for v in r], "q": wide}
-    return sequence([(0, stand_sample(0)), (0.2, wide), (0.4, warrior2_hold()), (0.75, warrior2_hold()), (0.9, wide), (1, stand_sample(0))], t)
-
-
 STAND_HIP = float(rig["hip.l"][1])  # the hips over a straight standing leg; tipped, their middle is higher than that leg's own
-
-
-def half_moon_hold():
-    """Ardha Chandrasana: standing on the left leg, the trunk tipped over it level toward +X, the
-    left hand's fingertips on the floor ahead of the foot, the right leg lifted level to -X, the right arm straight up."""
-    q = all_ident()
-    roll = q_axis([0, 0, 1], -99 * DEG)
-    root, _ = root_for_hip(np.array([0.0, STAND_HIP + 0.085, 0.05]), roll)
-    q["pelvis"], q["spine"], q["neck"], q["head"] = roll, roll, roll, roll
-    q["thigh.L"], q["shin.L"], q["foot.L"] = rx(2 * DEG), rx(2 * DEG), IDENT
-    q["thigh.R"], q["shin.R"], q["foot.R"] = q_axis([0, 0, 1], -90 * DEG), q_axis([0, 0, 1], -90 * DEG), q_axis([0, 0, 1], -90 * DEG)
-    for b in ("upper_arm", "forearm", "hand", "fingers"):
-        q[b + ".L"] = IDENT  # straight down to the floor
-        q[b + ".R"] = q_axis([0, 0, 1], 180 * DEG)  # straight up
-    return {"root": [round(float(v), 4) for v in root], "q": q}
-
-
-def half_moon_sample(t):
-    tip = all_ident()  # tipping: the trunk leant to the left, the right leg starting to lift, arms out
-    roll = q_axis([0, 0, 1], -50 * DEG)
-    r, _ = root_for_hip(np.array([0.0, STAND_HIP + 0.065, 0.02]), roll)
-    tip["pelvis"], tip["spine"], tip["neck"], tip["head"] = roll, roll, roll, roll
-    tip["thigh.R"] = tip["shin.R"] = tip["foot.R"] = q_axis([0, 0, 1], -40 * DEG)
-    for b in ("upper_arm", "forearm", "hand", "fingers"):
-        tip[b + ".L"], tip[b + ".R"] = q_axis([0, 0, 1], 40 * DEG), q_axis([0, 0, 1], -140 * DEG)
-    tip = {"root": [round(float(v), 4) for v in r], "q": tip}
-    return sequence([(0, stand_sample(0)), (0.2, tip), (0.4, half_moon_hold()), (0.75, half_moon_hold()), (0.9, tip), (1, stand_sample(0))], t)
 
 
 BLOCK_H = 0.15  # yoga blocks on edge under the hands: on this figure the arms are no longer than the trunk, so
@@ -633,144 +554,87 @@ def headstand_sample(t):
     return sequence([(0, kneel), (0.15, pike), (0.28, tuck), (0.4, full), (0.75, full), (0.85, tuck), (0.93, pike), (1, kneel)], t)
 
 
-def pigeon_stages():
-    table = all_ident()  # hands and knees
-    trunk = rx(88 * DEG)
-    root, pelvis_pos = root_for_hip(np.array([0.0, 0.47, 0.0]), trunk)
-    table["pelvis"], table["spine"] = trunk, trunk
-    table["neck"], table["head"] = rx(30 * DEG), rx(20 * DEG)
-    for S in ("L", "R"):
-        table["thigh." + S], table["shin." + S], table["foot." + S] = IDENT, rx(90 * DEG), rx(120 * DEG)
-    for S, side in (("L", "l"), ("R", "r")):
-        shoulder = shoulder_from(pelvis_pos, trunk, side)
-        hand = np.array([shoulder[0], 0.03, shoulder[2]])
-        up_a, fo_a, _ = two_link(shoulder, hand, L_UPPER, L_FORE, bend_forward=False)
-        table["upper_arm." + S], table["forearm." + S] = rx(up_a), qmul(rx(fo_a), PRONATE)
-        table["hand." + S] = table["fingers." + S] = qmul(rx(-90 * DEG), PRONATE)
-    table = {"root": [round(float(v), 4) for v in root], "q": table}
+def two_link_3d(root, target, l1, l2, bend):
+    """The middle joint of a two-link chain from root to target, bent toward the direction `bend` (its part
+    perpendicular to the root-target line), in any plane."""
+    d = target - root
+    dist = min(float(np.linalg.norm(d)), l1 + l2 - 1e-4)
+    u = d / max(float(np.linalg.norm(d)), 1e-9)
+    a = (l1 * l1 - l2 * l2 + dist * dist) / (2 * dist)
+    h = math.sqrt(max(l1 * l1 - a * a, 0.0))
+    b = np.asarray(bend, dtype=float)
+    perp = b - np.dot(b, u) * u
+    perp = perp / max(float(np.linalg.norm(perp)), 1e-9)
+    return root + u * a + perp * h
 
-    pigeon = all_ident()  # the left shin across in front, the right leg back along the floor, trunk upright
-    trunk = rx(12 * DEG)
-    root, pelvis_pos = root_for_hip(np.array([0.0, 0.20, 0.0]), trunk)
-    pigeon["pelvis"], pigeon["spine"] = trunk, trunk
-    pigeon["thigh.L"] = qmul(rx(-70 * DEG), q_axis([0, 0, 1], 55 * DEG))
-    pigeon["shin.L"] = pigeon["foot.L"] = q_axis([0, 0, 1], -85 * DEG)
-    pigeon["thigh.R"], pigeon["shin.R"], pigeon["foot.R"] = rx(95 * DEG), rx(95 * DEG), rx(130 * DEG)
-    for S, side in (("L", "l"), ("R", "r")):
-        shoulder = shoulder_from(pelvis_pos, trunk, side)
-        hand = np.array([shoulder[0], 0.03, shoulder[2] + 0.12])
-        up_a, fo_a, _ = two_link(shoulder, hand, L_UPPER, L_FORE, bend_forward=False)
-        pigeon["upper_arm." + S], pigeon["forearm." + S] = rx(up_a), qmul(rx(fo_a), PRONATE)
-        pigeon["hand." + S] = pigeon["fingers." + S] = qmul(rx(-90 * DEG), PRONATE)
-    pigeon = {"root": [round(float(v), 4) for v in root], "q": pigeon}
-    return table, pigeon
+
+# The pigeon's stages (owner, 2026-12-23: "is the movement order correct too? it looks off"; everything had moved
+# at once). In: from all fours the left knee comes forward and lands behind the left wrist with the shin across;
+# the right knee slides back and the hips sink with it; the hands come in one after the other onto their fingertips
+# as the chest lifts. Out is the same the other way round. hz is the hips' z and rk the right knee's, on the floor:
+# between them they give the hips' height. A hand is its wrist's height and z, and how far its heel is off the floor.
+FLAT, TIPS_L, TIPS_R = (0.085, 0.42, 0.0), (0.185, 0.30, 48.0), (0.185, 0.28, 48.0)
+KNEELING = 0.055  # the middle of a knee resting on the floor on its front
+
+
+def pigeon_hip_y(hz, rk):
+    return KNEELING + math.sqrt(max(L_THIGH ** 2 - (hz - rk) ** 2, 0.0))
+
+
+def shin_across(hz, rk):
+    """The left shin laid across, its ankle in front of the right hip: the way the knee bends so that it rests on the
+    floor on its outer side, wherever the hips are."""
+    hip = np.array([rig["hip.l"][0], pigeon_hip_y(hz, rk), hz])
+    ankle = np.array([-0.09, 0.075, 0.13])
+    ways = [np.array([math.sin(a), math.sin(b), math.cos(a)]) for a in np.radians(range(0, 90, 3)) for b in np.radians(range(-89, 90, 2))]
+    off = lambda w: abs(two_link_3d(hip, ankle, L_THIGH, L_SHIN, w)[1] - 0.08) - 0.05 * two_link_3d(hip, ankle, L_THIGH, L_SHIN, w)[2]
+    knee = two_link_3d(hip, ankle, L_THIGH, L_SHIN, min(ways, key=off))
+    u = (ankle - hip) / float(np.linalg.norm(ankle - hip))
+    way = (knee - hip) - np.dot(knee - hip, u) * u
+    return dict(hz=hz, rk=rk, ankle=tuple(ankle), toward=tuple(way / float(np.linalg.norm(way))), point=55.0)
+
+
+P_TABLE = dict(hz=-0.09, rk=-0.09, pelvis=78.0, trunk=78.0, neck=45.0, head=30.0,
+               ankle=(0.09, 0.06, -0.467), toward=(0.0, -0.7, 0.7), point=50.0, lh=FLAT, rh=FLAT)
+P_LIFT = dict(P_TABLE, hz=-0.04, rk=-0.12, pelvis=75.0, trunk=76.0, ankle=(0.08, 0.14, -0.17), toward=(0.2, -0.3, 0.93))
+P_KNEE = dict(P_TABLE, pelvis=68.0, trunk=70.0, neck=40.0, head=26.0)
+P_KNEE.update(shin_across(0.03, -0.245))
+P_SLID = dict(P_KNEE, pelvis=54.0, trunk=52.0, neck=26.0, head=16.0)
+P_SLID.update(shin_across(-0.08, -0.448))
+P_LEFT = dict(P_SLID, pelvis=46.0, trunk=42.0, neck=18.0, head=10.0, lh=TIPS_L)
+P_LEFT.update(shin_across(-0.13, -0.533))
+P_HOLD = dict(P_LEFT, pelvis=42.0, trunk=20.0, neck=5.0, head=0.0, rh=TIPS_R)
+PIGEON = [(0.0, P_TABLE), (0.07, P_LIFT), (0.15, P_KNEE), (0.27, P_SLID), (0.34, P_LEFT), (0.41, P_HOLD), (0.74, P_HOLD),
+          (0.80, P_LEFT), (0.86, P_SLID), (0.93, P_KNEE), (0.965, P_LIFT), (1.0, P_TABLE)]
 
 
 def pigeon_sample(t):
-    """Eka Pada Rajakapotasana, the upright preparation: from all fours, the left shin comes across in front and
-    the right leg slides back until the hips settle to the floor; held; back to all fours."""
-    table, pigeon = pigeon_stages()
-    return sequence([(0, table), (0.4, pigeon), (0.75, pigeon), (1, table)], t)
+    """Eka Pada Rajakapotasana, the upright preparation, from all fours and back."""
+    k = _cable_params(PIGEON, t)
+    q = all_ident()
+    pelvis, trunk = rx(k["pelvis"] * DEG), rx(k["trunk"] * DEG)
+    root, pelvis_pos = root_for_hip(np.array([0.0, pigeon_hip_y(k["hz"], k["rk"]), k["hz"]]), pelvis)
+    q["pelvis"], q["spine"], q["neck"], q["head"] = pelvis, trunk, rx(k["neck"] * DEG), rx(k["head"] * DEG)
+    hip = {S: pelvis_pos + q_rot(pelvis, rig["hip." + S.lower()] - rig["pelvis"]) for S in "LR"}
+    # Right: the knee on the floor, the shin along it behind, the top of the foot down.
+    knee = np.array([hip["R"][0], KNEELING, k["rk"]])
+    q["thigh.R"], q["shin.R"] = aim(knee - hip["R"], (0.0, -1.0, 1.0)), aim((0.0, 0.005, -1.0), (0.0, -1.0, 0.0))
+    q["foot.R"] = qmul(q["shin.R"], rx(50 * DEG))
+    # Left: from the hip to the ankle, each bone's front in the plane the knee bends in.
+    ankle = np.array(k["ankle"])
+    knee = two_link_3d(hip["L"], ankle, L_THIGH, L_SHIN, np.array(k["toward"]))
+    q["thigh.L"], q["shin.L"] = aim(knee - hip["L"], knee - ankle), aim(ankle - knee, knee - hip["L"])
+    q["foot.L"] = qmul(q["shin.L"], rx(k["point"] * DEG))
+    for S, side, sgn in (("L", "l", 1.0), ("R", "r", -1.0)):
+        y, z, heel = k[side + "h"]
+        shoulder = shoulder_from(pelvis_pos, trunk, side)
+        q["upper_arm." + S], q["forearm." + S] = reach(shoulder, np.array([sgn * 0.22, y, z]), [sgn * 0.4, 0.0, -1.0], S)
+        q["hand." + S] = q["fingers." + S] = qmul(q_axis([0, 1, 0], sgn * 10 * DEG), qmul(rx((heel - 90) * DEG), PRONATE))
+    return {"root": [round(float(v), 4) for v in root], "q": q}
 
 
 # ---------- downward dog, cobra, child's pose ----------
-def downward_dog_sample(t):
-    """Adho Mukha Svanasana from all fours: the hips lift and press back until the body is an inverted V, the
-    arms in line with the trunk, the heels toward the floor."""
-    table, _ = pigeon_stages()
-    dog = all_ident()
-    trunk = rx(148 * DEG)
-    root, _ = root_for_hip(np.array([0.0, 0.85, 0.05]), trunk)
-    dog["pelvis"], dog["spine"] = trunk, trunk
-    dog["neck"], dog["head"] = rx(138 * DEG), rx(130 * DEG)  # looking back at the feet
-    for S in ("L", "R"):
-        dog["thigh." + S], dog["shin." + S], dog["foot." + S] = rx(25 * DEG), rx(25 * DEG), IDENT  # heels down
-        dog["upper_arm." + S], dog["forearm." + S] = rx(-31 * DEG), qmul(rx(-31 * DEG), PRONATE)  # in line with the trunk
-        dog["hand." + S] = dog["fingers." + S] = qmul(rx(-90 * DEG), PRONATE)
-    dog = {"root": [round(float(v), 4) for v in root], "q": dog}
-    return entered(table, dog, t)
-
-
-def cobra_sample(t):
-    """Bhujangasana from lying prone with the hands under the shoulders: the chest lifts on partly bent arms, the
-    hips stay on the floor."""
-    def stage(trunk_deg, gaze_deg):
-        q = all_ident()
-        trunk = rx(trunk_deg * DEG)
-        root, pelvis_pos = root_for_hip(np.array([0.0, 0.12, 0.0]), trunk)
-        q["pelvis"], q["spine"] = trunk, trunk
-        q["neck"], q["head"] = rx((trunk_deg - gaze_deg * 0.5) * DEG), rx((trunk_deg - gaze_deg) * DEG)
-        for S in ("L", "R"):
-            q["thigh." + S], q["shin." + S], q["foot." + S] = rx(92 * DEG), rx(92 * DEG), rx(125 * DEG)  # legs back along the floor
-        for S, side in (("L", "l"), ("R", "r")):
-            shoulder = shoulder_from(pelvis_pos, trunk, side)
-            hand = np.array([shoulder[0], 0.03, 0.50])  # under the shoulders as they lie; the hands stay put
-            up_a, fo_a, _ = two_link(shoulder, hand, L_UPPER, L_FORE, bend_forward=False)
-            q["upper_arm." + S], q["forearm." + S] = rx(up_a), qmul(rx(fo_a), PRONATE)
-            q["hand." + S] = q["fingers." + S] = qmul(rx(-90 * DEG), PRONATE)
-        return {"root": [round(float(v), 4) for v in root], "q": q}
-    return entered(stage(90, 0), stage(55, 60), t)
-
-
-def childs_pose_sample(t):
-    """Balasana from kneeling upright: the hips sit back onto the heels, the trunk folds over the thighs, the arms
-    reach forward along the floor and the forehead rests down."""
-    kneel = all_ident()
-    root, _ = root_for_hip(np.array([0.0, 0.48, 0.0]), IDENT)
-    for S in ("L", "R"):
-        kneel["thigh." + S], kneel["shin." + S], kneel["foot." + S] = IDENT, rx(90 * DEG), rx(120 * DEG)
-    set_arms(kneel, 8 * DEG, 8 * DEG)
-    kneel = {"root": [round(float(v), 4) for v in root], "q": kneel}
-
-    child = all_ident()
-    trunk = rx(101 * DEG)
-    root, _ = root_for_hip(np.array([0.0, 0.24, 0.0]), trunk)
-    child["pelvis"], child["spine"] = trunk, trunk
-    child["neck"], child["head"] = rx(106 * DEG), rx(114 * DEG)  # forehead to the floor
-    # The knees wide, so the trunk folds down between the thighs rather than through them (owner, 2026-09-13); the
-    # shins angle in a little so the feet stay near each other.
-    for S, sgn in (("L", 1), ("R", -1)):
-        spread = q_axis([0, 0, 1], sgn * 32 * DEG)
-        child["thigh." + S] = qmul(rx(-61 * DEG), spread)
-        child["shin." + S] = qmul(rx(90 * DEG), q_axis([0, 0, 1], sgn * 12 * DEG))
-        child["foot." + S] = qmul(rx(120 * DEG), q_axis([0, 0, 1], sgn * 12 * DEG))
-        child["upper_arm." + S], child["forearm." + S] = rx(-82 * DEG), qmul(rx(-82 * DEG), PRONATE)  # reaching along the floor
-        child["hand." + S] = child["fingers." + S] = qmul(rx(-90 * DEG), PRONATE)
-    child = {"root": [round(float(v), 4) for v in root], "q": child}
-    return entered(kneel, child, t)
-
-
 # ---------- stretches ----------
-def low_lunge_sample(t):
-    """Anjaneyasana, the yoga low lunge, from standing (owner, 2026-09-20): the left foot steps forward into a
-    lunge, the right knee lowers to the floor with the shin along it, the hips sink forward and down, the arms
-    rise overhead and the chest lifts into a slight backbend, the gaze up; then back up to standing."""
-    high = all_ident()  # the step: a lunge with the back knee off the floor, the trunk upright, the arms down
-    hip_y = 0.62
-    root, _ = root_for_hip(np.array([0.0, hip_y, 0.0]), IDENT)
-    front_thigh = -60.0
-    knee_y = hip_y - L_THIGH * math.cos(front_thigh * DEG)
-    front_shin = math.degrees(math.acos(min(1.0, (knee_y - 0.06) / L_SHIN)))  # the shin down to the planted foot
-    high["thigh.L"], high["shin.L"], high["foot.L"] = rx(front_thigh * DEG), rx(front_shin * DEG), IDENT
-    back = math.degrees(math.acos(min(1.0, (hip_y - 0.06) / (L_THIGH + L_SHIN))))  # the back leg straight to the ball of the foot
-    high["thigh.R"], high["shin.R"], high["foot.R"] = rx(back * DEG), rx(back * DEG), rx((back + 40) * DEG)
-    high = {"root": [round(float(v), 4) for v in root], "q": high}
-
-    low = all_ident()
-    trunk = rx(-12 * DEG)  # a slight backbend
-    hip_y = 0.06 + L_THIGH * math.cos(41 * DEG)  # the back knee on the floor at this thigh angle
-    root, _ = root_for_hip(np.array([0.0, hip_y, 0.0]), trunk)
-    low["pelvis"], low["spine"] = trunk, trunk
-    low["neck"], low["head"] = rx(-18 * DEG), rx(-28 * DEG)  # the gaze up
-    front_thigh = -math.degrees(math.acos((hip_y - 0.06 - L_SHIN) / L_THIGH))  # the front shin vertical, the knee over the ankle
-    low["thigh.L"], low["shin.L"], low["foot.L"] = rx(front_thigh * DEG), rx(0.0), IDENT
-    low["thigh.R"], low["shin.R"], low["foot.R"] = rx(41 * DEG), rx(90 * DEG), rx(120 * DEG)  # kneeling, the hip pressed forward and down
-    set_arms(low, -172 * DEG, -172 * DEG)  # overhead
-    low = {"root": [round(float(v), 4) for v in root], "q": low}
-    stand = stand_sample(0)
-    return sequence([(0, stand), (0.2, high), (ENTER, low), (RELEASE, low), (0.9, high), (1, stand)], t)
-
-
 def quad_stretch_sample(t):
     """Standing quad stretch on the left leg: the right heel drawn up to the buttock and held by the right hand,
     the left arm out for balance."""
@@ -789,28 +653,6 @@ def quad_stretch_sample(t):
         q["hand.R"] = q["fingers.R"] = rx(fo_a + 40 * DEG * reach)  # the hand curls round the foot
         return {"root": [0, 0, 0], "q": q}
     return entered(stage(10, 0.0, 0), stage(160, 1.0, 55), t)
-
-
-def calf_stretch_sample(t):
-    """Calf stretch: the right leg stepped back straight with the heel down, the left knee bent, the hands on the
-    front thigh, leaning in."""
-    def stage(hip_y, trunk_deg, back_deg, front_thigh_deg, front_shin_deg, hand_y, hand_z):
-        q = all_ident()
-        trunk = rx(trunk_deg * DEG)
-        root, pelvis_pos = root_for_hip(np.array([0.0, hip_y, 0.05]), trunk)
-        q["pelvis"], q["spine"] = trunk, trunk
-        q["neck"], q["head"] = rx(trunk_deg * 0.5 * DEG), rx(trunk_deg * 0.3 * DEG)
-        q["thigh.R"], q["shin.R"], q["foot.R"] = rx(back_deg * DEG), rx(back_deg * DEG), IDENT  # heel down
-        q["thigh.L"], q["shin.L"], q["foot.L"] = rx(front_thigh_deg * DEG), rx(front_shin_deg * DEG), IDENT
-        for S, side in (("L", "l"), ("R", "r")):
-            # The hands rest on the front thigh (no wall, so the front view is clear: owner, 2026-09-13).
-            shoulder = shoulder_from(pelvis_pos, trunk, side)
-            hand = np.array([shoulder[0] * 0.7, hand_y, hand_z])
-            up_a, fo_a, _ = two_link(shoulder, hand, L_UPPER, L_FORE, bend_forward=False)
-            q["upper_arm." + S], q["forearm." + S] = rx(up_a), qmul(rx(fo_a), PRONATE)
-            q["hand." + S] = q["fingers." + S] = qmul(rx(fo_a - 50 * DEG), PRONATE)  # palms down on the thigh
-        return {"root": [round(float(v), 4) for v in root], "q": q}
-    return entered(stage(0.92, 6, 0, 0, 0, 0.85, 0.12), stage(0.78, 20, 31, -35, -8, 0.62, 0.26), t)  # the front knee bent about 30 degrees
 
 
 CALF_WALL = 0.70
@@ -975,20 +817,6 @@ def q_from_matrix(R):
     return [float((R[0, 2] + R[2, 0]) / S), float((R[1, 2] + R[2, 1]) / S), 0.25 * S, float((R[1, 0] - R[0, 1]) / S)]
 
 
-def two_link_3d(root, target, l1, l2, bend):
-    """The middle joint of a two-link chain from root to target, bent toward the direction `bend` (its part
-    perpendicular to the root-target line), in any plane."""
-    d = target - root
-    dist = min(float(np.linalg.norm(d)), l1 + l2 - 1e-4)
-    u = d / max(float(np.linalg.norm(d)), 1e-9)
-    a = (l1 * l1 - l2 * l2 + dist * dist) / (2 * dist)
-    h = math.sqrt(max(l1 * l1 - a * a, 0.0))
-    b = np.asarray(bend, dtype=float)
-    perp = b - np.dot(b, u) * u
-    perp = perp / max(float(np.linalg.norm(perp)), 1e-9)
-    return root + u * a + perp * h
-
-
 def bench_press_sample(t):
     """A bench press: lying on the bench (top at BENCH_TOP), feet on the floor, the bar lowered to the chest with
     the elbows out and down, pressed to straight arms."""
@@ -1107,54 +935,6 @@ def hollow_hold_sample(t):
 
 
 # ---------- sun salutation ----------
-def sun_salutation_sample(t):
-    """Surya Namaskar as one continuous sequence: mountain, arms overhead, forward fold, plank, cobra, downward
-    dog, forward fold, arms overhead, mountain. The feet slide between stages where a practitioner would step."""
-    mountain = stand_sample(0)
-    arms_up = stand_sample(0)
-    set_arms(arms_up["q"], -175 * DEG, -175 * DEG)
-
-    fold = all_ident()
-    trunk = rx(150 * DEG)
-    root, _ = root_for_hip(np.array([0.0, 0.88, 0.0]), trunk)
-    fold["pelvis"], fold["spine"] = trunk, trunk
-    fold["neck"], fold["head"] = rx(158 * DEG), rx(165 * DEG)
-    set_legs(fold, -4 * DEG, -4 * DEG, 0.0)
-    root, pelvis_pos = root_for_hip(np.array([0.0, 0.88, 0.0]), trunk)
-    for S, side in (("L", "l"), ("R", "r")):
-        shoulder = shoulder_from(pelvis_pos, trunk, side)
-        up_a, fo_a, _ = two_link(shoulder, np.array([shoulder[0], 0.03, shoulder[2] + 0.02]), L_UPPER, L_FORE, bend_forward=False)
-        fold["upper_arm." + S], fold["forearm." + S] = rx(up_a), qmul(rx(fo_a), PRONATE)  # hanging to the floor
-        fold["hand." + S] = fold["fingers." + S] = qmul(rx(fo_a - 90 * DEG), PRONATE)
-    fold = {"root": [round(float(v), 4) for v in root], "q": fold}
-
-    plank = all_ident()
-    trunk = rx(68 * DEG)
-    root, _ = root_for_hip(np.array([0.0, 0.42, 0.0]), trunk)
-    plank["pelvis"], plank["spine"] = trunk, trunk
-    plank["neck"], plank["head"] = rx(60 * DEG), rx(50 * DEG)
-    set_legs(plank, 68 * DEG, 68 * DEG, 95 * DEG)  # on the toes
-    for S in ("L", "R"):
-        plank["upper_arm." + S] = IDENT
-        plank["forearm." + S] = qmul(IDENT, PRONATE)
-        plank["hand." + S] = plank["fingers." + S] = qmul(rx(-90 * DEG), PRONATE)
-    plank = {"root": [round(float(v), 4) for v in root], "q": plank}
-
-    cobra = cobra_sample(0.55)
-    dog = downward_dog_sample(0.55)
-    s = sequence([(0, mountain), (0.08, arms_up), (0.18, fold), (0.3, plank), (0.42, cobra), (0.56, dog), (0.72, fold), (0.84, arms_up), (1, mountain)], t)
-    # Between overhead and the fold the arms sweep down in front, reaching ahead of the trunk. Blended the shortest way
-    # they passed behind the back, where no shoulder goes.
-    f = smooth((t - 0.08) / 0.10) if 0.08 < t < 0.18 else smooth((0.84 - t) / 0.12) if 0.72 < t < 0.84 else None
-    if f is not None:
-        for S, sgn in (("L", -1), ("R", 1)):
-            palm = q_axis([0, 1, 0], sgn * math.pi * f)  # from facing ahead, through facing in, to facing back
-            for bone, end in (("upper_arm.", up_a), ("forearm.", fo_a), ("hand.", fo_a - 90 * DEG), ("fingers.", fo_a - 90 * DEG)):
-                a = rx(-175 * DEG + (end + 175 * DEG) % (2 * math.pi) * f)
-                s["q"][bone + S] = a if bone == "upper_arm." else qmul(a, palm)
-    return s
-
-
 # ---------- tree, chair, triangle, seated twist ----------
 def tree_sample(t):
     """Vrksasana: standing on the left leg, the right foot placed on the inner left thigh with the knee out to the
@@ -1183,25 +963,6 @@ def chair_sample(t):
         set_arms(q, arm_deg * DEG, arm_deg * DEG)
         return {"root": [round(float(v), 4) for v in root], "q": q}
     return entered(stage(0, 0, 0, 0), stage(-55, 25, 30, -150), t)
-
-
-def triangle_sample(t):
-    """Utthita Trikonasana: a wide stance with both legs straight, the trunk tipped sideways over the left leg,
-    the left hand to the shin, the right arm straight up."""
-    def stage(spread_deg, roll_deg, hip_y, arm_l, arm_r):
-        q = all_ident()
-        roll = q_axis([0, 0, 1], roll_deg * DEG)
-        root, _ = root_for_hip(np.array([0.0, hip_y, 0.0]), roll)
-        q["pelvis"], q["spine"], q["neck"], q["head"] = roll, roll, roll, roll
-        q["thigh.L"] = q["shin.L"] = q_axis([0, 0, 1], spread_deg * DEG)
-        q["thigh.R"] = q["shin.R"] = q_axis([0, 0, 1], -spread_deg * DEG)
-        q["foot.L"], q["foot.R"] = flat_foot_turned(90 if spread_deg > 20 else 0), flat_foot_turned(15 if spread_deg > 20 else 0)
-        for b in ("upper_arm", "forearm", "hand", "fingers"):
-            q[b + ".L"], q[b + ".R"] = q_axis([0, 0, 1], arm_l * DEG), q_axis([0, 0, 1], arm_r * DEG)
-        return {"root": [round(float(v), 4) for v in root], "q": q}
-    wide = stage(30, 0, 0.79, 90, -90)  # stepped wide, arms out level
-    tri = stage(30, -62, 0.79, 20, 180)  # tipped over the left leg, the left arm down to the shin, the right up
-    return sequence([(0, stand_sample(0)), (0.2, wide), (0.4, tri), (0.75, tri), (0.9, wide), (1, stand_sample(0))], t)
 
 
 TWIST_WRIST = [(-0.24, 0.11, -0.02), (-0.30, 0.75, 0.50), (0.06, 0.66, 0.35)]  # beside the hip, over the knee, upright past it
@@ -3064,56 +2825,6 @@ def wheel_hold():
     return {"root": [round(float(v), 4) for v in root], "q": q}
 
 
-def crow_sample(t):
-    return entered(crouch_sample(), crow_hold(), t)
-
-
-def crouch_sample():
-    """The way into a crow: a deep squat, knees out, hands planted on the floor just ahead of the feet."""
-    q = all_ident()
-    trunk = 70 * DEG
-    root, pelvis_pos = root_for_hip(np.array([0.0, 0.30, 0.0]), rx(trunk))
-    q["pelvis"], q["spine"] = rx(trunk), rx(trunk)
-    q["neck"], q["head"] = rx(trunk - 60 * DEG), rx(trunk - 60 * DEG)
-    for S, sgn in (("L", 1), ("R", -1)):
-        spread = q_axis([0, 0, 1], sgn * 24 * DEG)
-        q["thigh." + S] = qmul(rx(-85 * DEG), spread)
-        q["shin." + S] = qmul(rx(62 * DEG), spread)
-        q["foot." + S] = spread
-    for S, side in (("L", "l"), ("R", "r")):
-        shoulder = shoulder_from(pelvis_pos, rx(trunk), side)
-        hand = np.array([shoulder[0], 0.03, shoulder[2] + 0.05])
-        up_a, fo_a, _ = two_link(shoulder, hand, L_UPPER, L_FORE, bend_forward=False)
-        q["upper_arm." + S], q["forearm." + S] = rx(up_a), qmul(rx(fo_a), PRONATE)
-        q["hand." + S] = q["fingers." + S] = qmul(rx(fo_a - 90 * DEG), PRONATE)
-    return {"root": [round(float(v), 4) for v in root], "q": q}
-
-
-def crow_hold():
-    """Bakasana: hands on the floor, elbows bent, knees on the backs of the upper arms, feet lifted behind.
-    The legs spread so the knees sit outside the arms, not through them (owner, 2026-09-11)."""
-    q = all_ident()
-    trunk = 95 * DEG  # chest just past the hands, near level; the elbows bend about 90 degrees under it
-    root, pelvis_pos = root_for_hip(np.array([0.0, 0.55, 0.0]), rx(trunk))
-    q["pelvis"], q["spine"] = rx(trunk), rx(trunk)
-    # The neck extends 70 degrees in all, what a neck can do, split between the neck bone and the head: the gaze
-    # ends 25 degrees below horizontal, at the floor a little ahead, as in a real crow. Asking for 90 degrees
-    # (2026-09-11) pivoted the whole cervical column out of the trapezius on our one neck bone.
-    q["neck"], q["head"] = rx(trunk - 40 * DEG), rx(trunk - 70 * DEG)
-    for S, sgn in (("L", 1), ("R", -1)):
-        spread = q_axis([0, 0, 1], sgn * 28 * DEG)  # about the forward axis: the far end of a hanging bone swings outward
-        q["thigh." + S] = qmul(rx(-55 * DEG), spread)  # knees forward, up and out, onto the backs of the upper arms
-        q["shin." + S] = qmul(rx(95 * DEG), spread)  # feet tucked back under the buttocks
-        q["foot." + S] = qmul(rx(125 * DEG), spread)
-    for S, side in (("L", "l"), ("R", "r")):
-        shoulder = shoulder_from(pelvis_pos, rx(trunk), side)
-        hand = np.array([shoulder[0], 0.03, shoulder[2] - 0.12])  # the hands behind the shoulders: the elbows point back under the knees
-        up_a, fo_a, _ = two_link(shoulder, hand, L_UPPER, L_FORE, bend_forward=False)
-        q["upper_arm." + S], q["forearm." + S] = rx(up_a), qmul(rx(fo_a), PRONATE)
-        q["hand." + S] = q["fingers." + S] = qmul(rx(fo_a - 90 * DEG), PRONATE)  # palms flat, fingers forward
-    return {"root": [round(float(v), 4) for v in root], "q": q}
-
-
 def side_plank_sample(t):
     """Vasisthasana on a straight arm, entered the way it is taught (YouTube, 2026-09-11): sitting on the left
     hip with the legs out along the floor, the lower hand already planted and that arm straight, angled out
@@ -4063,6 +3774,312 @@ def jumping_jacks_sample(t):
     return {"root": [round(float(v_), 4) for v_ in root], "q": q}
 
 
+# ---------- planted poses ----------
+# Hands, knees and feet that bear weight stay where they are and the body moves over them (owner, 2026-12-23: "no
+# human beings move like that", of a sun salutation blended from whole poses: everything slid under the hips). A
+# stage gives the hips' height and z, the turn of pelvis, trunk, neck and head, and for each limb where its end is:
+#   foot  (z, height, pitch) of the ball of the foot above its resting place; pitch 0 flat, about 55 on the toes with
+#         the heel up, 150 the top of the foot on the floor
+#         (turnL, turnR: the foot turned out, degrees)
+#   knee  a point the knee rests at (x, y, z), or None to bend straight ahead of the body
+#   hand  (planted, z, wrist height, heel off the floor in degrees, arm): planted 1 on the floor at z, 0 in the air
+#         with the arm at `arm` degrees, 0 hanging, 90 straight ahead, 180 up
+BALL = rig["toe.l"] - rig["ankle.l"]
+
+
+def ball_for(ankle_y, ankle_z, pitch):
+    """The foot that puts the ankle at this height and z."""
+    d = q_rot(rx(pitch * DEG), BALL)
+    return (ankle_z + float(d[2]), ankle_y + float(d[1]) - float(rig["toe.l"][1]), float(pitch))
+
+
+def planted_pose(k):
+    q = all_ident()
+    pelvis, trunk = rx(k["pelvis"] * DEG), rx(k["trunk"] * DEG)
+    q["pelvis"], q["spine"], q["neck"], q["head"] = pelvis, trunk, rx(k["neck"] * DEG), rx(k["head"] * DEG)
+    hips = np.array([0.0, *k["hips"]])
+    foot, turned = {}, {}
+    for S, sgn in (("L", 1.0), ("R", -1.0)):
+        z, up, pitch = k["foot" + S]
+        foot[S] = np.array([sgn * k["ankle_x"], rig["toe.l"][1] + up, z]) - q_rot(rx(pitch * DEG), BALL) * np.array([0.0, 1.0, 1.0])
+        turned[S] = q_axis([0, 1, 0], sgn * k["turn" + S] * DEG)
+    # The hips give way before a planted hand or foot does; hips held by resting knees do not.
+    reach_leg, reach_arm = 0.997 * (L_THIGH + L_SHIN), 0.99 * (L_UPPER + L_FORE)
+    for _ in range(12):
+        root, at = root_for_hip(hips, pelvis)
+        for S, sgn in (("L", 1.0), ("R", -1.0)):
+            hip = at + q_rot(pelvis, rig["hip." + S.lower()] - rig["pelvis"])
+            sh = shoulder_from(at, trunk, S.lower())
+            on, z, y, heel, arm = k["hand" + S]
+            for a, b, most, w in ((hip, foot[S], reach_leg, 1.0), (sh, np.array([sgn * k["hand_x"], y, z]), reach_arm, on if k["knee"] is None and y < 0.25 else 0.0)):
+                d = b - a
+                far = float(np.linalg.norm(d))
+                if far > most:
+                    hips = hips + d / far * (far - most) * w ** 6 * 0.5 * np.array([0.0, 1.0, 1.0])
+    root, at = root_for_hip(hips, pelvis)
+    for S, sgn in (("L", 1.0), ("R", -1.0)):
+        s = S.lower()
+        hip = at + q_rot(pelvis, rig["hip." + s] - rig["pelvis"])
+        d = foot[S] - hip
+        ahead = np.array([0.0, d[2], -d[1]])  # square to the leg, on the body's front
+        way = ahead if k["knee"] is None else np.array([sgn * k["knee"][0], *k["knee"][1:]]) - hip
+        knee = two_link_3d(hip, foot[S], L_THIGH, L_SHIN, way)
+        u = d / float(np.linalg.norm(d))
+        front = way - np.dot(way, u) * u
+        q["thigh." + S] = qmul(aim(knee - hip, front), rest_fix("hip." + s, "knee." + s))
+        q["shin." + S] = qmul(aim(foot[S] - knee, front), rest_fix("knee." + s, "ankle." + s))
+        q["foot." + S] = qmul(turned[S], rx(k["foot" + S][2] * DEG))
+        sh = shoulder_from(at, trunk, s)
+        on, z, y, heel, arm = k["hand" + S]
+        free = sh + 0.985 * (L_UPPER + L_FORE) * np.array([sgn * 0.08, -math.cos(arm * DEG), math.sin(arm * DEG)])
+        wrist = free + on * (np.array([sgn * k["hand_x"], y, z]) - free)
+        d = wrist - sh
+        back = np.array([0.0, -d[2], d[1]])  # an elbow points behind a hanging arm, below one held ahead
+        back = back / max(float(np.linalg.norm(back)), 1e-6)
+        q["upper_arm." + S], q["forearm." + S] = reach(sh, wrist, back + np.array([sgn * 0.35, 0.0, 0.0]), S)
+        flat = qmul(q_axis([0, 1, 0], sgn * 8 * DEG), qmul(rx((heel - 90) * DEG), PRONATE))
+        q["hand." + S] = q["fingers." + S] = q_slerp(q["forearm." + S], flat, smooth(on))
+    return {"root": [round(float(v), 4) for v in root], "q": q}
+
+
+def planted(stages, t):
+    """A pose at t through (t, stage) keys that loop."""
+    knees = [k["knee"] for _, k in stages]
+    keys = [(tk, {n: v for n, v in k.items() if n != "knee" or knees[0] is not None}) for tk, k in stages]
+    return planted_pose({"knee": None, **_cable_params(keys, t)})
+
+
+def stage(base=None, both=None, **k):
+    """A stage, from another with changes; foot= and hand= set both sides."""
+    out = dict(base or dict(knee=None, ankle_x=0.075, hand_x=0.20, turnL=0.0, turnR=0.0))
+    for n in ("foot", "hand"):
+        if n in k:
+            v = k.pop(n)
+            out[n + "L"], out[n + "R"] = v, v
+    out.update({n: (float(v) if n in ("pelvis", "trunk", "neck", "head", "turnL", "turnR") else v) for n, v in k.items()})
+    return {n: tuple(float(x) for x in v) if isinstance(v, tuple) else v for n, v in out.items()}
+
+
+FLOOR_HAND = 0.085  # the wrist's height over a flat palm
+TOPS = 150.0  # the pitch of a foot lying on its top
+
+
+def on_floor(z, heel=0.0, y=FLOOR_HAND, arm=0.0):
+    return (1.0, z, y, heel, arm)
+
+
+def in_air(arm, z=0.4):
+    return (0.0, z, FLOOR_HAND, 0.0, arm)
+
+
+def there_and_back(ins, enter, release):
+    """In through the stages by `enter`, held to `release`, and out the way it came."""
+    n = len(ins) - 1
+    out = [(t, k) for t, k in ins] + [(release, ins[-1][1])]
+    span = ins[-1][0]
+    return out + [(release + (1 - release) * (1 - ins[i][0] / span), ins[i][1]) for i in range(n - 1, -1, -1)]
+
+
+# All fours, the hands under the shoulders and the knees under the hips.
+ALL_FOURS = stage(hips=(0.474, -0.09), pelvis=78, trunk=78, neck=45, head=30, foot=ball_for(0.06, -0.467, TOPS), hand=on_floor(0.42))
+
+
+def downward_dog_sample(t):
+    """Adho Mukha Svanasana from all fours: the toes tuck under, the knees lift and the hips go up and back with the
+    knees still bent, then the legs straighten and the heels sink. Hands and feet stay where they were."""
+    toes = -0.565
+    tuck = stage(ALL_FOURS, foot=(toes, 0.0, 62))
+    lift = stage(tuck, hips=(0.64, -0.20), pelvis=104, trunk=102, neck=80, head=70, foot=(toes, 0.0, 50))
+    dog = stage(tuck, hips=(0.80, -0.36), pelvis=140, trunk=136, neck=132, head=128, foot=(toes, 0.0, 14))
+    return planted(there_and_back([(0.0, ALL_FOURS), (0.10, tuck), (0.24, lift), (0.40, dog)], 0.40, 0.75), t)
+
+
+def cobra_sample(t):
+    """Bhujangasana from lying prone with the hands beside the chest: the head lifts first, then the chest peels off
+    the floor on partly bent arms. The hips and the legs stay down."""
+    prone = stage(hips=(0.115, 0.0), pelvis=88, trunk=87, neck=88, head=88, foot=ball_for(0.055, -0.785, TOPS), hand=on_floor(0.35), hand_x=0.24)
+    look = stage(prone, trunk=82, neck=66, head=52)
+    cobra = stage(prone, pelvis=80, trunk=54, neck=28, head=4)
+    return planted(there_and_back([(0.0, prone), (0.12, look), (0.40, cobra)], 0.40, 0.75), t)
+
+
+def childs_pose_sample(t):
+    """Balasana from kneeling upright, the knees apart: the hips sit back onto the heels, then the trunk folds down
+    between the thighs, the hands touch down and slide ahead, and the forehead rests. The knees never move."""
+    knee = (0.22, 0.06, 0.0)
+    kneel = stage(hips=(0.456, 0.0), pelvis=0, trunk=0, neck=0, head=0, foot=ball_for(0.055, -0.354, TOPS), knee=knee, ankle_x=0.09, hand=in_air(24, 0.42))
+    sit = stage(kneel, hips=(0.25, -0.345), pelvis=14, trunk=12, neck=8, head=8, hand=in_air(32, 0.42))
+    down = stage(sit, pelvis=60, trunk=62, neck=62, head=62, hand=on_floor(0.42, arm=40))
+    child = stage(down, hips=(0.24, -0.35), pelvis=88, trunk=98, neck=106, head=114, hand=on_floor(0.65, arm=60))
+    def back(f):  # the hips swing back round the knees, a thigh's length from them
+        a, far = f * 61 * DEG, math.sqrt(L_THIGH ** 2 - (knee[0] - rig["hip.l"][0]) ** 2)
+        return stage(kneel, hips=(knee[1] + far * math.cos(a), -far * math.sin(a)), pelvis=14 * f, trunk=16 * f, neck=8 * f, head=8 * f, hand=in_air(24 + 8 * f, 0.42))
+    return planted(there_and_back([(0.0, kneel), (0.035, back(0.2)), (0.07, back(0.5)), (0.105, back(0.8)), (0.14, sit), (0.28, down), (0.42, child)], 0.42, 0.72), t)
+
+
+def crow_sample(t):
+    """Bakasana from a deep squat on the toes, the hands planted and the knees outside the arms: the shoulders lean
+    ahead of the hands until the knees rest on the backs of the upper arms, and only then do the feet come up,
+    drawn in to the seat."""
+    toes = 0.17
+    squat = stage(hips=(0.30, -0.04), pelvis=62, trunk=65, neck=30, head=8, foot=(toes, 0.0, 42), knee=(0.29, 0.38, 0.318), ankle_x=0.09, hand=on_floor(0.42))
+    lean = stage(squat, hips=(0.47, 0.0), pelvis=84, trunk=85, neck=46, head=18, foot=(toes, 0.0, 76), knee=(0.27, 0.40, 0.37))
+    crow = stage(lean, hips=(0.546, 0.037), pelvis=100, trunk=95, neck=55, head=25, foot=ball_for(0.46, 0.07, 135), knee=(0.255, 0.42, 0.398), ankle_x=0.07)
+    return planted(there_and_back([(0.0, squat), (0.20, lean), (0.40, crow)], 0.40, 0.75), t)
+
+
+def sun_salutation_sample(t):
+    """Surya Namaskar: mountain, the arms up, a forward fold until the hands are down, one foot steps back and then
+    the other into a plank, the body lowers, the chest lifts into cobra, the hips go back to downward dog, one foot
+    steps up between the hands and then the other, and up again to standing on the same spot."""
+    here, back, hand = float(rig["toe.l"][2]), -0.81, 0.36
+    flat, toes = (here, 0.0, 0.0), (back, 0.0, 52.0)
+    stand = stage(hips=(0.856, -0.009), pelvis=0, trunk=0, neck=0, head=0, foot=flat, hand=in_air(3, hand))
+    up = stage(stand, pelvis=0, trunk=-4, neck=-8, head=-12, hand=in_air(174, hand))
+    half = stage(stand, hips=(0.85, -0.07), pelvis=72, trunk=74, neck=66, head=60, hand=in_air(100, hand))
+    fold = stage(stand, hips=(0.84, -0.09), pelvis=122, trunk=136, neck=146, head=150, hand=on_floor(hand, arm=20))
+    swing = lambda foot: (-0.30, 0.13, 62.0) if foot == "back" else (-0.42, 0.13, 40.0)
+    lunge_r = stage(hips=(0.41, -0.10), pelvis=70, trunk=68, neck=48, head=34, footL=flat, footR=toes, hand=on_floor(hand))
+    lift_r = stage(lunge_r, hips=(0.66, -0.09), pelvis=100, trunk=104, neck=96, head=90, footR=swing("back"))
+    plank = stage(lunge_r, hips=(0.42, -0.11), pelvis=70, trunk=69, neck=58, head=48, footL=toes)
+    lift_l = stage(plank, hips=(0.47, -0.11), pelvis=76, trunk=74, neck=56, head=44, footL=swing("back"))
+    low = stage(plank, hips=(0.225, -0.05), pelvis=84, trunk=82, neck=68, head=58, foot=(back, 0.0, 62.0))
+    cobra = stage(low, hips=(0.115, 0.0), pelvis=80, trunk=55, neck=28, head=4, foot=ball_for(0.055, -0.785, TOPS))
+    dog = stage(plank, hips=(0.74, -0.465), pelvis=132, trunk=128, neck=126, head=122, foot=(back, 0.0, 15.0))
+    curl = stage(low, hips=(0.20, -0.055), pelvis=80, trunk=66, neck=44, head=24)  # the toes tuck under again
+    pike = stage(dog, hips=(0.52, -0.17), pelvis=104, trunk=100, neck=90, head=80, foot=(back, 0.0, 48.0))
+    up_r = stage(dog, hips=(0.60, -0.25), pelvis=100, trunk=98, neck=80, head=70, footL=toes, footR=swing("up"))
+    lunge_l = stage(lunge_r, footL=toes, footR=flat)
+    up_l = stage(lunge_l, hips=(0.62, -0.09), pelvis=98, trunk=102, neck=96, head=90, footL=swing("up"))
+    return planted([(0.0, stand), (0.08, up), (0.125, half), (0.17, fold), (0.19, fold), (0.215, lift_r), (0.24, lunge_r), (0.268, lift_l),
+                    (0.295, plank), (0.32, plank), (0.37, low), (0.42, cobra), (0.445, cobra), (0.475, curl), (0.51, pike), (0.55, dog), (0.60, dog), (0.628, up_r),
+                    (0.655, lunge_l), (0.68, up_l), (0.71, fold), (0.735, fold), (0.80, half), (0.86, up), (0.90, up), (1.0, stand)], t)
+
+
+# ---------- a step back: warrior I, low lunge, calf stretch ----------
+# The left foot stays where it stood and the right one steps back (owner, 2026-12-23: feet do not slide apart).
+def stood(ankle_z, **k):
+    return stage(hips=(0.856, ankle_z + 0.028), pelvis=0, trunk=0, neck=0, head=0, foot=ball_for(float(rig["ankle.l"][1]), ankle_z, 0), hand=in_air(3), **k)
+
+
+def warrior1_sample(t):
+    """Virabhadrasana I: the right foot steps back and its heel comes down turned out, the left knee bends over its
+    foot, then the arms go up."""
+    ankle = float(rig["ankle.l"][1])
+    stand = stood(0.25, ankle_x=0.09)
+    swing = stage(stand, hips=(0.80, 0.16), pelvis=4, trunk=6, footR=(-0.18, 0.09, 42), hand=in_air(8))
+    land = stage(stand, hips=(0.64, -0.08), pelvis=5, trunk=5, footR=ball_for(ankle, -0.68, 0), turnR=42, hand=in_air(20))
+    hold = stage(land, hips=(0.585, -0.08), pelvis=4, trunk=2, neck=-2, head=-4, hand=in_air(175))
+    return planted(there_and_back([(0.0, stand), (0.09, swing), (0.20, land), (0.41, hold)], 0.41, 0.74), t)
+
+
+def low_lunge_sample(t):
+    """Anjaneyasana: the right foot steps back onto its toes, the knee lowers to the floor and the top of the foot
+    goes down, the hips sink forward, then the arms rise and the chest lifts into a slight backbend."""
+    stand = stood(0.25)
+    swing = stage(stand, hips=(0.78, 0.14), pelvis=6, trunk=10, neck=6, head=4, footR=(-0.22, 0.10, 48), hand=in_air(8))
+    land = stage(stand, hips=(0.50, -0.16), pelvis=8, trunk=14, neck=8, head=4, footR=(-0.80, 0.0, 55), hand=in_air(14))
+    kneel = stage(land, hips=(0.41, -0.17), pelvis=6, trunk=6, neck=2, head=0, footR=(-0.83, 0.0, 80), hand=in_air(14))
+    down = stage(kneel, hips=(0.385, -0.165), trunk=2, neck=-2, head=-4, footR=ball_for(0.055, -0.83, TOPS), hand=in_air(30))
+    hold = stage(down, hips=(0.36, -0.15), pelvis=4, trunk=-12, neck=-18, head=-28, hand=in_air(182))
+    return planted(there_and_back([(0.0, stand), (0.07, swing), (0.14, land), (0.19, kneel), (0.25, down), (0.41, hold)], 0.41, 0.74), t)
+
+
+def calf_stretch_sample(t):
+    """Calf stretch: the right foot steps back and its heel presses down with the knee straight, then the left knee
+    bends, leaning in with the hands on the front thigh (no wall, so the front view is clear: owner, 2026-09-13)."""
+    ankle = float(rig["ankle.l"][1])
+    stand = stood(0.15, hand_x=0.12)
+    swing = stage(stand, hips=(0.83, 0.10), trunk=4, neck=2, footR=(-0.12, 0.07, 40), hand=in_air(8))
+    land = stage(stand, hips=(0.81, -0.12), pelvis=8, trunk=8, neck=4, head=2, footR=(-0.41, 0.0, 28), hand=in_air(16))
+    lean = stage(land, hips=(0.765, -0.12), pelvis=16, trunk=20, neck=10, head=6, footR=ball_for(ankle, -0.53, 0), hand=on_floor(0.09, heel=35, y=0.62, arm=30))
+    return planted(there_and_back([(0.0, stand), (0.08, swing), (0.17, land), (0.40, lean)], 0.40, 0.75), t)
+
+
+# ---------- standing wide: triangle and warrior II ----------
+# The feet step apart one at a time, the front foot turns out, and only then does the body move over them (owner,
+# 2026-12-23: "triangle pose too"; both feet had slid apart at once). hips (x, height); tilt of pelvis and trunk over
+# the left leg; each foot (x, height, turned out); each arm's angle out from hanging; gaze, the head's turn.
+def wide_pose(k):
+    q = all_ident()
+    pelvis, trunk = q_axis([0, 0, 1], -k["pelvis"] * DEG), q_axis([0, 0, 1], -k["trunk"] * DEG)
+    root, at = root_for_hip(np.array([k["hips"][0], k["hips"][1], 0.0]), pelvis)
+    q["pelvis"], q["spine"] = pelvis, trunk
+    q["neck"], q["head"] = (qmul(trunk, q_axis([0, 1, 0], f * k["gaze"] * DEG)) for f in (0.45, 1.0))
+    for S, sgn in (("L", 1.0), ("R", -1.0)):
+        s = S.lower()
+        x, up, out = k["foot" + S]
+        hip = at + q_rot(pelvis, rig["hip." + s] - rig["pelvis"])
+        ankle = np.array([x, rig["ankle.l"][1] + up, rig["ankle.l"][2]])
+        turn = q_axis([0, 1, 0], sgn * out * DEG)
+        toward = np.asarray(q_rot(turn, [0.0, 0.0, 1.0]))
+        knee = two_link_3d(hip, ankle, L_THIGH, L_SHIN, toward)
+        q["thigh." + S] = qmul(aim(knee - hip, toward), rest_fix("hip." + s, "knee." + s))
+        q["shin." + S] = qmul(aim(ankle - knee, toward), rest_fix("knee." + s, "ankle." + s))
+        # the heel leads off the floor; a leg held up takes its foot along
+        q["foot." + S] = q_slerp(qmul(turn, rx(min(up * 260, 30) * DEG)), q["shin." + S], smooth(min(max((up - 0.08) / 0.25, 0.0), 1.0)))
+        a = q_axis([0, 0, 1], sgn * k["arm" + S] * DEG)
+        for b in ("upper_arm", "forearm", "hand", "fingers"):
+            q[b + "." + S] = a
+    return {"root": [round(float(v), 4) for v in root], "q": q}
+
+
+def wide(stages, t):
+    return wide_pose(_cable_params(stages, t))
+
+
+def stepping_wide(x):
+    """From standing: the left foot steps out to x, then the right, the arms rising level; then the left foot turns out."""
+    leg, rest = 0.997 * (L_THIGH + L_SHIN), float(rig["ankle.l"][1])
+    drop = lambda dx: rest + math.sqrt(leg ** 2 - dx ** 2)
+    side = float(rig["hip.l"][0])
+    k = dict(hips=(0.0, 0.856), pelvis=0.0, trunk=0.0, gaze=0.0, footL=(0.075, 0.0, 0.0), footR=(-0.075, 0.0, 0.0), armL=3.0, armR=3.0)
+    lift_l = dict(k, hips=(-0.03, 0.845), footL=(0.24, 0.08, 6.0), armL=30.0, armR=30.0)
+    left = dict(lift_l, hips=(x / 2 - 0.04, drop(x / 2)), footL=(x, 0.0, 12.0), armL=55.0, armR=55.0)
+    lift_r = dict(left, hips=(x / 2, drop(x / 2 + 0.03)), footR=(-0.26, 0.07, 6.0), armL=75.0, armR=75.0)
+    apart = dict(lift_r, hips=(0.0, drop(x - side)), footR=(-x, 0.0, 10.0), armL=90.0, armR=90.0)
+    turned = dict(apart, footL=(x, 0.0, 88.0), footR=(-x, 0.0, -14.0))
+    return k, lift_l, left, lift_r, apart, turned
+
+
+def triangle_sample(t):
+    """Utthita Trikonasana: the feet step wide, the left foot turns out, the hips shift to the right as the trunk
+    reaches out over the left leg, then it tips until the left hand meets the shin and the right arm points up."""
+    ins = stepping_wide(0.47)
+    out = dict(ins[-1], hips=(-0.07, 0.757), pelvis=14.0, trunk=22.0, armL=72.0, armR=108.0)
+    tri = dict(out, hips=(-0.108, 0.741), pelvis=40.0, trunk=68.0, armL=4.0, armR=178.0, gaze=-50.0)
+    ts = (0.0, 0.05, 0.10, 0.15, 0.20, 0.245, 0.31, 0.41)
+    return wide(there_and_back(list(zip(ts, (*ins, out, tri))), 0.41, 0.74), t)
+
+
+def half_moon_sample(t):
+    """Ardha Chandrasana on the left leg: the foot turns out, then the body tips over it as one, the right leg rising
+    behind as the left hand goes down to the floor, until trunk and leg are level and the right arm points up."""
+    x, leg = 0.075, 0.997 * (L_THIGH + L_SHIN)
+
+    def tipped(deg, leg_deg, arm_l, arm_r, **more):
+        a, side = deg * DEG, float(rig["hip.l"][0])
+        mid = (x - 0.03 * math.sin(a) - side * math.cos(a), float(rig["ankle.l"][1]) + leg + side * math.sin(a))
+        up = leg_deg * DEG
+        ankle = (mid[0] - side * math.cos(a) - leg * math.sin(up), mid[1] + side * math.sin(a) - leg * math.cos(up))
+        return dict(hips=mid, pelvis=float(deg), trunk=float(deg), gaze=0.0, footL=(x, 0.0, 80.0), footR=(ankle[0], ankle[1] - float(rig["ankle.l"][1]), 0.0),
+                    armL=float(arm_l), armR=float(arm_r), **more)
+    stand = stepping_wide(0.47)[0]
+    turned = dict(stand, hips=(0.02, 0.856), footL=(x, 0.0, 80.0), armL=40.0, armR=40.0)
+    ins = [(0.0, stand), (0.07, turned), (0.15, tipped(20, 32, 70, 90)), (0.23, tipped(50, 56, 42, 128)), (0.32, tipped(80, 80, 12, 162)), (0.41, dict(tipped(97, 92, 0, 178), gaze=-45.0))]
+    return wide(there_and_back(ins, 0.41, 0.74), t)
+
+
+def warrior2_sample(t):
+    """Virabhadrasana II: the feet step wide with the arms level, the left foot turns out, the head turns to look over
+    the left hand, and the left knee bends over its foot."""
+    ins = stepping_wide(0.56)
+    ready = dict(ins[-1], gaze=30.0)
+    bent = dict(ready, hips=(0.075, 0.60), gaze=66.0)
+    ts = (0.0, 0.05, 0.10, 0.15, 0.20, 0.245, 0.28, 0.41)
+    return wide(there_and_back(list(zip(ts, (*ins, ready, bent))), 0.41, 0.74), t)
+
+
 CLIPS = {
     "stand": (stand_sample, "rest pose, tools/myo/designed_clip.py"),
     "plank": (plank_sample, "designed forearm plank, tools/myo/designed_clip.py"),
@@ -4161,10 +4178,10 @@ CLIPS = {
 
 # How finely a clip is sampled where 64 a cycle is not enough: the player runs straight from sample to sample, and a
 # slow movement across the whole screen shows the corners.
-SAMPLES = {"ab-roller": 160, "kayaking": 160, "tennis-backhand": 160, "pickleball-backhand": 160}
+SAMPLES = {"ab-roller": 160, "kayaking": 160, "tennis-backhand": 160, "pickleball-backhand": 160, "pigeon-pose": 128, "sun-salutation": 256, "crow-pose": 96, "triangle-pose": 128, "warrior-2": 128, "warrior-1": 128, "half-moon": 128, "low-lunge": 128, "calf-stretch": 96, "childs-pose": 96, "downward-dog": 96}
 
 # Clips whose arms are aimed only (reach), so always turned by settle_arms.py.
-AIMED = {"deadlift", "romanian-deadlift", "barbell-row", "overhead-press", "jumping-jacks", "planche", "side-plank", "handstand", "foam-rolling"}
+AIMED = {"deadlift", "romanian-deadlift", "barbell-row", "overhead-press", "jumping-jacks", "planche", "side-plank", "handstand", "foam-rolling", "pigeon-pose", "downward-dog", "cobra-pose", "childs-pose", "crow-pose", "sun-salutation", "warrior-1", "low-lunge", "calf-stretch"}
 # Clips whose hands leave the floor, or hold nothing: there the hand is turned back into range too (settle_arms.py).
 EASED = {"shoulder-tap", "sun-salutation", "childs-pose", "crab-walk", "headstand", "seated-twist", "jumping-jacks"}
 

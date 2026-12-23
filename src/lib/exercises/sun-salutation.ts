@@ -1,8 +1,9 @@
 import type { CurvePoint, Exercise } from "./types";
 
 // Surya Namaskar as one continuous designed sequence (tools/myo/designed_clip.py):
-// mountain, arms overhead (t 0.08), forward fold (0.18), plank (0.3), cobra
-// (0.42), downward dog (0.56), forward fold (0.72), arms overhead (0.84),
+// mountain, arms overhead (t 0.08), forward fold (0.18), one foot and then the
+// other stepped back to plank (0.3), lowered, cobra
+// (0.42), downward dog (0.56), stepped forward to the fold (0.72), arms overhead (0.86),
 // mountain. Each muscle's curve follows the stages it works in. Activation is
 // qualitative.
 
@@ -12,22 +13,25 @@ export const sunSalutation: Exercise = {
   slug: "sun-salutation",
   category: "Yoga",
   name: "Sun salutation",
-  durationMs: 14000,
+  durationMs: 20000,
   anchor: "free",
   native: { clip: "/models/clips/sun-salutation.glb" },
   camera: { position: [3.4, 1.3, 1.8], target: [0, 0.7, 0] },
   disclaimer:
-    "Where a practitioner steps or jumps between positions the feet slide. Surya Namaskar.",
+    "Surya Namaskar, stepped: the right foot goes back first and comes forward first.",
   phases: [
-    { name: "mountain", t0: 0, t1: 0.05 },
-    { name: "arms overhead", t0: 0.05, t1: 0.14 },
-    { name: "forward fold", t0: 0.14, t1: 0.25 },
-    { name: "plank", t0: 0.25, t1: 0.37 },
-    { name: "cobra", t0: 0.37, t1: 0.5 },
-    { name: "downward dog", t0: 0.5, t1: 0.65 },
-    { name: "forward fold", t0: 0.65, t1: 0.78 },
-    { name: "arms overhead", t0: 0.78, t1: 0.92 },
-    { name: "mountain", t0: 0.92, t1: 1 },
+    { name: "mountain", t0: 0, t1: 0.03 },
+    { name: "arms overhead", t0: 0.03, t1: 0.1 },
+    { name: "forward fold", t0: 0.1, t1: 0.195 },
+    { name: "step back", t0: 0.195, t1: 0.285 },
+    { name: "plank", t0: 0.285, t1: 0.33 },
+    { name: "lower", t0: 0.33, t1: 0.385 },
+    { name: "cobra", t0: 0.385, t1: 0.46 },
+    { name: "downward dog", t0: 0.46, t1: 0.61 },
+    { name: "step forward", t0: 0.61, t1: 0.695 },
+    { name: "forward fold", t0: 0.695, t1: 0.75 },
+    { name: "arms overhead", t0: 0.75, t1: 0.93 },
+    { name: "mountain", t0: 0.93, t1: 1 },
   ],
   muscles: [
     { id: "anterior-deltoid", name: "Anterior deltoid", group: "Arms", role: "prime-mover", note: "Raises the arms overhead, then carries the body in the plank and the dog.", curve: t([0, 0.1], [0.08, 0.6], [0.18, 0.3], [0.3, 0.75], [0.42, 0.5], [0.56, 0.7], [0.72, 0.3], [0.84, 0.6], [1, 0.1]) },
