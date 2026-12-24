@@ -139,7 +139,6 @@ function Bike() {
   );
 }
 
-/** A wall face in front of the figure, for a climb, and a staircase rising away from it, drawn to the clip's rise and run. */
 /**
  * A wall behind the figure that never hides it (owner, 2026-10-02): lightly
  * translucent seen from the front, nearly clear once the camera swings
@@ -278,6 +277,37 @@ function Snow({ tracks }: { tracks?: boolean }) {
   );
 }
 
+/**
+ * A staircase that comes down to meet the climber as they climb, so the figure stays in view and the cycle runs round
+ * without a drop (tools/myo/loop_clip.py's `stay`). The window it is seen through stands still: a step sinks away into
+ * the floor at the bottom as the next one comes in at the top, and nothing jumps when the cycle starts again.
+ */
+function Stairs({ scenery }: { scenery: Extract<NonNullable<Exercise["scenery"]>, { kind: "stairs" }> }) {
+  const { rise, run, count, first, steps } = scenery;
+  const group = useRef<THREE.Group>(null);
+  const plaster = useMemo(() => new THREE.MeshStandardMaterial({ color: "#d9d4cc", roughness: 0.95 }), []);
+  useFrame(() => {
+    const gone = (useViewer.getState().t * steps) % 1; // of the step now sinking
+    group.current?.children.forEach((step, i) => {
+      const height = rise * (i + 1 - gone);
+      const front = first + run * (i - gone);
+      const depth = Math.min(run, first + run * count - front);
+      step.visible = height > 1e-3 && depth > 1e-3;
+      step.scale.set(1.6, Math.max(height, 1e-3), Math.max(depth, 1e-3));
+      step.position.set(0, height / 2, front + depth / 2);
+    });
+  });
+  return (
+    <group ref={group}>
+      {Array.from({ length: count + 1 }, (_, i) => (
+        <mesh key={i} material={plaster}>
+          <boxGeometry args={[1, 1, 1]} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
 function Scenery({ scenery }: { scenery: NonNullable<Exercise["scenery"]> }) {
   const plaster = useMemo(() => new THREE.MeshStandardMaterial({ color: "#d9d4cc", roughness: 0.95 }), []);
   const steel = useMemo(() => new THREE.MeshStandardMaterial({ color: "#5a5652", roughness: 0.45, metalness: 0.6 }), []);
@@ -342,16 +372,7 @@ function Scenery({ scenery }: { scenery: NonNullable<Exercise["scenery"]> }) {
       </mesh>
     );
   }
-  const { rise, run, count, first } = scenery;
-  return (
-    <group>
-      {Array.from({ length: count }, (_, i) => (
-        <mesh key={i} material={plaster} position={[0, (rise * (i + 1)) / 2, first + run * i + run / 2]}>
-          <boxGeometry args={[1.6, rise * (i + 1), run]} />
-        </mesh>
-      ))}
-    </group>
-  );
+  return <Stairs scenery={scenery} />;
 }
 
 /** A translucent surface: the figure is drawn through it, which is what a swimmer at the surface looks like. */

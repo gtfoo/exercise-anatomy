@@ -1,31 +1,34 @@
 import type { CurvePoint, Exercise } from "./types";
 
 // Two Mixamo clips played in sequence: getting down from standing, through
-// kneeling, into a straight-arm plank (4.9 s), then the plank held (3.0 s).
+// kneeling, into a straight-arm plank (4.9 s), then the plank held (3.0 s);
+// and up again the way it went down, a little quicker (tools/myo/loop_clip.py).
 // They replaced a designed forearm hold on 2026-09-11. Activation is
 // qualitative: nothing much works until the body is straight, then
 // everything listed holds steadily.
 
 const scaled = (c: readonly CurvePoint[], k: number): CurvePoint[] => c.map(([x, y]) => [x, y * k] as CurvePoint);
 const t = (...pts: [number, number][]): CurvePoint[] => pts;
-const DOWN = 0.62; // where the hold begins
-// Rises through the last part of getting down, then holds at v.
-const HOLD = (v: number) => t([0, 0.1], [0.4, 0.2], [0.55, v * 0.8], [DOWN, v], [1, v]);
+const DOWN = 0.41; // where the hold begins
+const UP = 0.66; // and where it ends
+// Rises through the last part of getting down, holds at v, and falls away getting up.
+const HOLD = (v: number) => t([0, 0.1], [0.26, 0.2], [0.36, v * 0.8], [DOWN, v], [UP, v], [0.73, v * 0.8], [0.8, 0.2], [1, 0.1]);
 
 export const plank: Exercise = {
   slug: "plank",
   category: "Core",
   name: "Plank",
-  durationMs: 7930, // both captured clips at their real tempo
+  durationMs: 12070, // both captured clips at their real tempo, and back up
   anchor: "free",
   credit: "Mixamo (Adobe)",
   native: { clip: "/models/clips/plank.glb" },
   camera: { position: [3.4, 1.3, 1.6], target: [0, 0.45, 0.2] },
   disclaimer:
-    "Getting down and then holding.",
+    "Getting down, holding, and getting up again.",
   phases: [
     { name: "get down", t0: 0, t1: DOWN },
-    { name: "hold", t0: DOWN, t1: 1 },
+    { name: "hold", t0: DOWN, t1: UP },
+    { name: "get up", t0: UP, t1: 1 },
   ],
   muscles: [
     { id: "rectus-abdominis", name: "Rectus abdominis", group: "Trunk", role: "prime-mover", note: "Holds the hips up: the plank is this muscle's isometric.", curve: HOLD(0.85) },

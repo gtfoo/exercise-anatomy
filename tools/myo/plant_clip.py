@@ -23,6 +23,7 @@ PLANTS = {
     # the hands are down before the feet jump back, and until they have jumped in
     "burpee": (0.10, {"LeftFoot": [(0.235, 0.39), (0.575, 0.775), (0.9, 1.13)], "RightFoot": [(0.235, 0.39), (0.575, 0.775), (0.9, 1.13)],
                       "LeftHand": [(0.765, 1.235)], "RightHand": [(0.765, 1.235)]}),
+    "overhead-squat": (0.0, {"LeftFoot": [(0, 1)], "RightFoot": [(0, 1)]}),
     # a hand, then a foot, in to the pike and out again
     "pike-walk": (0.04, {"LeftHand": [(0.13, 0.25), (0.305, 0.63), (0.70, 0.825), (0.87, 1.085)], "RightHand": [(0.215, 0.34), (0.39, 0.52), (0.61, 0.73), (0.785, 1.165)],
                          "LeftFoot": [(0.175, 0.28), (0.365, 0.58), (0.665, 0.765), (0.84, 1.105)], "RightFoot": [(0.265, 0.665), (0.75, 0.855), (0.925, 1.185)]}),

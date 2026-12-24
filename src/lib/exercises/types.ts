@@ -86,7 +86,8 @@ export type Exercise = {
         /** Climbing holds found from the clip itself: wherever a hand or foot rests still against the wall. */
         holds?: boolean;
       }
-    | { kind: "stairs"; rise: number; run: number; count: number; first: number }
+    /** A staircase going by under a climber who stays in place: `count` steps from z = `first` up, `steps` of them passed in a cycle. */
+    | { kind: "stairs"; rise: number; run: number; count: number; first: number; steps: number }
     | { kind: "bike" }
     /** A foam roller lying across the figure's path (axis along x) at z, drawn to tools/myo/designed_clip.py's ROLLER_R. */
     | { kind: "roller"; radius: number; z: number }

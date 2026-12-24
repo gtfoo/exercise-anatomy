@@ -115,6 +115,17 @@ when each one is down; there it is held still, and between two places it is
 lifted over the floor. Running `floor_clip.py` again afterwards is not needed;
 to start over, convert and floor the clip again first.
 
+## Captures that do not end where they began
+
+The page plays every clip as a loop. `loop_clip.py <slug>` closes one that
+jumps when it starts again: `LOOPS` in it says which frames to keep, what to
+play backwards on the way out, where to walk the feet back, and how many frames
+to ease together (overhead-squat, clean-and-jerk, plank, wall-climb). A climb
+is held in place and the page moves the staircase instead (stairs; `rise` and
+`run` in `src/lib/exercises/stairs.ts` are a quarter of what it prints). It goes
+before `floor_clip.py` and `plant_clip.py`, and drops the tracks the page does
+not play: one left on the old, longer clock makes a cut clip stand still.
+
 ## On the floor
 
 `floor_clip.py <slug>` goes last, on the converted GLB: it measures the figure's
@@ -126,7 +137,7 @@ double-leg-lift cobra-pose headstand seated-twist pike-push-up cat-cow planche
 crow-pose wheel-pose quad-stretch copenhagen-plank pike-walk chair-pose
 triangle-pose straight-leg-raise flutter-kicks sit-up glute-bridge
 bicycle-crunch hollow-hold v-up straight-leg-sit-up hamstring-stretch
-foam-rolling. A new floor exercise needs it too: the page draws the floor only
+foam-rolling warrior-1 calf-stretch tree-pose overhead-squat clean-and-jerk. A new floor exercise needs it too: the page draws the floor only
 as a shadow, so a hand 20 cm through it is easy to miss. `--check` only measures.
 
 ## Lifts: where the bar goes

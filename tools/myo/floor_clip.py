@@ -291,6 +291,11 @@ class Clip:
                             q[k] = -q[k]
                 self.anim["samplers"].append({"input": clock, "output": add(g, b, q, "VEC3" if p == "translation" else "VEC4"), "interpolation": "LINEAR"})
                 c["sampler"] = len(self.anim["samplers"]) - 1
+        # the samplers replaced above, and their data with them when the clip is compressed for the site
+        used = sorted({x["sampler"] for x in self.anim["channels"]})
+        self.anim["samplers"] = [self.anim["samplers"][i] for i in used]
+        for x in self.anim["channels"]:
+            x["sampler"] = used.index(x["sampler"])
         g["asset"].setdefault("extras", {})["floored"] = True
         save(self.path, g, b)
 

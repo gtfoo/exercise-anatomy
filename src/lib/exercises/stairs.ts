@@ -2,9 +2,10 @@ import type { CurvePoint, Exercise } from "./types";
 import { shifted } from "./types";
 
 // Four steps up a staircase from a Mixamo clip played twice with its travel
-// carried over, converted bone for bone: the figure climbs 0.88 m in four
-// strides and the staircase is drawn to that rise and run. Each leg steps up
-// twice per cycle. Activation is qualitative.
+// carried over, converted bone for bone: 0.88 m up in four strides. The climb
+// is held in place (tools/myo/loop_clip.py) and the staircase, drawn to its
+// rise and run, comes down under it, so it goes on without a drop. Each leg
+// steps up twice per cycle. Activation is qualitative.
 
 const scaled = (c: readonly CurvePoint[], k: number): CurvePoint[] => c.map(([x, y]) => [x, y * k] as CurvePoint);
 const t = (...pts: [number, number][]): CurvePoint[] => pts;
@@ -21,12 +22,12 @@ export const stairs: Exercise = {
   durationMs: 2400, // the captured strides at their real tempo, twice
   anchor: "free",
   credit: "Mixamo (Adobe)",
-  // The converted clip climbs 0.22 m and travels 0.227 m per step (leg-length scaled).
-  scenery: { kind: "stairs", rise: 0.22, run: 0.227, count: 8, first: 0.16 },
+  // The clip's own rise and run per step (loop_clip.py prints the four's), and the riser just clear of the toes below it.
+  scenery: { kind: "stairs", rise: 0.2196, run: 0.2244, count: 6, first: -0.199, steps: 4 },
   native: { clip: "/models/clips/stairs.glb" },
-  camera: { position: [3.3, 2.0, 1.3], target: [0, 1.2, 0.6] },
+  camera: { position: [3.3, 2.0, 1.3], target: [0, 1.25, 0.15] },
   disclaimer:
-    "Played twice over; the staircase is drawn to its rise and run.",
+    "Climbing in place: the stairs come down as fast as the figure goes up.",
   phases: [
     { name: "left step", t0: 0, t1: 0.25 },
     { name: "right step", t0: 0.25, t1: 0.5 },

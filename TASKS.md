@@ -32,6 +32,18 @@ letter and a one-line task strands the *why*.
       captures. Pickleball serve's wrist bends 78 degrees at the backswing.
       `from: owner, 2026-12 · "find all exercises with gripping and fix if they are broken"`
 
+- [x] **Big flaws, all 108 pages looked through.** Done 2026-12-24. Limbs that
+      spun over in one frame (calf stretch, low lunge, warrior I, handstand,
+      crow, glute kickback, foam rolling), clips that jumped when they started
+      again (plank now gets up, clean and jerk ends at the floor, the stairs
+      come down under the climber, `tools/myo/loop_clip.py`), the overhead
+      squat (only the squat now, not nine seconds of picking up a tilted bar),
+      wall climb's head snapping round, tree pose's foot hanging in the air,
+      pike push-up never straightening the arms, ski tuck's neck and the
+      headstand's and handstand's hips folded too far. Not changed: kettlebell
+      swing and snatch feet dip 4 to 5 cm, in the captures.
+      `from: owner, 2026-12-24 · "look for other common big flaws to fix"`
+
 - [x] **Plank, burpee and pike walk no longer slide.** Done 2026-12-23. The
       captures let hands and feet skate: a foot dragged 41 cm getting down
       to the plank, 113 cm in the burpee, whose feet also kicked back before
@@ -57,7 +69,7 @@ letter and a one-line task strands the *why*.
       The remaining pages measured against the floor: 34 clips had hands,
       feet or knees 2 to 30 cm through it, push-up and plank included; now
       none of those by more than 2 cm (`tools/myo/floor_clip.py`). Not run on the
-      barbell and kettlebell captures, whose feet still dip 4 to 6 cm. Redrawn: side plank, half
+      snatch and kettlebell captures, whose feet still dip 4 to 5 cm. Redrawn: side plank, half
       moon, low lunge, child's pose, foam rolling, ski tuck (skis were under
       the snow). Left: headstand arms and the cobra's elbows at the start,
       10-14 degrees past the usual range; clean and jerk does not end where
