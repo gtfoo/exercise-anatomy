@@ -28,6 +28,7 @@ import sys
 for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
     os.environ.setdefault(_v, "1")
 import numpy as np
+from scipy.interpolate import PchipInterpolator
 
 import settle_arms
 
@@ -1013,6 +1014,8 @@ def chair_sample(t):
     return entered(stage(0, 0, 0, 0), stage(-55, 25, 30, -150), t)
 
 
+TWIST_STEP_AT = [0.0, 0.35, 0.62, 1.0]  # how far into the pose the left ankle is at each of these, after lying straight
+TWIST_STEP = [(0.10, 0.10, 0.50), (-0.05, 0.31, 0.46), (-0.235, 0.06, 0.42)]  # drawn in, over the leg, set down
 TWIST_WRIST = [(-0.24, 0.11, -0.02), (-0.30, 0.75, 0.50), (0.06, 0.66, 0.35)]  # beside the hip, over the knee, upright past it
 
 
@@ -1027,14 +1030,25 @@ def seated_twist_sample(t):
         q["pelvis"], q["spine"] = IDENT, spine
         q["neck"], q["head"] = q_axis([0, 1, 0], twist_deg * 1.4 * DEG), q_axis([0, 1, 0], twist_deg * 1.8 * DEG)
         q["thigh.R"], q["shin.R"], q["foot.R"] = rx(-88 * DEG), rx(-88 * DEG), rx(-78 * DEG)  # straight out, foot flexed
-        bent = twist_deg / 45.0
-        q["thigh.L"] = qmul(rx(-(88 + 52 * bent) * DEG), q_axis([0, 0, 1], -25 * bent * DEG))  # the left knee up and across
-        q["shin.L"], q["foot.L"] = rx(-88 * (1 - bent) * DEG), rx(-78 * (1 - bent) * DEG)
         return {"root": [round(float(v), 4) for v in root], "q": q}
-    s = entered(stage(0), stage(45), t)
+    e = envelope(t)
+    f = max((e - 0.15) / 0.85, 0.0) ** 1.5  # the trunk and the arms follow once the foot is on its way over
+    a, b = stage(0), stage(45)
+    s = {"root": a["root"], "q": {n: q_slerp(a["q"][n], b["q"][n], f) for n in a["q"]}}
+    # The left foot is drawn in beside the straight leg, lifted over it and set down outside the right knee; it used to
+    # swing straight there, through the thigh (2026-12-24).
+    pelvis_pos = rig["pelvis"] + np.array(s["root"])
+    hip = pelvis_pos + rig["hip.l"] - rig["pelvis"]
+    rest_ankle = hip + q_rot(rx(-88 * DEG), np.array([0.0, -0.999 * (L_THIGH + L_SHIN), 0.0]))
+    ankle = np.array([float(PchipInterpolator(TWIST_STEP_AT, [rest_ankle[i]] + [p[i] for p in TWIST_STEP])(e)) for i in range(3)])
+    way = np.array([-0.35 * e, 1.0, 0.0])
+    knee = two_link_3d(hip, ankle, L_THIGH, L_SHIN, way)
+    up, lo = hinged(knee - hip, ankle - knee, way)
+    s["q"]["thigh.L"], s["q"]["shin.L"] = qmul(up, rest_fix("hip.l", "knee.l")), qmul(lo, rest_fix("knee.l", "ankle.l"))
+    s["q"]["foot.L"] = rx(-78 * (1 - smooth(min(e / 0.4, 1.0))) * DEG)
     # The arms, from the fingertips on the floor beside the hips: the right goes up over the left knee and its elbow
     # sets against the outside of it, the forearm upright; the left props the trunk from behind.
-    q, pelvis_pos, f = s["q"], rig["pelvis"] + np.array(s["root"]), envelope(t)
+    q = s["q"]
     tent = lambda yaw: qmul(q_axis([0, 1, 0], yaw * DEG), qmul(rx(-55 * DEG), PRONATE))
     shoulder = shoulder_from(pelvis_pos, q["spine"], "r")
     way = [np.array(TWIST_WRIST[0]), np.array(TWIST_WRIST[1]), np.array(TWIST_WRIST[2])]
@@ -2857,27 +2871,53 @@ def wheel_hold():
     return {"root": [round(float(v), 4) for v in root], "q": q}
 
 
+SIDE_PLANK_ARM = 0.995 * (L_UPPER + L_FORE)
+SIDE_PLANK_ANKLE = 0.15  # midway between the ankles, one leg over the other, the lower foot on its edge
+
+
+def side_plank_line():
+    """The hold: how steep the straight body lies for the lower hand to be flat on the floor, a little past the
+    shoulder toward the head, and where that wrist is."""
+    lo, hi = 5 * DEG, 45 * DEG
+    lean = 0.12
+    for _ in range(40):
+        line = (lo + hi) / 2
+        roll = q_axis([0, 0, 1], line - 90 * DEG)
+        _, at = root_for_hip(np.array([0.0, SIDE_PLANK_ANKLE, 0.0]) + q_rot(roll, UP) * (L_SHIN + L_THIGH), roll)
+        sh = shoulder_from(at, roll, "l")
+        lo, hi = (line, hi) if sh[1] < FLOOR_HAND + math.sqrt(SIDE_PLANK_ARM ** 2 - lean ** 2) else (lo, line)
+    return line, np.array([sh[0] + lean, FLOOR_HAND, sh[2]])
+
+
 def side_plank_sample(t):
     """Vasisthasana on a straight arm, entered the way it is taught (YouTube, 2026-09-11): sitting on the left
     hip with the legs out along the floor, the lower hand already planted and that arm straight, angled out
     toward the feet; then the hips press up into one line from the feet to the head while the top arm rises
     from the hip to straight up. The trunk is propped the whole time, so the shoulder hardly moves."""
     f = envelope(t)
-    leg_tilt = 32 * DEG * f  # the legs from lying flat to the line; a straight arm's height at the shoulder
-    trunk_tilt = (55 + (32 - 55) * f) * DEG  # the propped trunk settles into the line as the hips rise
+    line, planted_wrist = side_plank_line()
+    leg_tilt = line * f  # the legs from lying flat to the line; a straight arm's height at the shoulder
     roll_legs = q_axis([0, 0, 1], -(90 * DEG - leg_tilt))  # lying on the left side, head to +X
-    roll_trunk = q_axis([0, 0, 1], -(90 * DEG - trunk_tilt))
-    q = {"pelvis": roll_trunk, "spine": roll_trunk, "neck": roll_trunk, "head": roll_trunk}
+    # sitting, the waist bends and the pelvis stays with the legs: tipped up with the trunk, it drew the top hip in along
+    # the legs and laid the top leg in the lower one (owner, 2026-12-24)
+    roll_pelvis = q_axis([0, 0, 1], -(90 * DEG - 24 * DEG * (1 - f) - line * f))
+    ankle_low = np.array([0.0, SIDE_PLANK_ANKLE, 0.0])
+    hip_mid = ankle_low + q_rot(roll_legs, UP) * (L_SHIN + L_THIGH)
+    root, at = root_for_hip(hip_mid, roll_pelvis)
+    # the lower hand never moves and its arm stays straight: that sets how far the trunk is propped up
+    lo, hi = 0.0, 85 * DEG
+    for _ in range(40):
+        tilt = (lo + hi) / 2
+        far = np.linalg.norm(shoulder_from(at, q_axis([0, 0, 1], tilt - 90 * DEG), "l") - planted_wrist)
+        lo, hi = (tilt, hi) if far < SIDE_PLANK_ARM else (lo, tilt)
+    roll_trunk = q_axis([0, 0, 1], tilt - 90 * DEG)
+    q = {"pelvis": roll_pelvis, "spine": roll_trunk, "neck": roll_trunk, "head": roll_trunk}
     for S in ("L", "R"):
         q["thigh." + S] = q["shin." + S] = q["foot." + S] = roll_legs
+    q["upper_arm.L"], q["forearm.L"] = reach(shoulder_from(at, roll_trunk, "l"), planted_wrist, [0.0, 0.0, -1.0], "L")
     for b in ("upper_arm", "forearm", "hand", "fingers"):
-        q[b + ".L"] = q_axis([0, 0, 1], -30 * DEG * (1 - f))  # planted: angled toward the feet at first, vertical in the line
         q[b + ".R"] = q_axis([0, 0, 1], -(90 + 90 * f) * DEG)  # from resting along the top thigh to straight up
     q["hand.L"] = q["fingers.L"] = flat_palm(15)  # the fingers ahead: toward the head, the wrist bent back 120 degrees
-    body_dir = q_rot(roll_legs, UP)
-    ankle_low = np.array([0.0, 0.06 + 0.06 * (1 - f), 0.0])  # sitting, the hips rest on the floor at the body's half-width
-    hip_mid = ankle_low + body_dir * (L_SHIN + L_THIGH)
-    root, _ = root_for_hip(hip_mid, roll_trunk)
     return {"root": [round(float(v), 4) for v in root], "q": q}
 
 
@@ -4122,6 +4162,163 @@ def warrior2_sample(t):
     return wide(there_and_back(list(zip(ts, (*ins, ready, bent))), 0.41, 0.74), t)
 
 
+# ---------- climbing ----------
+# Movements on one flat wall, its face at z = CLIMB_FACE and the climber facing +z. Each is a table of stages: where the
+# hips are, how the pelvis, trunk and head are turned (yaw to the climber's left, pitch forward, roll to the right,
+# degrees), what each hand grips and what the ball (or the heel) of each foot stands on, how that foot is turned, and
+# which way each knee and elbow points. src/lib/holds.json says when each limb is on its hold; the page draws the same
+# table, and climb_clip.py puts the converted limbs exactly on it.
+CLIMB_FACE = 0.50
+SOLE = {"ball": np.array([0.0, -0.066, 0.115]), "heel": np.array([0.0, -0.05, -0.045])}  # from the ankle
+
+
+def turned_by(ypr):
+    return qmul(q_axis([0, 1, 0], ypr[0] * DEG), qmul(q_axis([0, 0, 1], ypr[2] * DEG), rx(ypr[1] * DEG)))
+
+
+def climb_pose(k):
+    q = all_ident()
+    pelvis, trunk, head = turned_by(k["pelvis"]), turned_by(k["trunk"]), turned_by(k["head"])
+    q["pelvis"], q["spine"], q["neck"], q["head"] = pelvis, trunk, q_slerp(trunk, head, 0.5), head
+    hips = np.array(k["hips"], dtype=float)
+    ankle = {}
+    for S in "LR":
+        q["foot." + S] = turned_by(k["turn" + S])
+        heel = min(max(k["heel" + S], 0.0), 1.0)
+        ankle[S] = np.array(k["foot" + S]) - q_rot(q["foot." + S], SOLE["ball"] * (1 - heel) + SOLE["heel"] * heel)
+    H, wrist = {}, {}
+
+    def hold(at):
+        for S, sgn in (("L", 1.0), ("R", -1.0)):
+            sh = shoulder_from(at, trunk, S.lower())
+            grip = np.array(k["hand" + S])
+            m = np.array([sgn * -1.0, 1.0, 1.0])  # the left hand worked out as a right one, mirrored
+            way = (grip - sh) / np.linalg.norm(grip - sh) + np.array([0.0, 0.35, 0.35])
+            H[S] = handle_hand((1.0, 0.0, 0.0), way * m)
+            wrist[S] = grip - (H[S] @ np.array(GRIP["handle"]["design"]["point"])) * m
+    for _ in range(25):  # the hips give way before a hand or a foot would leave its hold
+        root, at = root_for_hip(hips, pelvis)
+        hold(at)
+        for S in "LR":
+            s = S.lower()
+            hip = at + q_rot(pelvis, rig["hip." + s] - rig["pelvis"])
+            for a, b, most in ((hip, ankle[S], 0.985 * (L_THIGH + L_SHIN)), (shoulder_from(at, trunk, s), wrist[S], 0.985 * (L_UPPER + L_FORE))):
+                far = float(np.linalg.norm(b - a))
+                if far > most:
+                    hips = hips + (b - a) / far * (far - most) * 0.5
+    root, at = root_for_hip(hips, pelvis)
+    hold(at)
+    for S, sgn in (("L", 1.0), ("R", -1.0)):
+        s = S.lower()
+        hip = at + q_rot(pelvis, rig["hip." + s] - rig["pelvis"])
+        way = np.array(k["knee" + S])
+        knee = two_link_3d(hip, ankle[S], L_THIGH, L_SHIN, way)
+        up, lo = hinged(knee - hip, ankle[S] - knee, way)
+        q["thigh." + S], q["shin." + S] = qmul(up, rest_fix("hip." + s, "knee." + s)), qmul(lo, rest_fix("knee." + s, "ankle." + s))
+        m = np.array([sgn * -1.0, 1.0, 1.0])
+        arm, _ = held_arm(shoulder_from(at, trunk, s) * m, wrist[S] * m, H[S], np.array(k["elbow" + S]) * m)
+        for b, v in arm.items():
+            q[b.replace(".R", "." + S)] = mirror_q(v) if S == "L" else v
+        q["fingers." + S] = q["hand." + S]
+    k["gave"] = float(np.linalg.norm(hips - np.array(k["hips"])))
+    return {"root": [round(float(v), 4) for v in root], "q": q}
+
+
+BAR_Z, TOE_Z = CLIMB_FACE - 0.085, CLIMB_FACE - 0.075
+# square to the wall on two feet, the knees turned out and the arms long
+CLIMB_READY = dict(hips=(0.0, 1.03, 0.17), pelvis=(0, 0, 0), trunk=(0, 4, 0), head=(0, -14, 0),
+                   footL=(0.28, 0.42, TOE_Z), footR=(-0.12, 0.42, TOE_Z), turnL=(28, -4, 0), turnR=(-28, -4, 0), heelL=0, heelR=0,
+                   kneeL=(1.0, 0.25, 0.15), kneeR=(-1.0, 0.25, 0.15), elbowL=(1.0, -0.35, 0.0), elbowR=(-1.0, -0.35, 0.0))
+
+
+def climb_flow(keys):
+    """Stages as changes on one another: [(t, {what changes}), ...], the first repeated at the end."""
+    out, k = [], dict(CLIMB_READY)
+    for t, change in keys:
+        k = {**k, **change}
+        out.append((t, {n: tuple(float(x) for x in v) if isinstance(v, tuple) else float(v) for n, v in k.items()}))
+    out.append((1.0, out[0][1]))
+    return lambda t: climb_pose(_cable_params(out, t))
+
+
+def climb_and_back(first, *moves):
+    """A move, its last stage the end of the hold, and the same way back in the time that is left."""
+    keys, k = [(0.0, dict(CLIMB_READY, **first))], dict(CLIMB_READY, **first)
+    for t, change in moves:
+        k = {**k, **change}
+        keys.append((t, k))
+    enter, release = keys[-2][0], keys[-1][0]
+    return climb_flow(keys + [(release + (1 - release) * (1 - t / enter), k) for t, k in reversed(keys[1:-2])])
+
+
+CLIMBS = {
+    # The left leg swung out straight as a counterweight while the right hand reaches away from it.
+    "flagging": climb_and_back(
+        dict(hips=(0.05, 1.03, 0.17), handL=(0.12, 2.10, BAR_Z), handR=(-0.24, 2.04, BAR_Z)),
+        (0.10, dict(hips=(-0.02, 1.04, 0.18))),
+        (0.18, dict(hips=(-0.07, 1.06, 0.20), footL=(0.44, 0.50, 0.38), turnL=(45, 0, 0), kneeL=(0.8, 0.6, 0.0))),
+        (0.27, dict(hips=(-0.12, 1.09, 0.22), footL=(0.60, 0.60, 0.44), turnL=(62, 4, 0), kneeL=(0.4, 0.9, 0.0), trunk=(0, 2, 7), pelvis=(0, 0, 6))),
+        (0.35, dict(hips=(-0.15, 1.12, 0.23), footL=(0.62, 0.64, 0.45), handR=(-0.42, 1.98, 0.33), trunk=(0, 2, 12), pelvis=(0, 0, 9), head=(-16, -14, 4))),
+        (0.43, dict(hips=(-0.17, 1.13, 0.24), footL=(0.63, 0.66, 0.455), handR=(-0.56, 2.20, BAR_Z), trunk=(0, 2, 15), pelvis=(0, 0, 11), head=(-22, -18, 6))),
+        (0.61, {})),
+    # The right hip turned into the wall on the outside edge of the right foot, for the right hand to reach further up.
+    "backstep": climb_and_back(
+        dict(hips=(0.05, 1.03, 0.17), footL=(0.32, 0.42, TOE_Z), footR=(-0.15, 0.42, TOE_Z), handL=(0.24, 2.04, BAR_Z), handR=(-0.18, 1.98, BAR_Z)),
+        # the hips come out and up while the knee goes past between them and the wall
+        (0.08, dict(pelvis=(6, 0, 0), trunk=(3, 4, 0), turnR=(-20, -4, 0), kneeR=(-1.0, 0.25, 0.3), hips=(0.03, 1.09, 0.08))),
+        (0.155, dict(pelvis=(30, 0, 0), trunk=(12, 5, 0), turnR=(24, -2, 0), kneeR=(0.0, 0.1, 1.0), hips=(0.02, 1.13, 0.055), elbowR=(-1.0, -0.35, 0.1))),
+        (0.23, dict(pelvis=(58, 0, 0), trunk=(24, 3, 0), head=(10, -14, 0), turnR=(66, -2, 0), kneeR=(0.9, 0.2, 0.4), kneeL=(1.0, 0.25, 0.0), turnL=(40, -4, 0), hips=(0.02, 1.10, 0.17), elbowR=(-1.0, -0.35, 0.25))),
+        (0.33, dict(pelvis=(68, 0, 0), trunk=(31, 1, 2), head=(10, -20, 0), turnR=(76, 0, 0), kneeR=(1.0, 0.1, 0.1), hips=(0.0, 1.13, 0.23), handR=(-0.16, 2.04, 0.34), elbowR=(-1.0, -0.35, 0.6))),
+        (0.42, dict(pelvis=(70, 0, 0), trunk=(33, 1, 4), head=(6, -24, 0), hips=(-0.01, 1.15, 0.245), handR=(-0.20, 2.24, BAR_Z))),
+        (0.61, {})),
+    # Both feet stay on: the right knee turns in and down, which draws the right hip onto the wall.
+    "drop-knee": climb_and_back(
+        dict(hips=(0.0, 1.03, 0.17), footL=(0.32, 0.42, TOE_Z), footR=(-0.38, 0.62, TOE_Z), turnR=(-38, -4, 0), handL=(0.18, 2.04, BAR_Z), handR=(-0.18, 1.98, BAR_Z)),
+        (0.12, dict(pelvis=(20, 0, 0), trunk=(8, 3, 0), turnR=(2, 4, 0), kneeR=(-0.4, 0.5, -0.8), hips=(0.0, 1.02, 0.16))),
+        (0.24, dict(pelvis=(50, 0, 0), trunk=(22, 2, 0), head=(4, -14, 0), turnR=(46, 12, 0), kneeR=(0.5, -0.1, -0.85), hips=(-0.01, 1.0, 0.20), turnL=(40, -4, 0), elbowR=(-1.0, -0.35, 0.25))),
+        (0.34, dict(pelvis=(64, 0, 0), trunk=(29, 1, 2), head=(0, -20, 0), turnR=(60, 20, 0), kneeR=(0.75, -0.6, -0.4), hips=(-0.03, 1.0, 0.23), handR=(-0.24, 1.98, 0.34), elbowR=(-1.0, -0.35, 0.6))),
+        (0.42, dict(pelvis=(66, 0, 0), trunk=(31, 1, 5), head=(-4, -24, 0), kneeR=(0.75, -0.65, -0.35), hips=(-0.04, 1.0, 0.24), handR=(-0.30, 2.12, BAR_Z))),
+        (0.61, {})),
+    # The right foot set high, the hips carried over it, then that leg stands the body up.
+    "rock-over": climb_and_back(
+        dict(hips=(0.02, 1.03, 0.17), footL=(0.16, 0.42, TOE_Z), footR=(-0.18, 0.42, TOE_Z), handL=(0.12, 2.11, BAR_Z), handR=(-0.22, 2.11, BAR_Z)),
+        (0.06, dict(hips=(0.05, 1.03, 0.16))),
+        (0.12, dict(hips=(0.06, 1.05, 0.15), footR=(-0.30, 0.68, 0.32))),
+        (0.18, dict(hips=(0.03, 1.07, 0.15), footR=(-0.34, 0.80, TOE_Z), turnR=(-34, -4, 0))),
+        (0.27, dict(hips=(-0.14, 1.12, 0.17), trunk=(0, 8, 4))),
+        (0.32, dict(hips=(-0.22, 1.20, 0.19), trunk=(0, 8, 2))),
+        (0.40, dict(hips=(-0.27, 1.40, 0.21), trunk=(0, 5, 0), footL=(0.12, 0.72, 0.36), turnL=(20, 14, 0), handR=(-0.34, 2.26, 0.33), head=(-8, -20, 0))),
+        (0.46, dict(hips=(-0.28, 1.47, 0.22), footL=(0.10, 0.84, 0.40), handR=(-0.42, 2.54, BAR_Z), head=(-10, -26, 0))),
+        (0.58, {})),
+    # The right heel on a hold at hip height; the hamstrings pull the hips up toward it, and the arms are spared.
+    "heel-hook": climb_and_back(
+        dict(hips=(0.0, 1.03, 0.17), footL=(0.12, 0.42, TOE_Z), footR=(-0.20, 0.42, TOE_Z), handL=(0.10, 2.10, BAR_Z), handR=(-0.24, 2.04, BAR_Z)),
+        (0.06, dict(hips=(0.03, 1.03, 0.16))),
+        (0.13, dict(hips=(0.03, 1.03, 0.14), footR=(-0.50, 0.86, 0.26), turnR=(-55, -20, 0), kneeR=(-0.6, 0.7, -0.5), heelR=0.5, trunk=(0, 5, -4), pelvis=(0, 0, -8))),
+        (0.20, dict(hips=(0.02, 1.03, 0.15), footR=(-0.62, 1.0, 0.43), turnR=(-70, -34, 0), kneeR=(-0.1, 0.85, -0.6), heelR=1, trunk=(0, 5, -2), pelvis=(0, 0, -10))),
+        (0.32, dict(hips=(-0.09, 1.10, 0.18), trunk=(0, 3, 6), pelvis=(0, 0, -4))),
+        (0.40, dict(hips=(-0.13, 1.14, 0.20), trunk=(0, 2, 9), handR=(-0.40, 2.02, 0.33), head=(-12, -18, 4))),
+        (0.46, dict(hips=(-0.15, 1.15, 0.21), trunk=(0, 2, 11), handR=(-0.50, 2.22, BAR_Z), head=(-18, -20, 5))),
+        (0.58, {})),
+    # One foothold, first the left foot's, then both, then the right's; and back.
+    "foot-swap": climb_flow([
+        (0.0, dict(hips=(0.05, 1.05, 0.17), footL=(0.055, 0.5, TOE_Z), turnL=(16, -4, 0), footR=(-0.27, 0.56, 0.43), turnR=(-20, 6, 0),
+                   handL=(0.20, 2.11, BAR_Z), handR=(-0.20, 2.11, BAR_Z), head=(0, 22, 0))),
+        (0.10, {}),
+        (0.18, dict(footR=(-0.16, 0.60, 0.36), hips=(0.05, 1.06, 0.17))),
+        (0.26, dict(footR=(-0.055, 0.5, TOE_Z), turnR=(-16, -4, 0), hips=(0.03, 1.05, 0.17))),
+        (0.34, dict(hips=(0.0, 1.05, 0.17))),
+        (0.42, dict(hips=(-0.04, 1.05, 0.17))),
+        (0.50, dict(footL=(0.16, 0.60, 0.36), hips=(-0.05, 1.06, 0.17))),
+        (0.58, dict(footL=(0.27, 0.56, 0.43), turnL=(20, 6, 0), hips=(-0.05, 1.05, 0.17))),
+        (0.60, {}),
+        (0.68, dict(footL=(0.16, 0.60, 0.36), hips=(-0.05, 1.06, 0.17))),
+        (0.76, dict(footL=(0.055, 0.5, TOE_Z), turnL=(16, -4, 0), hips=(-0.03, 1.05, 0.17))),
+        (0.84, dict(hips=(0.0, 1.05, 0.17))),
+        (0.92, dict(hips=(0.04, 1.05, 0.17)))]),
+}
+
+
 CLIPS = {
     "stand": (stand_sample, "rest pose, tools/myo/designed_clip.py"),
     "plank": (plank_sample, "designed forearm plank, tools/myo/designed_clip.py"),
@@ -4254,9 +4451,10 @@ def free_hands(samples):
     return {S: settle_arms._around(np.array(v), 1.8) for S, v in out.items()}  # peeled off the floor, not flicked
 
 
+CLIPS.update({n: (fn, "designed climbing movement, tools/myo/designed_clip.py") for n, fn in CLIMBS.items()})
 slug, out = sys.argv[1], sys.argv[2]
 fn, source = CLIPS[slug]
-N = SAMPLES.get(slug, N)
+N = SAMPLES.get(slug, 96 if slug in CLIMBS else N)
 samples = [fn(i / N) for i in range(N)]
 if slug in FLARE:
     samples = settle_arms.flare(samples, rig, FLARE[slug])

@@ -18,6 +18,7 @@ from settle_clip import MX, unit
 
 # slug: how high a step or a jump goes, then where each limb is down
 PLANTS = {
+    "side-plank": (0.0, {"LeftHand": [(0, 1)]}),
     # the right foot steps back, both hands come down, the left foot follows
     "plank": (0.07, {"LeftFoot": [(0, 0.33), (0.41, 1)], "RightFoot": [(0, 0.08), (0.19, 1)], "LeftHand": [(0.275, 1)], "RightHand": [(0.2, 1)]}),
     # the hands are down before the feet jump back, and until they have jumped in

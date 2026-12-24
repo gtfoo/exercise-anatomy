@@ -6,6 +6,25 @@ letter and a one-line task strands the *why*.
 
 ## Open
 
+- [ ] **Climbing category.** The owner's list has about 36 techniques, no
+      sub-categories wanted. Live with the first batch: wall climb (moved here),
+      foot swap, flagging, backstep (with hip twisting), drop knee, rock-over,
+      heel hook. Next, on the same wall: edging, smearing, toe hook, deadpoint,
+      dyno, campus / cut loose, mantling, matching. Then what needs new hands:
+      open hand, half crimp, full crimp, pinch, sloper, gaston, undercling,
+      sidepull. Then what needs new scenery (a corner, a crack, an overhang, a
+      volume): stemming, laybacking, jams, stacking, chimneying, knee bar,
+      bicycle. Hardest: paddle dyno and run-and-jump.
+      `from: owner, 2026-12-24 · "can we add new category of climbing?" · "we dont need the sub-category"`
+
+- [x] **Side plank: the legs collided on the way down.** Done 2026-12-24. The
+      pelvis tipped up with the trunk while the legs lay flat, which laid the top
+      leg in the lower one; it stays with the legs now. The supporting hand had
+      also floated 8 cm over the floor in the hold and slid 20 cm: it is planted.
+      Every clip was scanned for a leg in the other leg; the seated twist's shin
+      went through its thigh, so the foot now steps over the leg.
+      `from: owner, 2026-12-24 · "during release, the legs are colliding"`
+
 - [x] **Kneecaps, the climbing wall, planted feet, equipment.** Done 2026-12-24.
       The kneecap hung up to 2 cm clear of the thigh bone on every bent knee;
       it now rides in its groove and the quadriceps slide over the knee with it

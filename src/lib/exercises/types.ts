@@ -36,7 +36,7 @@ export type MuscleActivation = {
 export type Phase = { name: string; t0: number; t1: number };
 
 /** Switcher groups, in display order. */
-export const CATEGORIES = ["Atlas", "Legs and hips", "Push and pull", "Weights", "Cable machine", "Core", "Cardio", "Racket sports", "Swimming", "Paddle sports", "Snow sports", "Yoga", "Stretches"] as const;
+export const CATEGORIES = ["Atlas", "Legs and hips", "Push and pull", "Climbing", "Weights", "Cable machine", "Core", "Cardio", "Racket sports", "Swimming", "Paddle sports", "Snow sports", "Yoga", "Stretches"] as const;
 export type ExerciseCategory = (typeof CATEGORIES)[number];
 
 import type { MotionClip, MotionClip3D } from "@/lib/kinematics/types";
@@ -83,8 +83,8 @@ export type Exercise = {
         front: number;
         /** Full-width ledges at these heights. */
         ledges?: number[];
-        /** Climbing holds: where each limb holds, a hand by its grip and a foot by its ball, and from when to when (past 1 it runs on through the loop). */
-        holds?: { limb: "LeftHand" | "RightHand" | "LeftFoot" | "RightFoot"; at: [number, number, number]; from: number; to: number }[];
+        /** Climbing holds (src/lib/holds.json, which the clips are made to): where each limb holds, a hand by its grip and a foot by its ball or its heel, and from when to when (past 1 it runs on through the loop). */
+        holds?: { limb: "LeftHand" | "RightHand" | "LeftFoot" | "RightFoot"; at: [number, number, number]; from: number; to: number; part?: "heel" }[];
       }
     /** A staircase going by under a climber who stays in place: `count` steps from z = `first` up, `steps` of them passed in a cycle. */
     | { kind: "stairs"; rise: number; run: number; count: number; first: number; steps: number }

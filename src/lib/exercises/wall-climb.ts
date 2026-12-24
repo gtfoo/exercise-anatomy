@@ -1,4 +1,5 @@
 import type { CurvePoint, Exercise } from "./types";
+import { climbingWall } from "./climbing-wall";
 
 // A wall climb up and back down from two Mixamo clips played in sequence:
 // from the ground, pull, step and climb 1.2 m up the wall, then reverse it.
@@ -34,21 +35,12 @@ const side = (l: CurvePoint[], r: CurvePoint[]) => ({ curve: l, right: r });
 
 export const wallClimb: Exercise = {
   slug: "wall-climb",
-  category: "Push and pull",
+  category: "Climbing",
   name: "Wall climb",
   durationMs: 4000, // the two captured clips at their real tempo
   anchor: "free",
   credit: "Mixamo (Adobe)",
-  // climb_clip.py's FACE and HOLDS
-  scenery: { kind: "wall", height: 3.2, front: 0.5, holds: [
-    { limb: "LeftHand", at: [0.3, 1.3, 0.415], from: 0.97, to: 1.02 },
-    { limb: "LeftHand", at: [0.33, 2.4, 0.415], from: 0.18, to: 0.85 },
-    { limb: "RightHand", at: [0, 1.9, 0.415], from: 0.69, to: 1.31 },
-    { limb: "RightHand", at: [-0.12, 2.99, 0.415], from: 0.44, to: 0.56 },
-    { limb: "LeftFoot", at: [0.24, 0.58, 0.425], from: 0.7, to: 1.29 },
-    { limb: "LeftFoot", at: [0.26, 1.82, 0.425], from: 0.43, to: 0.565 },
-    { limb: "RightFoot", at: [-0.06, 1.2, 0.425], from: 0.165, to: 0.835 },
-  ] },
+  scenery: climbingWall("wall-climb"),
   native: { clip: "/models/clips/wall-climb.glb" },
   camera: { position: [3.2, 2.2, -2.6], target: [0, 1.6, 0] },
   disclaimer:

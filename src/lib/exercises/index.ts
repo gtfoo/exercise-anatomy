@@ -18,6 +18,7 @@ import { bicycleCrunch } from "./bicycle-crunch";
 import { sprint } from "./sprint";
 import { stairs } from "./stairs";
 import { wallClimb } from "./wall-climb";
+import { backstep, dropKnee, flagging, footSwap, heelHook, rockOver } from "./climbing";
 import { plank } from "./plank";
 import { cycling } from "./cycling";
 import { boatPose, crowPose, sidePlank, warrior3, wheelPose } from "./yoga";
@@ -75,8 +76,15 @@ export const exercises: readonly Exercise[] = [
   handstand,
   planche,
   frontLever,
-  wallClimb,
   pikeWalk,
+  // Climbing
+  wallClimb,
+  footSwap,
+  flagging,
+  backstep,
+  dropKnee,
+  rockOver,
+  heelHook,
   // Weights
   bicepCurl,
   lateralRaise,

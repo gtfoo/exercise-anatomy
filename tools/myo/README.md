@@ -111,7 +111,7 @@ elbows in from too far behind. The capture is kept as `<slug>.captured.glb`.
 
 `plant_clip.py <slug>` goes after `floor_clip.py`, on a capture whose hands or
 feet slide while they are down (plank, burpee, pike-walk, overhead-squat,
-kettlebell-swing, snatch). `PLANTS` in it says
+kettlebell-swing, snatch, and the hand of side-plank). `PLANTS` in it says
 when each one is down; there it is held still, and between two places it is
 lifted over the floor. Running `floor_clip.py` again afterwards is not needed;
 to start over, convert and floor the clip again first.
@@ -129,12 +129,21 @@ not play: one left on the old, longer clock makes a cut clip stand still.
 
 ## On the wall
 
-`climb_clip.py` goes after `loop_clip.py`, on wall-climb alone. `HOLDS` in it
-says where on one flat wall each hand and foot holds and from when to when;
-there it does not move, in between it travels as captured, and the body leans
-in only as far as an arm or a leg needs. The page draws the same holds and
-closes the hands on them: keep `HOLDS` and `FACE` the same as
-`src/lib/exercises/wall-climb.ts`.
+`src/lib/holds.json` says, for every climbing page, where on one flat wall each
+hand and foot holds and from when to when. The page draws those holds and closes
+the hands on them, and `climb_clip.py <slug>` puts the limbs on them: there a
+limb does not move, in between it travels as it did, and the body leans in only
+as far as an arm or a leg needs. wall-climb is two captured clips and goes
+through `loop_clip.py` first. The others are designed (`CLIMBS` in
+`designed_clip.py`): solve, convert, then `climb_clip.py`, never
+`floor_clip.py`. A move is given as its stages one way; the way back is the same
+in the time that is left, so a hold that ends at t on the way out begins again
+at `release + (1 - release) * (1 - t / enter)`.
+
+What to look for in a new one: a knee that turns in passes between the hips and
+the wall, so the hips come out and up for it; the shoulders turn about half as
+far as the hips, or the reaching arm ends up behind the back; an elbow's
+direction must not run along the arm, or the arm spins.
 
 ## Kneecaps
 

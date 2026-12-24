@@ -600,22 +600,29 @@ function attachOverheadDumbbell(scene: THREE.Group): Barbell {
 const HOLD_COLOURS = ["#c2603f", "#3f7fbf", "#6aa84f", "#d4a017", "#8e5fa8"];
 
 /**
- * Draws a climbing wall's holds (tools/myo/climb_clip.py's HOLDS, which put the limbs on them) into `group`: for a hand
+ * Draws a climbing wall's holds (src/lib/holds.json; tools/myo/climb_clip.py puts the limbs on them) into `group`: for a hand
  * a jug, a rounded rung standing out from its base for the fingers to close round, and for a foot a step under the
- * ball of the foot and the toes. Returns the remover.
+ * ball of the foot and the toes; two feet side by side share one. Returns the remover.
  */
 function placeHolds(group: THREE.Group, holds: NonNullable<Extract<NonNullable<Exercise["scenery"]>, { kind: "wall" }>["holds"]>, front: number): () => void {
   const ball = new THREE.SphereGeometry(1, 24, 16);
   const geos: THREE.BufferGeometry[] = [ball];
   const materials = HOLD_COLOURS.map((color) => new THREE.MeshStandardMaterial({ color, roughness: 0.85 }));
+  const steps = new Set<string>();
   holds.forEach(({ limb, at: [x, y, z] }, i) => {
     if (y < 0.05) return; // standing on the floor
+    const place = `${limb.endsWith("Foot")} ${x} ${y}`;
+    if (steps.has(place)) return; // the same hold, held twice
+    steps.add(place);
     const material = materials[i % materials.length];
     const base = new THREE.Mesh(ball, material);
     group.add(base);
     if (limb.endsWith("Foot")) {
-      base.position.set(x, y - 0.022, front);
-      base.scale.set(0.075, 0.022, front - z + 0.025);
+      const beside = holds.filter((h) => h.limb.endsWith("Foot") && Math.abs(h.at[1] - y) < 0.01 && Math.abs(h.at[0] - x) < 0.13).map((h) => h.at[0]);
+      const [from, to] = [Math.min(...beside), Math.max(...beside)];
+      for (const at of beside) steps.add(`true ${at} ${y}`);
+      base.position.set((from + to) / 2, y - 0.022, front);
+      base.scale.set(0.075 + (to - from) / 2, 0.022, front - z + 0.025);
       return;
     }
     base.position.set(x, y - 0.01, front);
