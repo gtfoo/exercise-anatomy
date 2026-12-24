@@ -163,6 +163,15 @@ on something in its `TOP`): the fingers flat, the hand level, the wrist down unt
 palm touches. Without it the fingers keep the droop they were modelled in and prop the
 hand up. A clip solved and converted again needs it again.
 
+## Gym lifts
+
+`gym` in `designed_clip.py` poses the free weights and the leg machines: hips, trunk,
+feet, and each arm by the way its bones point or by the handle it holds. After
+`convert_clip.py` and `floor_clip.py`, the shrug needs `gym_clip.py` (it lifts the
+collarbones, which a design cannot) and the one-arm row needs `palm_clip.py`. The seats,
+grips and slopes of the leg machines are written twice, there and in
+`src/lib/exercises/gym.ts`; keep them the same.
+
 ## Kneecaps
 
 The figure's kneecap sits in the groove at the end of the thigh bone at every

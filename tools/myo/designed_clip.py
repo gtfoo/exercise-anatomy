@@ -4511,6 +4511,278 @@ CLIMBS = {
 }
 
 
+# ---------- the gym's free weights (owner, 2026-12-24: "start with the missing gym exercises") ----------
+# One body for all of them: the hips' middle and the trunk by where they are, each foot by its ankle or its leg's angles, and
+# the right arm by the way its bones point or by what it holds, the left its mirror unless given.
+GYM_FEET = (0.11, 0.068, -0.03)  # the ankles, standing
+HANG_OUT = 0.17  # how far a hanging arm stands off the side
+
+
+def gym(hips, trunk, feet, arms, pelvis=None, neck=None, head=0.0):
+    """feet, arms: {"R": ..., "L": ...}, or "R" alone for both sides. A foot is dict(ankle, knee=way, yaw, pitch) or
+    dict(angles=(thigh, shin, foot)). An arm is dict(up, fo, thumb), the ways of its bones and of the held handle; or
+    dict(point, axis, elbow[, hand]), a handle's place and way, the elbow's way and, if the wrist is bent, the hand's; or
+    dict(palm=wrist, yaw, elbow), pressed on something level."""
+    q = all_ident()
+    pelvis = trunk if pelvis is None else pelvis
+    P, T = rx(pelvis * DEG), rx(trunk * DEG)
+    root, at = root_for_hip(np.array(hips, float), P)
+    q["pelvis"], q["spine"], q["head"] = P, T, rx(head * DEG)
+    q["neck"] = rx((trunk * 0.4 + head * 0.6 if neck is None else neck) * DEG)
+    for S, sgn in (("L", 1.0), ("R", -1.0)):
+        s, m = S.lower(), np.array([1.0 if S == "R" or "L" in feet else -1.0, 1.0, 1.0])
+        k = feet.get(S, feet["R"])
+        if "angles" in k:
+            q["thigh." + S], q["shin." + S], q["foot." + S] = (rx(a * DEG) for a in k["angles"])
+        else:
+            hip = at + q_rot(P, rig["hip." + s] - rig["pelvis"])
+            ankle, way = np.array(k["ankle"], float) * m, np.array(k["knee"], float) * m
+            knee = two_link_3d(hip, ankle, L_THIGH, L_SHIN, way)
+            up, lo = hinged(knee - hip, ankle - knee, way)
+            q["thigh." + S], q["shin." + S] = qmul(up, rest_fix("hip." + s, "knee." + s)), qmul(lo, rest_fix("knee." + s, "ankle." + s))
+            q["foot." + S] = qmul(q_axis([0, 1, 0], k.get("yaw", 0.0) * m[0] * DEG), rx(k.get("pitch", 0.0) * DEG))
+        a = arms.get(S, arms["R"])
+        own = S == "R" or "L" in arms  # else worked out as the right arm and mirrored
+        flip = np.array([-1.0 if S == "L" else 1.0, 1.0, 1.0])  # everything is solved as a right arm
+        given = lambda v: np.array(v, float) * (flip if own else 1.0)
+        shoulder = shoulder_from(at, T, s) * flip
+        if "palm" in a:
+            wrist = np.array(a["palm"], float)
+            q["upper_arm." + S], q["forearm." + S] = reach(shoulder * flip, wrist, a["elbow"], S)
+            q["hand." + S] = q["fingers." + S] = flat_palm(a.get("yaw", 0.0))
+            continue
+        unit = lambda v: np.asarray(v, float) / np.linalg.norm(v)
+        if "up" in a:
+            elbow = shoulder + unit(given(a["up"])) * L_UPPER
+            fore = unit(given(a["fo"]))
+            wrist, way = elbow + fore * L_FORE, elbow - shoulder
+            H = handle_hand(given(a["thumb"]), fore)
+        else:
+            point, axis, way = given(a["point"]), given(a["axis"]), given(a["elbow"])
+            held, fore = np.array(GRIP["handle"]["design"]["point"]), unit(point - shoulder)
+            for _ in range(12):
+                H = handle_hand(axis, given(a["hand"]) if "hand" in a else fore)
+                wrist = point - H @ held
+                far = np.linalg.norm(wrist - shoulder)
+                if far > L_UPPER + L_FORE - 0.002:
+                    wrist = shoulder + (wrist - shoulder) / far * (L_UPPER + L_FORE - 0.002)
+                fore = unit(wrist - two_link_3d(shoulder, wrist, L_UPPER, L_FORE, way))
+        arm, _ = held_arm(shoulder, wrist, H, way)
+        for b, v in arm.items():
+            q[b.replace(".R", "." + S)] = mirror_q(v) if S == "L" else v
+        q["fingers." + S] = q["hand." + S]
+    return {"root": [round(float(v), 4) for v in root], "q": q}
+
+
+def rep(t, there=0.42, held=0.5):
+    """0 at the start, 1 from `there` to `held`, and slower back to 0."""
+    return splined([(0, 0), (there / 2, 0.5), (there, 1), (held, 1), ((1 + held) / 2, 0.5), (1, 0)], t)
+
+
+def hanging(lean=0.0, elbow=8.0):
+    """An arm hanging by the side with a dumbbell in a neutral grip, the elbow a little soft."""
+    a, b = lean * DEG, (lean + elbow) * DEG
+    return dict(up=(-HANG_OUT, -math.cos(a), math.sin(a)), fo=(-HANG_OUT * 0.6, -math.cos(b), math.sin(b)), thumb=(0, math.sin(b), math.cos(b)))
+
+
+STANDING_FOOT = {"R": dict(ankle=(-GYM_FEET[0], *GYM_FEET[1:]), knee=(0, 0, 1))}
+GYM_HIP = STAND_HIP - 0.006
+
+
+def hammer_curl_sample(t):
+    """Hammer curl: the upper arms still at the sides, the dumbbells curled with the palms facing each other."""
+    f = rep(t)
+    a, b = 2 + 12 * f, 10 + 128 * f
+    arm = dict(up=(-HANG_OUT, -math.cos(a * DEG), math.sin(a * DEG)), fo=(-HANG_OUT * 0.5 * (1 - f), -math.cos(b * DEG), math.sin(b * DEG)),
+               thumb=(0, math.sin(b * DEG), math.cos(b * DEG)))
+    return gym((0, GYM_HIP, -0.01), -1.5 * f, STANDING_FOOT, {"R": arm}, pelvis=0)
+
+
+def shrug_sample(t):
+    """Dumbbell shrug: standing still, the arms hanging; gym_clip.py lifts the shoulders."""
+    return gym((0, GYM_HIP, -0.01), 2, STANDING_FOOT, {"R": hanging(0, 6)}, pelvis=1)
+
+
+STEP_TOP = 0.12  # the calf raise's step
+CALF = (-26.0, 32.0)  # the feet, heels hanging below the step and as high as they go
+
+
+CALF_ROLL = [(-26, 0.002), (-12, -0.005), (-2, -0.007), (10, 0.0), (20, 0.008), (32, 0.014)]  # as the sole rolls from its middle to the toes
+
+
+def calf_raise_sample(t):
+    """Standing calf raise with the balls of the feet on the edge of a step: the heels lowered below it and raised as high
+    as they go, the knees straight, the body going straight up. (The figure's toes are one piece with its feet.)"""
+    f = rep(t)
+    pitch = CALF[0] + (CALF[1] - CALF[0]) * f
+    toes = np.array([-GYM_FEET[0], STEP_TOP + GYM_FEET[1] + BALL[1] + splined(CALF_ROLL, pitch), 0.09])  # the joint the foot tips about
+    ankle = toes - q_rot(rx(pitch * DEG), np.array([0.0, BALL[1], BALL[2]]))
+    lean = 3.0 - 2.0 * f
+    leg = L_THIGH + L_SHIN - 0.004
+    z = 0.045  # over the balls of the feet
+    y = ankle[1] + math.sqrt(leg ** 2 - (z - ankle[2]) ** 2)
+    return gym((0, y, z), lean, {"R": dict(ankle=tuple(ankle), knee=(0, 0, 1), pitch=pitch)}, {"R": hanging(0, 6)})
+
+
+def gym_lying(trunk, hip_y=BENCH_TOP + 0.07):
+    """On a bench, the feet flat on the floor either side."""
+    return (0.0, hip_y, 0.15), trunk, {"R": dict(ankle=(-0.19, 0.068, 0.52), knee=(-0.35, 1.0, 0.6), yaw=-12)}
+
+
+def dumbbell_fly_sample(t):
+    """Dumbbell fly on a flat bench: from over the chest the arms open wide with softly bent elbows, and close again."""
+    f = rep(t)
+    a, bend = 5 + 87 * f, 14 + 16 * f
+    way = lambda d, z: (-math.sin(d * DEG), math.cos(d * DEG), z)
+    arm = dict(up=way(a, 0.10), fo=way(a - bend, 0.04), thumb=(0, 0, -1))
+    hips, trunk, feet = gym_lying(-90)
+    return gym(hips, trunk, feet, {"R": arm}, neck=-90, head=-90)
+
+
+INCLINE = 35.0  # the bench's back from level
+
+
+def incline_press_sample(t):
+    """Incline dumbbell press: lying back on a bench at 35 degrees, the dumbbells pressed from beside the upper chest to
+    straight arms over the shoulders, the forearms upright all the way."""
+    f = rep(t, 0.45, 0.52)
+    down = np.array([0.0, -math.sin(INCLINE * DEG), math.cos(INCLINE * DEG)])  # along the trunk to the hips
+    front = np.array([0.0, math.cos(INCLINE * DEG), math.sin(INCLINE * DEG)])
+    low = 0.55 * down + np.array([-0.83, 0, 0]) - 0.12 * front
+    top = np.array([-0.10, 0.99, 0.06])
+    low, top = low / np.linalg.norm(low), top / np.linalg.norm(top)
+    a = math.acos(float(low @ top))
+    up = (math.sin((1 - f) * a) * low + math.sin(f * a) * top) / math.sin(a)
+    arm = dict(up=up, fo=(0.05 + 0.10 * math.sin(math.pi * f), 1.0, 0.0), thumb=(1.0, 0.0, -0.35 + 0.25 * f))
+    hips, trunk, feet = gym_lying(INCLINE - 90)
+    return gym(hips, trunk, feet, {"R": arm}, neck=INCLINE - 88, head=INCLINE - 80)
+
+
+def rear_delt_fly_sample(t):
+    """Bent-over rear delt fly: hinged at the hips, the dumbbells raised out to the sides from hanging arms."""
+    f = rep(t)
+    a, bend = 10 + 74 * f, 16.0
+    way = lambda d, z: (-math.sin(d * DEG), -math.cos(d * DEG), z)
+    arm = dict(up=way(a, 0.06 + 0.12 * f), fo=way(a - bend, 0.05), thumb=(0, 0, 1))
+    return gym((0, 0.83, -0.17), 66, STANDING_FOOT, {"R": arm}, head=34)
+
+
+def one_arm_row_sample(t):
+    """One-arm dumbbell row: the left knee and hand on a bench, the back level, the dumbbell in the right hand pulled from a
+    hanging arm to the hip, the elbow close to the side."""
+    f = rep(t)
+    a = 104 * f
+    arm = dict(up=(-0.06 - 0.10 * f, -math.cos(a * DEG), -math.sin(a * DEG) + 0.06 * (1 - f)), fo=(0.03 * f, -1.0, 0.05 + 0.10 * math.sin(math.pi * f)), thumb=(0, 0.05, 1))
+    knee = ROW_BENCH + KNEELING
+    hips = (0.0, knee + L_THIGH - 0.012, 0.0)
+    return gym(hips, 80, {"L": dict(angles=(4, 92, 128)), "R": dict(ankle=(-0.24, 0.068, -0.06), knee=(-0.1, 0, 1), yaw=-8)},
+               {"R": arm, "L": dict(palm=(0.20, ROW_BENCH + FLOOR_HAND, 0.52), yaw=0, elbow=(0.6, 0.0, -1.0))}, pelvis=78, neck=66, head=52)
+
+
+ROW_BENCH = 0.405
+
+
+def squat_feet(x=0.16, yaw=18):
+    return {"R": dict(ankle=(-x, 0.068, -0.03), knee=(-0.42, 0, 1), yaw=-yaw)}
+
+
+def back_squat_sample(t):
+    """Barbell back squat: the bar across the upper back, the hips back and down between the knees until the thighs pass
+    level, the bar travelling straight over the middle of the feet, and up."""
+    f = rep(t, 0.46, 0.5)
+    trunk = 4 + 34 * f
+    hips = (0.0, GYM_HIP - 0.012 - 0.43 * f, -0.02 - 0.20 * math.sin(f * math.pi / 2))
+    bar = gym_on_trunk(hips, trunk, BACK_BAR)
+    arm = dict(point=(-0.41, bar[1], bar[2]), axis=(1, 0, 0), elbow=q_rot(rx(trunk * DEG), np.array([-0.25, -1.0, -1.1])))
+    return gym(hips, trunk, squat_feet(), {"R": arm}, neck=trunk * 0.5, head=trunk * 0.25)
+
+
+BACK_BAR, FRONT_BAR = (0.055, -0.115), (0.03, 0.14)  # the bar from the shoulders' middle, up and ahead of the trunk
+
+
+def gym_on_trunk(hips, trunk, off):
+    _, at = root_for_hip(np.array(hips, float), rx(trunk * DEG))
+    T = rx(trunk * DEG)
+    mid = (shoulder_from(at, T, "l") + shoulder_from(at, T, "r")) / 2
+    return mid + q_rot(T, np.array([0.0, *off]))
+
+
+def front_squat_sample(t):
+    """Front squat: the bar on the front of the shoulders, the elbows high ahead of it, the trunk nearly upright all the way."""
+    f = rep(t, 0.46, 0.5)
+    trunk = 2 + 17 * f
+    hips = (0.0, GYM_HIP - 0.012 - 0.44 * f, -0.03 - 0.14 * math.sin(f * math.pi / 2))
+    bar = gym_on_trunk(hips, trunk, FRONT_BAR)
+    arm = dict(point=(-0.33, bar[1], bar[2]), axis=(1, 0, 0), elbow=q_rot(rx(trunk * DEG), np.array([-0.72, -0.54, 1.0])))
+    return gym(hips, trunk, squat_feet(), {"R": arm}, neck=trunk * 0.4, head=0)
+
+
+def split_squat_sample(t):
+    """Bulgarian split squat, the left leg working: the top of the right foot on a bench behind, the hips lowered straight
+    down until the left thigh is level, dumbbells hanging at the sides."""
+    f = rep(t, 0.46, 0.5)
+    hips = (0.0, 0.775 - 0.29 * f, 0.05 - 0.03 * f)
+    trunk = 8 + 10 * f
+    return gym(hips, trunk, {"L": dict(ankle=(0.10, 0.068, 0.27), knee=(0.08, 0, 1), yaw=4),
+                             "R": dict(ankle=(-0.10, ROW_BENCH + 0.065, -0.56), knee=(-0.05, -1.0, 0.45), pitch=158)},
+               {"R": hanging(0, 6)}, pelvis=trunk * 0.7, head=trunk * 0.3)
+
+
+CHIN_BAR = 2.3
+
+
+def chin_up_sample(t):
+    """Chin-up: hanging from the bar with the palms toward the face, the elbows pulled down in front until the chin is over
+    the bar, and lowered to straight arms."""
+    f = rep(t, 0.44, 0.52)
+    trunk = 2 - 12 * f
+    shoulder_y = CHIN_BAR - 0.605 + 0.455 * f
+    shoulder_z = -0.035 - 0.085 * math.sin(f * math.pi)
+    shoulder_z -= 0.10 * f
+    T = rx(trunk * DEG)
+    middle = (rig["shoulder.l"] + rig["shoulder.r"]) / 2 - (rig["hip.l"] + rig["hip.r"]) / 2
+    hips = np.array([0.0, shoulder_y, shoulder_z]) - q_rot(T, middle)
+    arm = dict(point=(-0.19, CHIN_BAR, 0.0), axis=(-1, 0, 0), elbow=(-0.18, -0.6, 1.0))
+    return gym(tuple(hips), trunk, {"R": dict(angles=(-4 - 6 * f, 14 + 14 * f, 50))}, {"R": arm}, neck=-4 * f, head=-14 * f)
+
+
+# The leg machines: src/lib/exercises/gym.ts gives the same seats and grips to src/components/leg-machine.ts.
+LEG_SEAT = (0.0, 0.60, 0.0)  # the hips, sitting; the back pad 12 degrees from upright
+PRESS_SEAT = (0.0, 0.36, -0.35)  # and lying back 38 degrees from level under the sled, which runs at 45
+
+
+def seated_legs(shin):
+    """On a leg machine, the thighs level, the shins at `shin` degrees, the hands on the handles beside the seat."""
+    legs = {"R": dict(angles=(-88, shin, shin - 8))}
+    return gym(LEG_SEAT, -12, legs, {"R": dict(point=(-0.27, 0.57, 0.05), axis=(0, 0.2, 1), elbow=(-0.5, 0, -1))}, neck=-4, head=0)
+
+
+def leg_extension_sample(t):
+    """Leg extension: sitting, the shins raised from hanging to nearly straight knees."""
+    return seated_legs(12 - 92 * rep(t))
+
+
+def leg_curl_sample(t):
+    """Seated leg curl: from nearly straight knees the heels pulled down and back under the seat."""
+    return seated_legs(-78 + 92 * rep(t))
+
+
+def leg_press_sample(t):
+    """Leg press on a 45-degree sled: from nearly straight legs the plate comes down until the knees pass a right angle, and
+    is pressed back up; the back stays on its pad."""
+    f = rep(t, 0.46, 0.5)
+    d = math.sqrt(0.5)
+    far = (L_THIGH + L_SHIN) * (0.985 - 0.36 * f)
+    ankle = np.array([-0.13, PRESS_SEAT[1] + d * (far + 0.05), PRESS_SEAT[2] + d * (far - 0.05)])
+    return gym(PRESS_SEAT, -52, {"R": dict(ankle=tuple(ankle), knee=(-0.3, 1.0, -0.6), pitch=-135)},
+               {"R": dict(point=(-0.30, 0.37, -0.46), axis=(0, 0.64, 0.77), elbow=(-0.6, -0.3, -0.5))}, neck=-42, head=-36)
+
+
+GYM = {"leg-extension": leg_extension_sample, "leg-curl": leg_curl_sample, "leg-press": leg_press_sample, "hammer-curl": hammer_curl_sample, "dumbbell-shrug": shrug_sample, "calf-raise": calf_raise_sample, "dumbbell-fly": dumbbell_fly_sample,
+       "incline-dumbbell-press": incline_press_sample, "rear-delt-fly": rear_delt_fly_sample, "one-arm-dumbbell-row": one_arm_row_sample,
+       "back-squat": back_squat_sample, "front-squat": front_squat_sample, "bulgarian-split-squat": split_squat_sample, "chin-up": chin_up_sample}
+
+
 CLIPS = {
     "stand": (stand_sample, "rest pose, tools/myo/designed_clip.py"),
     "plank": (plank_sample, "designed forearm plank, tools/myo/designed_clip.py"),
@@ -4645,9 +4917,10 @@ def free_hands(samples):
 
 CLIMB_SAMPLES = {"dyno": 160, "campus": 128}
 CLIPS.update({n: (fn, "designed climbing movement, tools/myo/designed_clip.py") for n, fn in CLIMBS.items()})
+CLIPS.update({n: (fn, "designed lift, tools/myo/designed_clip.py") for n, fn in GYM.items()})
 slug, out = sys.argv[1], sys.argv[2]
 fn, source = CLIPS[slug]
-N = SAMPLES.get(slug, CLIMB_SAMPLES.get(slug, 96) if slug in CLIMBS else N)
+N = SAMPLES.get(slug, CLIMB_SAMPLES.get(slug, 96) if slug in CLIMBS or slug in GYM else N)
 samples = [fn(i / N) for i in range(N)]
 if slug in FLARE:
     samples = settle_arms.flare(samples, rig, FLARE[slug])

@@ -91,8 +91,16 @@ export type Exercise = {
     | { kind: "bike" }
     /** A foam roller lying across the figure's path (axis along x) at z, drawn to tools/myo/designed_clip.py's ROLLER_R. */
     | { kind: "roller"; radius: number; z: number }
-    /** A flat bench along z, its top at `top` (tools/myo/designed_clip.py's BENCH_TOP), centred at z; with a grab bar past its end at (y, z), `half` its half width. */
-    | { kind: "bench"; top: number; length: number; z: number; x?: number; handlebar?: { y: number; z: number; half: number } }
+    /** A flat bench along z, its top at `top` (tools/myo/designed_clip.py's BENCH_TOP), centred at z; with a grab bar past its end at (y, z), `half` its half width; or with a back, hinged at its far end and raised `tilt` degrees. */
+    | { kind: "bench"; top: number; length: number; z: number; x?: number; handlebar?: { y: number; z: number; half: number }; back?: { tilt: number; length: number } }
+    /** A step to stand on (designed_clip.py's STEP_TOP): its back edge at z = `back`, `depth` from there forward, `half` its half width. */
+    | { kind: "step"; height: number; back: number; depth: number; half: number }
+    /**
+     * A leg machine (src/components/leg-machine.ts): a seat and a back pad fitted to hips at (y, z) with the trunk leaning
+     * back to `tilt` degrees from level, a handle for each hand at `grip` (the left's; the right's its mirror) running along
+     * `along`, and what the legs move: a padded lever in front of the shins or behind them, or a sled at 45 degrees.
+     */
+    | { kind: "leg-machine"; moves: "extension" | "curl" | "press"; hips: readonly [y: number, z: number]; tilt: number; grip: readonly [number, number, number]; along: readonly [number, number, number] }
     /** Two yoga blocks on edge under the hands, `height` tall (designed_clip.py's BLOCK_H), at x = +-spacing and z. */
     | { kind: "blocks"; height: number; spacing: number; z: number }
     /** A wall behind the figure, its face at z (designed_clip.py's wall_angel_geometry), the slab behind it. */

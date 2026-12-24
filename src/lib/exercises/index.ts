@@ -56,6 +56,7 @@ import { singleLegRdlKneeUp } from "./legs-more";
 import { windshieldWipers, straightLegSitUp, straightLegHold, vUp, shoulderTap, doubleLegLift, straightLegRaise } from "./core-sweat";
 import { pikePushUp } from "./push-more";
 import { treePose, chairPose, trianglePose, bridgePose, seatedTwist, lowLunge } from "./yoga-more";
+import { hammerCurl, dumbbellShrug, calfRaise, dumbbellFly, inclineDumbbellPress, rearDeltFly, oneArmDumbbellRow, backSquat, frontSquat, bulgarianSplitSquat, chinUp, legExtension, legCurl, legPress } from "./gym";
 import { CATEGORIES } from "./types";
 
 /** Display order within a category. Routes are `/` for the atlas and `/<slug>` for the rest. */
@@ -202,6 +203,20 @@ export const exercises: readonly Exercise[] = [
   shoulderTap,
   doubleLegLift,
   straightLegRaise,
+  hammerCurl,
+  dumbbellShrug,
+  calfRaise,
+  dumbbellFly,
+  inclineDumbbellPress,
+  rearDeltFly,
+  oneArmDumbbellRow,
+  backSquat,
+  frontSquat,
+  bulgarianSplitSquat,
+  chinUp,
+  legExtension,
+  legCurl,
+  legPress,
 ];
 
 /** The switcher's groups, categories and exercises both in alphabetical order (owner, 2026-09-13). */

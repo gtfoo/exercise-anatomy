@@ -88,6 +88,19 @@ function ParallelBars({ height, spacing }: { height: number; spacing: number }) 
   );
 }
 
+/** The leg that holds an inclined bench's back up, from two thirds of the way along it to the floor. */
+function Strut({ top, z, back, material }: { top: number; z: number; back: { tilt: number; length: number }; material: THREE.Material }) {
+  const a = (back.tilt * Math.PI) / 180;
+  const along = back.length * 0.66;
+  const far = z - along * Math.cos(a);
+  return (
+    <>
+      <Tube a={[0, top + along * Math.sin(a) - 0.05, far]} b={[0, 0.02, far]} r={0.022} material={material} />
+      <Tube a={[-0.2, 0.02, far]} b={[0.2, 0.02, far]} r={0.02} material={material} />
+    </>
+  );
+}
+
 /** A tube between two points. */
 function Tube({ a, b, r = 0.018, material }: { a: [number, number, number]; b: [number, number, number]; r?: number; material: THREE.Material }) {
   const va = new THREE.Vector3(...a);
@@ -351,6 +364,14 @@ function Scenery({ scenery }: { scenery: NonNullable<Exercise["scenery"]> }) {
             <boxGeometry args={[0.26, top - 0.06, 0.06]} />
           </mesh>
         ))}
+        {scenery.back && (
+          <group position={[0, top, z - length / 2]} rotation-x={(scenery.back.tilt * Math.PI) / 180}>
+            <mesh material={plaster} position={[0, -0.03, -scenery.back.length / 2]}>
+              <boxGeometry args={[0.32, 0.06, scenery.back.length]} />
+            </mesh>
+          </group>
+        )}
+        {scenery.back && <Strut top={top} z={z - length / 2} back={scenery.back} material={steel} />}
         {scenery.handlebar && (
           <>
             <Tube a={[-scenery.handlebar.half, scenery.handlebar.y, scenery.handlebar.z]} b={[scenery.handlebar.half, scenery.handlebar.y, scenery.handlebar.z]} r={0.016} material={steel} />
@@ -360,6 +381,13 @@ function Scenery({ scenery }: { scenery: NonNullable<Exercise["scenery"]> }) {
       </group>
     );
   }
+  if (scenery.kind === "leg-machine") return null; // moved by the legs: NativeFigure draws it
+  if (scenery.kind === "step")
+    return (
+      <mesh material={plaster} position={[0, scenery.height / 2, scenery.back + scenery.depth / 2]}>
+        <boxGeometry args={[2 * scenery.half, scenery.height, scenery.depth]} />
+      </mesh>
+    );
   if (scenery.kind === "backwall") return <BackWall z={scenery.z} height={scenery.height} />;
   if (scenery.kind === "kayak") return <Kayak seat={scenery.seat} water={scenery.water} />;
   if (scenery.kind === "cable") return <CableMachine scenery={scenery} />;

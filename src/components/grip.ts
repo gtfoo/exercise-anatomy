@@ -237,7 +237,7 @@ function heldBy(exercise: Exercise): { hands: Side[]; line?: "between" | "fixed"
     if (scenery.attachment === "handle") return { hands: both, line: "shared" };
     if (scenery.attachment === "rope") return { hands: both, line: "rope" };
   }
-  if ((scenery?.kind === "bench" && scenery.handlebar) || scenery?.kind === "bike" || anchor === "hands" || anchor === "bars") return { hands: both, line: "fixed" };
+  if (scenery?.kind === "leg-machine" || (scenery?.kind === "bench" && scenery.handlebar) || scenery?.kind === "bike" || anchor === "hands" || anchor === "bars") return { hands: both, line: "fixed" };
   return { hands: [] };
 }
 
@@ -294,6 +294,10 @@ export function holdEquipment(scene: THREE.Object3D, exercise: Exercise): Hold {
     if (exercise.anchor === "bars") {
       const x = (side === "Left" ? 1 : -1) * (exercise.barSpacing ?? 0.27);
       return { dir: new THREE.Vector3(0, 0, 1), point: new THREE.Vector3(x, exercise.barHeight ?? 1.0, 0) };
+    }
+    if (exercise.scenery?.kind === "leg-machine") {
+      const { grip, along } = exercise.scenery;
+      return { dir: new THREE.Vector3(...along).normalize(), point: new THREE.Vector3(side === "Left" ? grip[0] : -grip[0], grip[1], grip[2]) };
     }
     const [y, z] = exercise.anchor === "hands" ? [exercise.barHeight ?? 2.3, 0] : grabBar ? [grabBar.y, grabBar.z] : [HANDLEBAR.y, HANDLEBAR.z];
     return { dir: new THREE.Vector3(1, 0, 0), point: new THREE.Vector3(0, y, z) };

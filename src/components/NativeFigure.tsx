@@ -12,6 +12,7 @@ import { nerveOf } from "@/lib/nerves";
 import hashes from "@/lib/model-hashes.json";
 import grips from "@/lib/grips.json";
 import { gripPoints, held, handleApex, holdEquipment, placeInHand, type Hold as Grip } from "./grip";
+import { attachLegMachine } from "./leg-machine";
 import { kneecaps } from "./kneecap";
 import { veil } from "./veil";
 
@@ -892,7 +893,9 @@ export default function NativeFigure({ exercise }: { exercise: Exercise }) {
                   ? attachOverheadDumbbell(scene)
                 : cable
                   ? attachCable(scene, cable, action, mixer, clip.duration)
-                  : undefined;
+                  : exercise.scenery?.kind === "leg-machine"
+                    ? attachLegMachine(scene, exercise.scenery)
+                    : undefined;
     const holds = wall?.holds && holdsGroup.current ? placeHolds(holdsGroup.current, wall.holds, wall.front) : () => {};
     live.current = {
       materials,

@@ -6,6 +6,17 @@ letter and a one-line task strands the *why*.
 
 ## Open
 
+- [x] **The gym exercises the site lacked.** Done 2026-12-24, fourteen of them,
+      designed (`gym` in `tools/myo/designed_clip.py`): hammer curl, dumbbell
+      shrug, calf raise, dumbbell fly, incline dumbbell press, rear delt fly,
+      one-arm row, back squat, front squat, Bulgarian split squat, chin-up, leg
+      extension, seated leg curl, leg press. New scenery: a bench with a back, a
+      step and the leg machines (`src/components/leg-machine.ts`). Known limits
+      of the figure: its toes are one piece with its feet, so a raised heel does
+      not bend them, and its shoulder blades do not draw back, so the back
+      squat's arms turn out about 6 degrees more than the check allows.
+      `from: owner, 2026-12-24 · "start with the missing gym exercises"`
+
 - [ ] **Climbing category.** The owner's list has about 36 techniques, no
       sub-categories wanted. First batch: wall climb (moved here), foot swap,
       flagging, backstep (with hip twisting), drop knee, rock-over, heel hook.
