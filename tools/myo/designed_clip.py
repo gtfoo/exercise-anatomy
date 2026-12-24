@@ -420,14 +420,14 @@ def front_lever_sample(t):
 # back and forth over the roller; the roller stays, the left leg does the
 # pushing. Scene.tsx draws the roller from these constants.
 ROLLER_R = 0.075
-ROLL_TRAVEL = 0.12
+ROLL_TRAVEL = 0.08
 
 
 def foam_roll_sample(t):
     q = all_ident()
     shift = ROLL_TRAVEL * math.sin(2 * math.pi * t)  # back and forth over the roller
-    lean = rx(-50 * DEG)  # leant back on the hands, as far as straight arms reach the floor
-    tip = q_axis([0, 0, 1], 12 * DEG)  # tipped onto the right buttock
+    lean = rx(-51 * DEG)  # leant back on the hands, until straight arms reach the floor
+    tip = q_axis([0, 0, 1], 5 * DEG)  # tipped onto the right buttock
     trunk = qmul(tip, lean)
     hip_mid = np.array([0.0, 2 * ROLLER_R + 0.06, shift])
     root, pelvis_pos = root_for_hip(hip_mid, trunk)
@@ -448,9 +448,9 @@ def foam_roll_sample(t):
     q["foot.R"] = q["shin.R"]
     for S, side in (("L", "l"), ("R", "r")):
         shoulder = shoulder_from(pelvis_pos, trunk, side)
-        hand = np.array([shoulder[0] * 1.15, 0.055, shoulder[2] - shift - 0.10])  # planted on the floor behind: the body rolls, they stay
-        q["upper_arm." + S], q["forearm." + S] = reach(shoulder, hand, [0.0, 0.0, -1.0], S)
-        q["hand." + S] = q["fingers." + S] = flat_palm(125 if S == "L" else -125)  # flat, the fingers out and back
+        hand = np.array([shoulder[0] * 1.15, 0.055, shoulder[2] - shift + 0.02])  # planted on the floor behind: the body rolls, they stay
+        q["upper_arm." + S], q["forearm." + S] = reach(shoulder, hand, [0.8 if S == "L" else -0.8, 0.0, -0.6], S)
+        q["hand." + S] = q["fingers." + S] = flat_palm(50 if S == "L" else -50)  # flat, the fingers ahead and out
     return {"root": [round(float(v), 4) for v in root], "q": q}
 
 
@@ -527,7 +527,7 @@ def scale_sample(t):
 
 def headstand_stage(trunk_deg, thigh_deg, knee_deg, point):
     """Supported headstand: the crown on the floor, the forearms down in a triangle with the hands clasped behind
-    the head; the body placed from the shoulders, which stay put."""
+    the head (headstand_arms); the body placed from the shoulders, which stay put."""
     q = all_ident()
     trunk = trunk_deg * DEG
     shoulder_mid = np.array([0.0, 0.33, 0.0])
@@ -539,12 +539,25 @@ def headstand_stage(trunk_deg, thigh_deg, knee_deg, point):
     for S in ("L", "R"):
         q["thigh." + S], q["shin." + S] = rx(thigh), rx(thigh + knee_deg * DEG)
         q["foot." + S] = rx(thigh + knee_deg * DEG + (POINT * DEG if point else 0.0))
-        q["upper_arm." + S] = IDENT  # down to the elbows on the floor
-    q["forearm.L"] = q["hand.L"] = q["fingers.L"] = qmul(q_axis([0, 1, 0], 55 * DEG), rx(90 * DEG))
-    q["forearm.R"] = q["hand.R"] = q["fingers.R"] = qmul(q_axis([0, 1, 0], -55 * DEG), rx(90 * DEG))
     return {"root": [round(float(v), 4) for v in root], "q": q}
 
 
+def headstand_arms(out):
+    """The forearms on the floor from the elbows under the shoulders to the hands, clasped behind the head: on the side
+    away from the knees, the little fingers down and the thumbs up. They stay there while the body goes up over them."""
+    q = out["q"]
+    for S, sgn in (("L", 1.0), ("R", -1.0)):
+        shoulder = shoulder_from(rig["pelvis"] + np.array(out["root"]), q["spine"], S.lower())
+        elbow = np.array([sgn * HEADSTAND_ELBOW[0], *HEADSTAND_ELBOW[1:]])
+        wrist = np.array([sgn * HEADSTAND_WRIST[0], *HEADSTAND_WRIST[1:]])
+        wrist = elbow + (wrist - elbow) / np.linalg.norm(wrist - elbow) * L_FORE
+        q["upper_arm." + S], q["forearm." + S] = reach(shoulder, wrist, elbow - shoulder, S)
+        yaw = -sgn * HEADSTAND_CLASP * DEG
+        q["hand." + S] = q["fingers." + S] = qmul(q_axis([math.sin(yaw), 0, math.cos(yaw)], -sgn * 90 * DEG), flat_palm(yaw / DEG))
+    return out
+
+
+HEADSTAND_ELBOW, HEADSTAND_WRIST, HEADSTAND_CLASP = (0.213, 0.06, -0.065), (0.06, 0.055, 0.13), 50  # the left arm's; the hand turned in
 HEADSTAND_TOES = (-1.10, -0.76)  # the balls of the feet, kneeling and walked in
 
 
@@ -567,7 +580,7 @@ def headstand_sample(t):
             w = smooth(min((1 - at) / 0.12, 1.0))
             for b_, v in (("thigh.", thigh), ("shin.", shin), ("foot.", pitch)):
                 q[b_ + S] = q_slerp(q[b_ + S], rx(v), w)
-    return out
+    return headstand_arms(out)
 
 
 def two_link_3d(root, target, l1, l2, bend):
@@ -4220,6 +4233,15 @@ def climb_pose(k):
                     a, c = q_slerp(a, b, on), q_slerp(b, c, on)
                 H[S] = _qmat(q_slerp(a, c, on))
                 point = point * (1 - on) + at_grip * on
+                if k["loose"]:  # and in the air between them not bent sideways: turned in line with the forearm
+                    for _ in range(3):
+                        w = grip - H[S] @ point
+                        far = w - sh
+                        w = sh + far * min(1.0, 0.985 * (L_UPPER + L_FORE) / np.linalg.norm(far))
+                        fore = w - two_link_3d(sh, w, L_UPPER, L_FORE, np.array(k["elbowR"]))
+                        side = math.atan2(np.dot(fore, H[S][:, 0]), -np.dot(fore, H[S][:, 1]))
+                        most = 0.35 + 1.2 * (2 * on - 1) ** 4
+                        H[S] = H[S] @ _qmat(q_axis([0, 0, 1], k["loose"] * (side - min(max(side, -most), most))))
             wrist[S] = grip - (H[S] @ point) * m
     for _ in range(25):  # the hips give way before a hand or a foot would leave its hold
         root, at = root_for_hip(hips, pelvis)
@@ -4252,7 +4274,7 @@ def climb_pose(k):
 BAR_Z, TOE_Z = CLIMB_FACE - 0.085, CLIMB_FACE - 0.075
 # square to the wall on two feet, the knees turned out and the arms long
 CLIMB_READY = dict(hips=(0.0, 1.03, 0.17), pelvis=(0, 0, 0), trunk=(0, 4, 0), head=(0, -14, 0),
-                   footL=(0.28, 0.42, TOE_Z), footR=(-0.12, 0.42, TOE_Z), turnL=(28, -4, 0), turnR=(-28, -4, 0), heelL=0, heelR=0, topL=0, topR=0, palm=0, shape=0, gripR=0, turned=0, intoR=(0, 0, 1), pressR=(0, -1, 0),
+                   footL=(0.28, 0.42, TOE_Z), footR=(-0.12, 0.42, TOE_Z), turnL=(28, -4, 0), turnR=(-28, -4, 0), heelL=0, heelR=0, topL=0, topR=0, palm=0, shape=0, gripR=0, turned=0, loose=0, intoR=(0, 0, 1), pressR=(0, -1, 0),
                    kneeL=(1.0, 0.25, 0.15), kneeR=(-1.0, 0.25, 0.15), elbowL=(1.0, -0.35, 0.0), elbowR=(-1.0, -0.35, 0.0))
 
 
@@ -4480,12 +4502,12 @@ CLIMBS = {
     # The grips: fit_grip.py's SHAPES, each taken with the right hand and loaded.
     "open-hand": take("open-hand", (-0.33, 2.06, 0.482), (0, 0, 1), (0, -1, 0), dict(hips=(-0.07, 1.0, 0.15), trunk=(0, 5, 2), head=(-10, -14, 0)), elbow=(-0.35, -0.8, 0.5)),
     "half-crimp": take("half-crimp", (-0.33, 2.06, 0.484), (0, 0, 1), (0, -1, 0), dict(hips=(-0.07, 1.0, 0.16), trunk=(0, 4, 2), head=(-10, -14, 0)), elbow=(-0.35, -0.8, 0.5)),
-    "full-crimp": take("full-crimp", (-0.33, 2.06, 0.485), (0, 0, 1), (0, -1, 0), dict(hips=(-0.07, 1.02, 0.17), trunk=(0, 3, 2), head=(-10, -14, 0)), elbow=(-0.35, -0.8, 0.5)),
+    "full-crimp": take("full-crimp", (-0.33, 2.06, 0.45), (0, 0, 1), (0, -1, 0), dict(hips=(-0.07, 1.02, 0.17), trunk=(0, 3, 2), head=(-10, -14, 0)), elbow=(-0.6, -0.8, 0.2)),
     "pinch": take("pinch", (-0.46, 1.98, 0.45), (0, 0, 1), (0.4, -0.92, 0), dict(hips=(-0.07, 1.0, 0.15), trunk=(0, 5, 2), head=(-10, -14, 0)), elbow=(-0.2, -0.9, 0.5)),
     "sloper": take("sloper", (-0.24, 1.98, 0.47), (0, 0.62, 0.78), (0, -0.78, 0.62), dict(hips=(-0.08, 0.95, 0.10), trunk=(0, 7, 2), head=(-10, -10, 0)), by=(-0.24, 1.92, 0.26)),
     "gaston": take("open-hand", (-0.1, 1.7, 0.482), (0, 0, 1), (-0.97, -0.25, 0), dict(hips=(0.05, 1.04, 0.15), pelvis=(-8, 0, 0), trunk=(-10, 4, 0), head=(-8, -4, 0)), by=(-0.24, 1.86, 0.28), elbow=(-1.0, 0.15, -0.5), jug=(-0.24, 2.0, BAR_Z)),
-    "undercling": take("undercling", (-0.22, 1.3, 0.478), (0, 0.25, 0.97), (0, 0.97, -0.25), dict(hips=(0.0, 1.12, 0.13), trunk=(0, 6, 0), head=(0, -14, 0)), by=(-0.34, 1.64, 0.22), elbow=(-0.45, -0.8, -0.8), turned=1, when=(0.05, 0.32, 0.42), jug=(-0.20, 1.98, BAR_Z)),
-    "sidepull": take("open-hand", (-0.52, 1.8, 0.482), (0, 0, 1), (0.8, -0.6, 0), dict(hips=(0.13, 1.02, 0.15), trunk=(6, 5, -7), head=(-22, -8, -3)), by=(-0.38, 1.90, 0.30), jug=(-0.20, 1.98, BAR_Z), elbow=(-0.5, -0.9, 0.2), lean=0.12),
+    "undercling": take("undercling", (-0.22, 1.3, 0.478), (0, 0.25, 0.97), (0, 0.97, -0.25), dict(hips=(0.0, 1.12, 0.13), trunk=(0, 6, 0), head=(0, -14, 0)), by=(-0.34, 1.64, 0.22), elbow=(-0.45, -0.8, -0.8), turned=1, loose=0.9, when=(0.05, 0.32, 0.42), jug=(-0.20, 1.98, BAR_Z)),
+    "sidepull": take("open-hand", (-0.52, 1.8, 0.482), (0, 0, 1), (0.7, -0.71, 0), dict(hips=(0.13, 1.02, 0.15), trunk=(6, 5, -7), head=(-22, -8, -3)), by=(-0.38, 1.90, 0.30), jug=(-0.20, 1.98, BAR_Z), elbow=(-0.5, -0.9, 0.2), lean=0.12, loose=0.9),
 }
 
 
@@ -4592,7 +4614,7 @@ SAMPLES = {"ab-roller": 160, "kayaking": 160, "tennis-backhand": 160, "picklebal
 # Clips whose arms are aimed only (reach), so always turned by settle_arms.py.
 AIMED = {"scale-pose", "hip-thrust", "deadlift", "romanian-deadlift", "barbell-row", "overhead-press", "jumping-jacks", "planche", "side-plank", "handstand", "foam-rolling", "pigeon-pose", "downward-dog", "cobra-pose", "childs-pose", "crow-pose", "sun-salutation", "warrior-1", "low-lunge", "calf-stretch", "tree-pose", "pike-push-up"}
 # Clips whose hands leave the floor, or hold nothing: there the hand is turned back into range too (settle_arms.py).
-EASED = {"shoulder-tap", "sun-salutation", "childs-pose", "crab-walk", "headstand", "seated-twist", "jumping-jacks", "handstand", "warrior-1", "low-lunge", "calf-stretch", "tree-pose"}
+EASED = {"shoulder-tap", "sun-salutation", "childs-pose", "crab-walk", "seated-twist", "jumping-jacks", "handstand", "warrior-1", "low-lunge", "calf-stretch", "tree-pose"}
 
 
 # An overhand grip with the elbows straight under the bar asks more turn of the forearm than it has: the elbows are
@@ -4604,7 +4626,7 @@ ONTO_HANDLE = {"deadlift": 20.0, "romanian-deadlift": 20.0, "straight-arm-pulldo
 
 def free_hands(samples):
     """How free each hand is a frame, 0 on the floor to 1 clear of it, from the wrist's height."""
-    if slug in ("crab-walk", "headstand", "jumping-jacks", "calf-stretch"):  # before the chest; clasped behind the head; in the air; on the front thigh
+    if slug in ("crab-walk", "jumping-jacks", "calf-stretch"):  # before the chest; in the air; on the front thigh
         return {S: [1.0] * len(samples) for S in "LR"}
     if slug == "tree-pose":  # until the palms meet before the chest, and after they part
         at = [min(i, len(samples) - i) / len(samples) for i in range(len(samples))]

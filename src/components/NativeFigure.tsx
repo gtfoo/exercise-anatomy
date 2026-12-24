@@ -13,6 +13,7 @@ import hashes from "@/lib/model-hashes.json";
 import grips from "@/lib/grips.json";
 import { gripPoints, held, handleApex, holdEquipment, placeInHand, type Hold as Grip } from "./grip";
 import { kneecaps } from "./kneecap";
+import { veil } from "./veil";
 
 /**
  * The droplet serves /models/* with a one-day cache and the filenames never
@@ -923,7 +924,8 @@ export default function NativeFigure({ exercise }: { exercise: Exercise }) {
   const pickId = (id: string): string | null =>
     view === "nerves" ? (partView(id) === "nerves" ? id : partView(id) === "muscles" ? nerveOf(exercise.nerves, id) : null) : partView(id) === view ? id : null;
 
-  useFrame(() => {
+  useFrame(({ camera }) => {
+    if (wall && holdsGroup.current) veil(holdsGroup.current, camera, wall.front, 0.4);
     const l = live.current;
     if (!l) return;
     const { t, hovered, selected, tab } = useViewer.getState();

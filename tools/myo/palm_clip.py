@@ -23,6 +23,7 @@ from settle_clip import MX, between
 HERE = os.path.dirname(os.path.abspath(__file__))
 FLAT = json.load(open(os.path.join(HERE, "..", "..", "src", "lib", "grips.json")))["flat"]
 TOP = {"scale-pose": 0.133}  # what the hands press, if not the floor
+AHEAD = {"shoulder-tap": 0.055}  # hands set down this much further ahead, under the shoulders: the wrists bent back past what they can
 NEAR = (0.02, 0.07)  # a hand this near it is down; this far, in the air
 BLADE = math.radians(16)  # as far as a shoulder blade is moved
 FACING = (0.55, 0.85)  # how squarely the palm faces it
@@ -30,6 +31,7 @@ FACING = (0.55, 0.85)  # how squarely the palm faces it
 
 def lay(fig, slug):
     c = Clip(fig, slug)
+    REST = fig.world({}, fig.T[fig.at[MX("Hips")]])
     if c.g["asset"].get("extras", {}).get("palms"):
         raise SystemExit(slug + " is done already; convert it again to start over")
     n, top = c.n, TOP.get(slug, 0.0)
@@ -59,7 +61,7 @@ def lay(fig, slug):
             level = Rotation.from_rotvec(between(R[i] @ press, np.array([0, -1.0, 0])).as_rotvec() * on[S][k])
             ends[S].append(level * Rotation.from_matrix(R[i]))
             w = c.turn(k, c.frame(k), MX(limb), level)
-            aims[S][k] = T[i] + [0, low[k] + top - fig.low(w, (limb,))[limb], 0]
+            aims[S][k] = T[i] + [0, low[k] + top - fig.low(w, (limb,))[limb], AHEAD.get(slug, 0.0) * on[S][k]]
         before[S] = (T[i][1], low)
     if not aims:
         print(slug + ": no palm down")
@@ -71,10 +73,19 @@ def lay(fig, slug):
     hip = np.array([(w[1][fig.at[MX("LeftUpLeg")]] + w[1][fig.at[MX("RightUpLeg")]]) / 2 for w in base])
     chest = np.array([(w[1][fig.at[MX("LeftArm")]] + w[1][fig.at[MX("RightArm")]]) / 2 for w in base])
 
+    foot = {S: ease([smooth(np.clip((0.08 - v[S + "Foot"]) / 0.05, 0, 1)) for v in lows]) for S in ("Left", "Right")}
+    legs = {S: [[w[1][fig.at[b]] for b in LIMBS[S + "Foot"]] for w in base] for S in foot}
+    # a leg on the floor that is straight already (a plank's) cannot give: its knee went backwards
+    stiff = {S: foot[S] * [smooth(np.clip((np.linalg.norm(f - h) / (np.linalg.norm(m - h) + np.linalg.norm(f - m)) - 0.9975) / 0.0015, 0, 1)) for h, m, f in legs[S]] for S in foot}
+
     def move(k, by):
         """The turn about the hips and the shift that bring the shoulders by `by`."""
         r = chest[k] - hip[k]
-        return Rotation.from_rotvec(np.cross(r, by) / (r @ r) * held[k]), by * (1 - held[k]) + r * (r @ by) / (r @ r) * held[k] * (1 - sat[k])
+        slide = r * (r @ by) / (r @ r) * held[k] * (1 - sat[k])
+        for S in foot:
+            e = unit(legs[S][k][2] - legs[S][k][0])
+            slide = slide - e * max(slide @ e, 0) * stiff[S][k]
+        return Rotation.from_rotvec(np.cross(r, by) / (r @ r) * held[k]), by * (1 - held[k]) + slide
     pull = np.zeros((n, 3))
     for it in range(80):
         want, count = np.zeros((n, 3)), np.zeros(n)
@@ -96,21 +107,21 @@ def lay(fig, slug):
             break
         if it < 70:
             pull = gaussian_filter1d(pull, 1.0, axis=0, mode="wrap" if c.closed else "nearest")
-    legs = [MX(S + "UpLeg") for S in ("Left", "Right")]
-    foot = {S: ease([smooth(np.clip((0.08 - v[S + "Foot"]) / 0.05, 0, 1)) for v in lows]) for S in ("Left", "Right")}
     knee = {S: bends(fig, base, S + "Foot") for S in foot}
+    knee = {S: a if a[0] < -0.95 else np.array([-1.0, 0, 0]) for S, a in knee.items()}  # the way a knee bends, whatever a straight one says
     u = fig.up[fig.at[MX("Hips")]]
     for k in range(n):
         q, d = move(k, pull[k])
         w = c.turn(k, c.frame(k), MX("Hips"), q)
         at = base[k][1][fig.at[MX("Hips")]]
         c.hips[k] += np.linalg.solve(base[k][2][u] * base[k][0][u], hip[k] + q.apply(at - hip[k]) + d - at)
-        for leg in legs:
-            c.turn(k, c.frame(k), leg, q.inv())
+        for S in foot:
+            c.turn(k, c.frame(k), MX(S + "UpLeg"), q.inv())
         for S in foot:
             if np.linalg.norm(pull[k]) > 1e-4 and foot[S][k] > 1e-3:
                 w, i = c.frame(k), fig.at[MX(S + "Foot")]
-                c.carry(k, w, S + "Foot", w[1][i] + (base[k][1][i] - w[1][i]) * foot[S][k], Rotation.from_matrix(base[k][0][i]), knee[S])
+                c.carry(k, w, S + "Foot", w[1][i] + (base[k][1][i] - w[1][i]) * foot[S][k], Rotation.from_matrix(base[k][0][i]), knee[S], (0.2, 0.5))
+    for k in range(n):
         w = c.frame(k)
         for S in aims:
             blade, s, e, f = (w[1][fig.at[b]] for b in (MX(S + "Shoulder"), *LIMBS[S + "Hand"]))
@@ -153,6 +164,17 @@ def lay(fig, slug):
             s, f = (w[1][fig.at[b]] for b in LIMBS[S + "Hand"][::2])
             w = c.turn(k, w, LIMBS[S + "Hand"][0], Rotation.from_rotvec(unit(f - s) * turned[k]))
             c.turn(k, w, LIMBS[S + "Hand"][2], ends[S][k] * Rotation.from_matrix(w[0][fig.at[LIMBS[S + "Hand"][2]]]).inv())
+    if slug in AHEAD:  # an almost straight elbow that bends out of its hinge: the upper arm turned until it does not
+        for S, sx in (("Left", 1.0), ("Right", -1.0)):
+            arm, rest = fig.at[MX(S + "Arm")], REST[0][fig.at[MX(S + "Arm")]]
+            at = np.array([rest @ R[arm].T @ unit(T[fig.at[MX(S + "Hand")]] - T[fig.at[MX(S + "ForeArm")]]) for R, T, _ in map(c.frame, range(n))])
+            out = np.arctan2(at[:, 1], np.maximum(at[:, 2], 0.02)) * on[S] * 0.45  # sideways, against toward the crease
+            out = gaussian_filter1d(out, 4.0, mode="wrap")  # slowly: quicker, the upper arm spun
+            for k in range(n):
+                w = c.frame(k)
+                q = Rotation.from_rotvec(w[0][arm] @ rest.T @ np.array([1.0, 0, 0]) * -out[k])
+                w = c.turn(k, w, MX(S + "Arm"), q)
+                c.turn(k, w, MX(S + "ForeArm"), q.inv())
     after = c.lows()
     was = {p: min(v[p] for v in [fig.low(w) for w in base]) for p in after}
     down = {S: int(np.argmax(on[S])) for S in aims}

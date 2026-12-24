@@ -35,7 +35,7 @@ SHAPES = {
     "flat": None,
     "open-hand": ((12, 38, 32), "aside"),
     "half-crimp": ((22, 92, -8), "aside"),
-    "full-crimp": ((38, 112, -28), "over"),
+    "full-crimp": ((62, 104, -28), "over"),
     "undercling": ((12, 20, 12), "aside"),
     "pinch": ((48, 28, 14), "against"),
     "sloper": None,
@@ -361,8 +361,8 @@ def shape(hand, name):
         (p1, _), (p2, R2), (p3, _) = hand.finger("Index", flex["Index"])[0]
         tip = hand.finger("Index", flex["Index"])[1]
         pad3 = lambda t: (t[0][2][0] + t[1] * (4 if thumb == "over" else 1)) / (5 if thumb == "over" else 2)  # only its tip gets over the index
-        if thumb == "over":  # on the back of the index's end bone
-            goal, tight = (3 * p3 + tip) / 4 - hand.pad("Index", flex["Index"])[2] * (FINGER_R + THUMB_R + 0.001), 0.002
+        if thumb == "over":  # on the back of the index's end bone, at its near corner: the thumb goes round the side of the finger and reaches no further
+            goal, tight = (3 * p3 + tip) / 4 - hand.pad("Index", flex["Index"])[2] * (FINGER_R + THUMB_R - 0.003) - np.array([0.008, 0, 0]), 0.002
         elif thumb == "against":  # on the other side of the hold from the first two fingers' pads
             goal = np.mean([hand.pad(f, flex[f])[0] for f in ("Index", "Middle")], axis=0) + press * (PINCH + THUMB_R)
             point, tight = point + press * PINCH / 2, 0.002

@@ -9,6 +9,7 @@ import { STUDIO } from "@/lib/palette";
 import { useViewer } from "@/lib/store";
 import AnatomyFigure from "./AnatomyFigure";
 import NativeFigure from "./NativeFigure";
+import { veil } from "./veil";
 
 function Ticker({ durationMs }: { durationMs: number }) {
   useFrame((_, delta) => {
@@ -166,6 +167,27 @@ function BackWall({ z, height }: { z: number; height: number }) {
   );
 }
 
+/** The wall a climber is on, its face at `front`; ledges stand 12 cm proud of it at the heights the hands and feet land. */
+function ClimbingWall({ scenery }: { scenery: Extract<NonNullable<Exercise["scenery"]>, { kind: "wall" }> }) {
+  const group = useRef<THREE.Group>(null);
+  const plaster = useMemo(() => new THREE.MeshStandardMaterial({ color: "#d9d4cc", roughness: 0.95 }), []);
+  useFrame(({ camera }) => {
+    if (group.current) veil(group.current, camera, scenery.front, 0.1);
+  });
+  return (
+    <group ref={group}>
+      <mesh material={plaster} position={[0, scenery.height / 2, scenery.front + 0.15]}>
+        <boxGeometry args={[3, scenery.height, 0.3]} />
+      </mesh>
+      {(scenery.ledges ?? []).map((y) => (
+        <mesh key={y} material={plaster} position={[0, y - 0.02, scenery.front - 0.06]}>
+          <boxGeometry args={[3, 0.04, 0.12]} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
 /**
  * A sit-in kayak round the figure and the water it floats in. Both are
  * translucent and write no depth, and both draw after the figure, so they
@@ -315,21 +337,7 @@ function Stairs({ scenery }: { scenery: Extract<NonNullable<Exercise["scenery"]>
 function Scenery({ scenery }: { scenery: NonNullable<Exercise["scenery"]> }) {
   const plaster = useMemo(() => new THREE.MeshStandardMaterial({ color: "#d9d4cc", roughness: 0.95 }), []);
   const steel = useMemo(() => new THREE.MeshStandardMaterial({ color: "#5a5652", roughness: 0.45, metalness: 0.6 }), []);
-  if (scenery.kind === "wall") {
-    // The face sits at `front`; ledges stand 12 cm proud of it at the heights the hands and feet land.
-    return (
-      <group>
-        <mesh material={plaster} position={[0, scenery.height / 2, scenery.front + 0.15]}>
-          <boxGeometry args={[3, scenery.height, 0.3]} />
-        </mesh>
-        {(scenery.ledges ?? []).map((y) => (
-          <mesh key={y} material={plaster} position={[0, y - 0.02, scenery.front - 0.06]}>
-            <boxGeometry args={[3, 0.04, 0.12]} />
-          </mesh>
-        ))}
-      </group>
-    );
-  }
+  if (scenery.kind === "wall") return <ClimbingWall scenery={scenery} />;
   if (scenery.kind === "bike") return <Bike />;
   if (scenery.kind === "bench") {
     const { top, length, z } = scenery;

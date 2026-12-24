@@ -164,9 +164,10 @@ class Clip:
         self.changed.add(name)
         return self.frame(k)
 
-    def carry(self, k, w, limb, goal, end, axis=None):
+    def carry(self, k, w, limb, goal, end, axis=None, sure=(0.0, 0.35)):
         """The limb's end joint to `goal`, the middle joint staying in its plane, the end bone turned as `end`. `axis`, in
-        the upper bone's frame, is what the joint bends about where it is too straight for a plane of its own."""
+        the upper bone's frame, is what the joint bends about where it is too straight for a plane of its own: its bend's
+        sine below `sure`."""
         at = [self.fig.at[b] for b in LIMBS[limb]]
         s, e, f = (w[1][i] for i in at)
         l1, l2 = np.linalg.norm(e - s), np.linalg.norm(f - e)
@@ -176,7 +177,7 @@ class Clip:
         if np.linalg.norm(hinge) < 1e-3 * l1 * l2:  # straight: an elbow bends toward its crease, a knee back
             hinge = w[0][at[0]] @ np.array([0.0, 0.0, 1.0]) if limb.endswith("Hand") else w[0][at[0]] @ np.array([1.0, 0.0, 0.0])
         if axis is not None:
-            own = min(1.0, np.linalg.norm(hinge) / (0.35 * l1 * l2))
+            own = min(1.0, max(0.0, np.linalg.norm(hinge) / (l1 * l2) - sure[0]) / (sure[1] - sure[0]))
             hinge = unit(hinge) * own + w[0][at[0]] @ axis * (1 - own)
         w = self.turn(k, w, LIMBS[limb][1], Rotation.from_rotvec(unit(hinge) * (inner(np.linalg.norm(f - s)) - inner(d))))
         w = self.turn(k, w, LIMBS[limb][0], between(w[1][at[2]] - s, goal - s))
