@@ -93,7 +93,7 @@ export const benchPress = lift("bench-press", "Bench press", 3000, { position: [
   { id: "forearm-flexors", name: "Forearm flexors", group: "Arm", role: "stabiliser", note: "Grip the bar and hold the wrists.", curve: GRIP },
   { id: "gluteus-maximus", name: "Gluteus maximus", group: "Legs", role: "stabiliser", note: "The leg drive: pressed into the floor through the feet.", curve: t([0, 0.5], [0.2, 0.7], [0.5, 0.4], [1, 0.5]) },
   { id: "vastus-lateralis", name: "Vastus lateralis", group: "Legs", role: "stabiliser", note: "Leg drive with the glutes.", curve: t([0, 0.4], [0.2, 0.6], [0.5, 0.3], [1, 0.4]) },
-], { scenery: { kind: "bench", top: 0.45, length: 1.3, z: -0.05 } });
+], { scenery: { kind: "bench", top: 0.405, length: 1.12, z: -0.14 } });
 
 export const overheadPress = lift("overhead-press", "Overhead press", 3000, { position: [3.0, 1.6, 2.0], target: [0, 1.2, 0] }, [
   { name: "press", t0: 0, t1: 0.5 },
@@ -152,4 +152,4 @@ export const hipThrust = lift("hip-thrust", "Hip thrust", 2600, { position: [3.0
   { id: "rectus-abdominis", name: "Rectus abdominis", group: "Trunk", role: "stabiliser", note: "Tucks the ribs so the lift comes from the hips, not the lower back.", curve: t([0, 0.4], [0.5, 0.6], [1, 0.4]) },
   { id: "forearm-flexors", name: "Forearm flexors", group: "Arms", role: "stabiliser", note: "Steady the bar on the hips.", curve: t([0, 0.4], [1, 0.4]) },
   { id: "rectus-femoris", name: "Rectus femoris", group: "Quadriceps", role: "stabiliser", note: "Lengthened at the top as the hips reach full extension.", curve: t([0, 0.2], [1, 0.2]), stretch: t([0, 0.05], [0.5, 0.5], [1, 0.05]) },
-], { scenery: { kind: "bench", top: 0.45, length: 1.0, z: -0.62 } });
+], { scenery: { kind: "bench", top: 0.405, length: 0.9, z: -0.68 } });

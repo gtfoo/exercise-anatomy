@@ -10,6 +10,7 @@ import { bindMaterials, paintMaterials, partView, viewFor, type FigureMaterials 
 import { nerveOf } from "@/lib/nerves";
 import hashes from "@/lib/model-hashes.json";
 import { gripPoints, held, handleApex, holdEquipment, placeInHand, type Hold as Grip } from "./grip";
+import { kneecaps } from "./kneecap";
 
 /**
  * The droplet serves /models/* with a one-day cache and the filenames never
@@ -37,6 +38,7 @@ type Live = {
   duration: number;
   barbell?: Barbell;
   grip: Grip;
+  patellae: () => void;
 };
 
 type Barbell = { update: () => void; dispose: () => void };
@@ -567,12 +569,12 @@ function attachKettlebell(scene: THREE.Group): Barbell {
 function attachOverheadDumbbell(scene: THREE.Group): Barbell {
   const steel = new THREE.MeshStandardMaterial({ color: "#4a4744", roughness: 0.5, metalness: 0.6 });
   const g = new THREE.Group();
-  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.3, 16), steel);
-  handle.position.y = -0.12;
+  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.235, 16), steel);
+  handle.position.y = -0.085;
   const top = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.045, 6), steel);
   top.position.y = 0.035; // resting on the palms
   const bottom = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.045, 6), steel);
-  bottom.position.y = -0.27;
+  bottom.position.y = -0.2; // above the head with the arms straight
   g.add(handle, top, bottom);
   scene.add(g);
   const left = scene.getObjectByName("mixamorigLeftHand");
@@ -595,98 +597,38 @@ function attachOverheadDumbbell(scene: THREE.Group): Barbell {
   };
 }
 
-type Hold = { x: number; y: number; z: number; limb: "hand" | "foot" };
-
-/**
- * Climbing holds, read off the clip: the animation is sampled through one
- * cycle and wherever a hand's fingertips or a foot's toes stay still for a
- * while above the floor, a hold is placed there (the same spot reached on
- * the way up and the way down merges into one). Nothing is stored in the
- * exercise file, so a re-converted clip moves its own holds.
- */
-function findHolds(scene: THREE.Group, action: THREE.AnimationAction, mixer: THREE.AnimationMixer, duration: number): Hold[] {
-  // Name, offset along the bone to the contact, kind, how long it must stay still (as a share of the cycle) and how
-  // still: a foot is placed for a step and shuffles, so it gets more room than a hand that grips.
-  const limbs = [
-    ["mixamorigLeftHand", 0.1, "hand", 0.025, 0.03],
-    ["mixamorigRightHand", 0.1, "hand", 0.025, 0.03],
-    ["mixamorigLeftToeBase", 0.02, "foot", 0.015, 0.045],
-    ["mixamorigRightToeBase", 0.02, "foot", 0.015, 0.045],
-  ] as const;
-  const N = 160;
-  const tracks = limbs.map(([name, off, limb, minRun, still]) => ({
-    bone: scene.getObjectByName(name),
-    off,
-    limb,
-    minRun: Math.round(N * minRun),
-    still,
-    pts: [] as THREE.Vector3[],
-  }));
-  for (let i = 0; i < N; i++) {
-    action.time = (i / N) * duration;
-    mixer.update(0);
-    scene.updateMatrixWorld(true);
-    for (const tr of tracks) tr.pts.push(tr.bone ? tr.bone.localToWorld(new THREE.Vector3(0, tr.off, 0)) : new THREE.Vector3());
-  }
-  const holds: Hold[] = [];
-  const MERGE = 0.12;
-  for (const tr of tracks) {
-    if (!tr.bone) continue;
-    const flush = (a: number, b: number) => {
-      if (b - a + 1 < tr.minRun) return;
-      const c = new THREE.Vector3();
-      for (let k = a; k <= b; k++) c.add(tr.pts[k]);
-      c.divideScalar(b - a + 1);
-      if (c.y < 0.08) return; // the floor
-      if (holds.some((h) => Math.hypot(h.x - c.x, h.y - c.y) < MERGE)) return;
-      holds.push({ x: c.x, y: c.y, z: c.z, limb: tr.limb });
-    };
-    let start = 0;
-    for (let i = 1; i < N; i++) {
-      if (tr.pts[i].distanceTo(tr.pts[i - 1]) > tr.still) {
-        flush(start, i - 1);
-        start = i;
-      }
-    }
-    flush(start, N - 1);
-  }
-  return holds;
-}
-
 const HOLD_COLOURS = ["#c2603f", "#3f7fbf", "#6aa84f", "#d4a017", "#8e5fa8"];
 
 /**
- * Draws the holds into `group`: a rounded hold at each contact point and,
- * where the contact is well ahead of the wall face (the hands reach over
- * the top of this clip's wall while the feet push on its face), a plaster
- * volume behind the hold out to the face. Returns the remover.
+ * Draws a climbing wall's holds (tools/myo/climb_clip.py's HOLDS, which put the limbs on them) into `group`: for a hand
+ * a jug, a rounded rung standing out from its base for the fingers to close round, and for a foot a step under the
+ * ball of the foot and the toes. Returns the remover.
  */
-function placeHolds(group: THREE.Group, holds: Hold[], front: number): () => void {
-  const sphere = new THREE.SphereGeometry(1, 20, 14);
-  const box = new THREE.BoxGeometry(1, 1, 1);
+function placeHolds(group: THREE.Group, holds: NonNullable<Extract<NonNullable<Exercise["scenery"]>, { kind: "wall" }>["holds"]>, front: number): () => void {
+  const ball = new THREE.SphereGeometry(1, 24, 16);
+  const geos: THREE.BufferGeometry[] = [ball];
   const materials = HOLD_COLOURS.map((color) => new THREE.MeshStandardMaterial({ color, roughness: 0.85 }));
-  const plaster = new THREE.MeshStandardMaterial({ color: "#cfc9c0", roughness: 0.95 });
-  holds.forEach((h, i) => {
-    const hand = h.limb === "hand";
-    const m = new THREE.Mesh(sphere, materials[i % materials.length]);
-    // The fingers curl over the top of a hold and the toes rest on it, so the hold sits just under the contact point.
-    m.position.set(h.x, h.y - 0.03, h.z + 0.03);
-    m.scale.set(hand ? 0.075 : 0.06, hand ? 0.045 : 0.035, 0.06);
-    group.add(m);
-    const gap = front - (h.z + 0.06);
-    if (gap > 0.03) {
-      const v = new THREE.Mesh(box, plaster);
-      v.position.set(h.x, h.y - 0.05, h.z + 0.06 + gap / 2);
-      v.scale.set(hand ? 0.2 : 0.16, hand ? 0.14 : 0.1, gap);
-      group.add(v);
+  holds.forEach(({ limb, at: [x, y, z] }, i) => {
+    if (y < 0.05) return; // standing on the floor
+    const material = materials[i % materials.length];
+    const base = new THREE.Mesh(ball, material);
+    group.add(base);
+    if (limb.endsWith("Foot")) {
+      base.position.set(x, y - 0.022, front);
+      base.scale.set(0.075, 0.022, front - z + 0.025);
+      return;
     }
+    base.position.set(x, y - 0.01, front);
+    base.scale.set(0.1, 0.05, 0.022);
+    const [half, out] = [0.085, front - z];
+    const rung = new THREE.CatmullRomCurve3([[-half, out], [-half, out * 0.45], [-half + 0.014, 0.008], [-half + 0.035, 0], [half - 0.035, 0], [half - 0.014, 0.008], [half, out * 0.45], [half, out]].map(([dx, dz]) => new THREE.Vector3(x + dx, y, z + dz)));
+    const tube = new THREE.TubeGeometry(rung, 64, 0.016, 14);
+    geos.push(tube);
+    group.add(new THREE.Mesh(tube, material));
   });
   return () => {
     group.clear();
-    sphere.dispose();
-    box.dispose();
-    plaster.dispose();
-    for (const m of materials) m.dispose();
+    for (const g of [...geos, ...materials]) g.dispose();
   };
 }
 
@@ -906,7 +848,7 @@ export default function NativeFigure({ exercise }: { exercise: Exercise }) {
                 : cable
                   ? attachCable(scene, cable, action, mixer, clip.duration)
                   : undefined;
-    const holds = wall?.holds && holdsGroup.current ? placeHolds(holdsGroup.current, findHolds(scene, action, mixer, clip.duration), wall.front) : () => {};
+    const holds = wall?.holds && holdsGroup.current ? placeHolds(holdsGroup.current, wall.holds, wall.front) : () => {};
     live.current = {
       materials,
       mixer,
@@ -914,6 +856,7 @@ export default function NativeFigure({ exercise }: { exercise: Exercise }) {
       duration: clip.duration,
       barbell,
       grip,
+      patellae: kneecaps(scene),
     };
     return () => {
       action.stop();
@@ -945,6 +888,7 @@ export default function NativeFigure({ exercise }: { exercise: Exercise }) {
     l.action.time = (t % 1) * l.duration;
     l.grip.release();
     l.mixer.update(0);
+    l.patellae();
     l.grip.hold(t);
     l.barbell?.update();
     (window as unknown as { __figure?: THREE.Group }).__figure = scene; // for probing bone positions from the console

@@ -17,7 +17,7 @@ export const copenhagenPlank: Exercise = {
   durationMs: 6000,
   anchor: "free",
   native: { clip: "/models/clips/copenhagen-plank.glb" },
-  scenery: { kind: "bench", top: 0.45, length: 0.9, z: 0, x: -0.45 },
+  scenery: { kind: "bench", top: 0.45, length: 0.9, z: 0, x: -0.57 },
   camera: { position: [0.3, 1.2, 3.0], target: [0.3, 0.35, 0] },
   disclaimer: "On the left forearm with the right ankle on a bench: the hips lift into one line and the bottom leg rises to touch the underside of the bench, held, then lowered.",
   phases: [

@@ -486,11 +486,13 @@ STAND_HIP = float(rig["hip.l"][1])  # the hips over a straight standing leg; tip
 
 BLOCK_H = 0.15  # yoga blocks on edge under the hands: on this figure the arms are no longer than the trunk, so
 # with the hands on the floor the hips cannot rise at all (probed 2026-09-20); blocks are the usual answer
-BLOCK_Z = 0.06
+BLOCK_X, BLOCK_Z = 0.30, -0.075  # beside the hips and just behind the crossed thighs, which they stood in until 2026-12-24
+SCALE_WRIST = np.array([BLOCK_X - 0.065, BLOCK_H + 0.085, BLOCK_Z])  # FLOOR_HAND over the block, the palm in its middle,
+# the fingers out along it: pointing ahead, the wrists bent back 105 degrees under shoulders in front of them
 
 
 def scale_stage(hip_y, trunk_deg):
-    """Sitting cross-legged with the hands on the floor beside the hips; lifted when hip_y is above the floor.
+    """Sitting cross-legged with the hands on blocks beside the hips; lifted when hip_y is above the floor.
     The hands stay where they are planted, so sitting with the trunk leant forward bends the elbows and the lift
     straightens them (owner, 2026-09-13)."""
     q = all_ident()
@@ -500,30 +502,26 @@ def scale_stage(hip_y, trunk_deg):
     for S, sgn in (("L", 1), ("R", -1)):
         q["thigh." + S] = qmul(rx(-100 * DEG), q_axis([0, 0, 1], sgn * 50 * DEG))  # knees out and forward
         q["shin." + S] = q["foot." + S] = qmul(rx(-30 * DEG), q_axis([0, 0, 1], -sgn * 75 * DEG))  # shins crossing in front
-    for S, side in (("L", "l"), ("R", "r")):
+    for S, side, sgn in (("L", "l", 1), ("R", "r", -1)):
         shoulder = shoulder_from(pelvis_pos, trunk, side)
-        hand = np.array([shoulder[0], BLOCK_H + 0.03, BLOCK_Z])  # planted on the blocks beside the hips, the same spot in both stages
-        up_a, fo_a, _ = two_link(shoulder, hand, L_UPPER, L_FORE, bend_forward=False)
-        q["upper_arm." + S], q["forearm." + S] = rx(up_a), qmul(rx(fo_a), PRONATE)
-        q["hand." + S] = q["fingers." + S] = qmul(rx(-90 * DEG), PRONATE)
+        q["upper_arm." + S], q["forearm." + S] = reach(shoulder, SCALE_WRIST * [sgn, 1, 1], [sgn * 0.35, 0.1, -1.0], S)
+        q["hand." + S] = q["fingers." + S] = flat_palm(sgn * 80)
     return {"root": [round(float(v), 4) for v in root], "q": q}
 
 
-def scale_lift_hip_y(trunk_deg, hand=(BLOCK_H + 0.03, BLOCK_Z)):
+def scale_lift_hip_y(trunk_deg):
     """The hip height at which straight arms from the shoulders reach the planted hands: the lift is only as
     high as that (owner, 2026-09-20: the body floated with the hands off the floor)."""
     trunk = rx(trunk_deg * DEG)
     _, pelvis_pos = root_for_hip(np.array([0.0, 0.0, 0.0]), trunk)
-    shoulder = shoulder_from(pelvis_pos, trunk, "l")  # at hip_y = 0: its y is the shoulder's offset above the hips
-    reach = L_UPPER + L_FORE - 0.005
-    dz = hand[1] - shoulder[2]
-    return hand[0] + math.sqrt(max(reach * reach - dz * dz, 0.0)) - shoulder[1]
+    d = SCALE_WRIST - shoulder_from(pelvis_pos, trunk, "l")  # at hip_y = 0: its y is the shoulder's offset above the hips
+    return d[1] + math.sqrt(max((L_UPPER + L_FORE - 0.005) ** 2 - d[0] ** 2 - d[2] ** 2, 0.0))
 
 
 def scale_sample(t):
     """Tolasana: sitting cross-legged with the elbows bent, press through the hands until the arms are straight
     and the whole body is off the floor, hold, and lower."""
-    return entered(scale_stage(0.08, 25), scale_stage(scale_lift_hip_y(6), 6), t)
+    return entered(scale_stage(0.08, 25), scale_stage(scale_lift_hip_y(3), 3), t)
 
 
 def headstand_stage(trunk_deg, thigh_deg, knee_deg, point):
@@ -723,7 +721,7 @@ def barbell_standing(thigh_deg, shin_deg, trunk_deg, head_deg, arms=None):
 # A bar on the floor or in hanging hands travels straight up and down over the middle of the foot; anything ahead of
 # that would tip the lifter over. Until 2026-12-23 the arms hung from wherever the trunk put the shoulders, and the
 # bar swung 25 cm (deadlift) and 50 cm (Romanian) forward on the way down.
-BAR_LINE = 0.125  # the wrists' z with the ankles at 0: the bar just clear of the shins and thighs, over mid-foot
+BAR_LINE = 0.138  # the wrists' z with the ankles at 0: the bar just clear of the shins and thighs, over mid-foot
 LIFT_GRIP = 0.27  # each wrist from the midline, outside the knees
 
 
@@ -743,7 +741,7 @@ def bar_lift(thigh_deg, shin_deg, trunk_deg, head_deg):
 # The hips go back first; the knees bend once the bar is past them, and straighten before it comes back up to them.
 DEADLIFT = {
     "thigh": [(0, 0), (0.05, 0), (0.30, -36), (0.5, -66), (0.70, -36), (0.95, 0), (1, 0)],
-    "shin": [(0, 0), (0.05, 0), (0.30, 2), (0.5, 14), (0.70, 2), (0.95, 0), (1, 0)],
+    "shin": [(0, 0), (0.05, 0), (0.30, 2), (0.5, 9), (0.70, 2), (0.95, 0), (1, 0)],
     "trunk": [(0, 0), (0.05, 0), (0.30, 52), (0.5, 62), (0.70, 52), (0.95, 0), (1, 0)],
 }
 
@@ -793,13 +791,13 @@ def barbell_row_sample(t):
     for S, side, sgn in (("L", "l", 1), ("R", "r", -1)):
         shoulder = shoulder_from(pelvis_pos, q["spine"], side)
         low = np.array([sgn * LIFT_GRIP, shoulder[1] - 0.51, 0.16])
-        high = np.array([sgn * LIFT_GRIP, shoulder[1] - 0.17, 0.09])
+        high = np.array([sgn * LIFT_GRIP, shoulder[1] - 0.195, 0.09])
         q["upper_arm." + S], q["forearm." + S] = reach(shoulder, low + (high - low) * f, [sgn * 0.45, 0.4, -1.0], S)
         q["hand." + S] = q["fingers." + S] = PRONATE
     return s
 
 
-BENCH_TOP = 0.45
+BENCH_TOP = 0.45  # the pages draw the pad at 0.405, where the back's own skin comes to
 BENCH_GRIP = 0.40  # each hand this far from the midline on the bar
 
 
@@ -862,7 +860,7 @@ def bench_press_sample(t):
         reach = L_UPPER + L_FORE - 0.01
         dx, dz = grip[0] - shoulder[0], grip[2] - shoulder[2]
         top = shoulder[1] + math.sqrt(max(reach * reach - dx * dx - dz * dz, 0.0))
-        hand = np.array([grip[0], shoulder[1] + 0.10 + (top - shoulder[1] - 0.10) * f, grip[2]])
+        hand = np.array([grip[0], shoulder[1] + 0.13 + (top - shoulder[1] - 0.13) * f, grip[2]])
         elbow = two_link_3d(shoulder, hand, L_UPPER, L_FORE, np.array([sgn * 1.0, -0.4, 0.0]))
         q["upper_arm." + S] = aim(elbow - shoulder)
         q["forearm." + S] = q["hand." + S] = q["fingers." + S] = aim(hand - elbow)
@@ -920,11 +918,12 @@ def hip_thrust_sample(t):
     def arms(q, pelvis_pos, trunk_q, hip):
         for S, side in (("L", "l"), ("R", "r")):
             shoulder = shoulder_from(pelvis_pos, trunk_q, side)
-            hand = np.array([shoulder[0], hip[1] + 0.12, hip[2]])  # holding the bar on the hips
-            up_a, fo_a, _ = two_link(shoulder, hand, L_UPPER, L_FORE, bend_forward=False)
-            q["upper_arm." + S], q["forearm." + S] = rx(up_a), qmul(rx(fo_a), PRONATE)
+            hand = np.array([shoulder[0], hip[1] + 0.27 - 0.09 * f, hip[2]])  # holding the bar on the hips, not in them
+            _, fo_a, _ = two_link(shoulder, hand, L_UPPER, L_FORE, bend_forward=False)
+            q["upper_arm." + S], q["forearm." + S] = reach(shoulder, hand, [0.8 if S == "L" else -0.8, 0.0, -0.6], S)
             q["hand." + S] = q["fingers." + S] = qmul(rx(fo_a), PRONATE)
-    return bridge_geometry(f, np.array([0.0, BENCH_TOP + 0.05, -0.35]), 0.45, -55, -90, arms)
+    # the back turns over the bench's edge (z -0.23), under the shoulder blades
+    return bridge_geometry(f, np.array([0.0, BENCH_TOP + 0.15 - 0.075 * f, -0.35]), 0.45, -55, -90, arms)
 
 
 # ---------- hanging leg raise and hollow hold ----------
@@ -2892,10 +2891,10 @@ MUSCLE_UP = {
     # Strict form (YouTube, 2026-09-11): pull high with the chest up, then lean the chest over the bar as the legs
     # swing back under it and the elbows come up behind, press out, and reverse. The wrists stay on the bar; the
     # lean is what carries the shoulders across it.
-    "armFwd": [(0, 175), (0.2, 55), (0.3, 20), (0.38, -25), (0.48, -8), (0.6, -8), (0.7, -35), (0.8, 20), (0.9, 100), (1, 175)],
+    "armFwd": [(0, 175), (0.2, 55), (0.3, 20), (0.38, -25), (0.48, -2), (0.6, -2), (0.7, -35), (0.8, 20), (0.9, 100), (1, 175)],
     "elbow": [(0, 5), (0.2, 130), (0.3, 120), (0.38, 100), (0.48, 3), (0.6, 3), (0.7, 95), (0.8, 125), (0.9, 70), (1, 5)],
-    "trunk": [(0, 2), (0.2, -5), (0.3, 25), (0.38, 35), (0.48, 8), (0.6, 8), (0.7, 28), (0.8, 22), (0.9, 2), (1, 2)],
-    "thigh": [(0, -2), (0.2, -15), (0.3, 25), (0.38, 20), (0.48, 5), (0.6, 5), (0.7, 15), (0.8, 20), (0.9, 0), (1, -2)],
+    "trunk": [(0, 2), (0.2, -5), (0.3, 25), (0.38, 35), (0.48, 20), (0.6, 20), (0.7, 28), (0.8, 22), (0.9, 2), (1, 2)],
+    "thigh": [(0, -2), (0.2, -15), (0.3, 25), (0.38, 20), (0.48, 10), (0.6, 10), (0.7, 15), (0.8, 20), (0.9, 0), (1, -2)],
     "knee": [(0, 4), (0.2, 15), (0.3, 30), (0.38, 30), (0.48, 10), (0.6, 10), (0.7, 25), (0.8, 30), (0.9, 10), (1, 4)],
     "wrist": [(0, 0), (0.2, 0), (0.28, 30), (0.38, 80), (0.48, 85), (0.6, 85), (0.7, 85), (0.8, 30), (0.88, 0), (1, 0)],
 }
@@ -3250,7 +3249,7 @@ def cable_row_sample(t):
     reach = ckey(hip, 22, 28, 14, 4, (-0.08, 0.72, 0.67), (5, 80, -60, 35, 5, 0, None))
     # the elbows end beside the trunk, just behind the shoulders, the forearms along the flanks to the belly: with the
     # hands together any further back the forearms would be in the flanks (the fit had put the elbows 21 cm ahead)
-    pulled = ckey(hip, 0, -4, -2, 0, (-0.10, 0.85, 0.15), (125, 18, -20, 115, 0, None, None))
+    pulled = ckey(hip, 0, -4, -2, 0, (-0.10, 0.85, 0.195), (125, 18, -20, 115, 0, None, None))
     return cable_flow([(0, reach), (0.42, pulled), (0.52, pulled), (1, reach)], SEATED_ROW, t)
 
 
@@ -3320,7 +3319,7 @@ def pallof_press_sample(t):
 
 CURL_PULLEY = (0.0, 0.15, 0.55)  # low, the column just ahead
 STRAIGHT_ARM_PULLEY = (0.0, 2.00, 0.85)  # high, ahead
-RAISE_PULLEY = (0.45, 0.12, 0.35)  # each low pulley, either side and a little ahead; each hand takes the other side's
+RAISE_PULLEY = (0.45, 0.12, 0.55)  # each low pulley, either side and a little ahead; each hand takes the other side's
 KICKBACK_PULLEY = (0.0, 0.12, 0.60)  # low, the column ahead; the strap on the right ankle
 KICKBACK_BAR = (1.12, 0.68, 0.25)  # a grab bar across the column: its height, z and half its width (the hands on one
 # upright had crossed the forearms)
@@ -3676,8 +3675,8 @@ def overhead_triceps_two_sample(t):
     hip = (0.0, 0.85, -0.02)
     # The upper arms point up and a little out at both ends, so only the elbows move: left free at the top, the fit
     # crossed the arms in over the head, and from there the forearms could not fold back past it
-    top = ckey(hip, 0, -2, 0, 4, (-0.08, 1.88, 0.0), (40, None, 0, 15, None, -45, None))
-    low = ckey(hip, 0, -2, 0, 6, (-0.08, 1.52, -0.22), (45, None, 0, 135, None, -45, None))
+    top = ckey(hip, 0, -2, 6, 8, (-0.08, 1.88, -0.07), (40, None, 0, 15, None, -45, None))
+    low = ckey(hip, 0, -2, 8, 12, (-0.08, 1.54, -0.29), (45, None, 0, 135, None, -45, None))
     return cable_flow([(0, top), (0.45, low), (0.55, low), (1, top)], STANDING, t)
 
 
@@ -4224,7 +4223,7 @@ CLIPS = {
 SAMPLES = {"ab-roller": 160, "kayaking": 160, "tennis-backhand": 160, "pickleball-backhand": 160, "pigeon-pose": 128, "sun-salutation": 256, "crow-pose": 96, "triangle-pose": 128, "warrior-2": 128, "warrior-1": 128, "half-moon": 128, "low-lunge": 128, "calf-stretch": 96, "childs-pose": 96, "downward-dog": 96, "handstand": 128, "tree-pose": 96, "headstand": 96}
 
 # Clips whose arms are aimed only (reach), so always turned by settle_arms.py.
-AIMED = {"deadlift", "romanian-deadlift", "barbell-row", "overhead-press", "jumping-jacks", "planche", "side-plank", "handstand", "foam-rolling", "pigeon-pose", "downward-dog", "cobra-pose", "childs-pose", "crow-pose", "sun-salutation", "warrior-1", "low-lunge", "calf-stretch", "tree-pose", "pike-push-up"}
+AIMED = {"scale-pose", "hip-thrust", "deadlift", "romanian-deadlift", "barbell-row", "overhead-press", "jumping-jacks", "planche", "side-plank", "handstand", "foam-rolling", "pigeon-pose", "downward-dog", "cobra-pose", "childs-pose", "crow-pose", "sun-salutation", "warrior-1", "low-lunge", "calf-stretch", "tree-pose", "pike-push-up"}
 # Clips whose hands leave the floor, or hold nothing: there the hand is turned back into range too (settle_arms.py).
 EASED = {"shoulder-tap", "sun-salutation", "childs-pose", "crab-walk", "headstand", "seated-twist", "jumping-jacks", "handstand", "warrior-1", "low-lunge", "calf-stretch", "tree-pose"}
 

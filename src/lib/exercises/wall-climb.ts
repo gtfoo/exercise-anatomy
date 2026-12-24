@@ -2,8 +2,8 @@ import type { CurvePoint, Exercise } from "./types";
 
 // A wall climb up and back down from two Mixamo clips played in sequence:
 // from the ground, pull, step and climb 1.2 m up the wall, then reverse it.
-// The clips climb in place, so the wall is drawn as a face with climbing
-// holds wherever a hand or foot rests still in the capture. The first half is the
+// They had been acted in the air, so tools/myo/climb_clip.py puts each hand and
+// foot on a hold on one wall and keeps it there. The first half is the
 // climb (concentric), the second the descent (the same muscles, lowering).
 // Activation is qualitative.
 
@@ -39,10 +39,16 @@ export const wallClimb: Exercise = {
   durationMs: 4000, // the two captured clips at their real tempo
   anchor: "free",
   credit: "Mixamo (Adobe)",
-  // The face stays behind every contact (the feet push on it at z 0.5, the hands reach over its top at z 0.2), so nothing
-  // of the body sits inside the wall. The holds are found from the clip, wherever a hand or foot rests still
-  // (NativeFigure's findHolds), each on a volume out from the face.
-  scenery: { kind: "wall", height: 3.2, front: 0.58, holds: true },
+  // climb_clip.py's FACE and HOLDS
+  scenery: { kind: "wall", height: 3.2, front: 0.5, holds: [
+    { limb: "LeftHand", at: [0.3, 1.3, 0.415], from: 0.97, to: 1.02 },
+    { limb: "LeftHand", at: [0.33, 2.4, 0.415], from: 0.18, to: 0.85 },
+    { limb: "RightHand", at: [0, 1.9, 0.415], from: 0.69, to: 1.31 },
+    { limb: "RightHand", at: [-0.12, 2.99, 0.415], from: 0.44, to: 0.56 },
+    { limb: "LeftFoot", at: [0.24, 0.58, 0.425], from: 0.7, to: 1.29 },
+    { limb: "LeftFoot", at: [0.26, 1.82, 0.425], from: 0.43, to: 0.565 },
+    { limb: "RightFoot", at: [-0.06, 1.2, 0.425], from: 0.165, to: 0.835 },
+  ] },
   native: { clip: "/models/clips/wall-climb.glb" },
   camera: { position: [3.2, 2.2, -2.6], target: [0, 1.6, 0] },
   disclaimer:

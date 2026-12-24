@@ -116,7 +116,7 @@ export const scalePose = yoga("scale-pose", "Scale pose", "Tolasana: sitting cro
   st(m("adductor-longus", "Adductor longus", "Hips", "stabiliser", 0.3, "Lengthened by the crossed, turned-out thighs."), 0.5),
   st(m("gracilis", "Gracilis", "Hips", "stabiliser", 0.2, "On stretch along the inner thighs."), 0.5),
 ], "free");
-scalePose.scenery = { kind: "blocks", height: 0.15, spacing: 0.17, z: 0.06 };
+scalePose.scenery = { kind: "blocks", height: 0.15, spacing: 0.3, z: -0.075 };
 
 export const headstand = yoga("headstand", "Headstand", "Sirsasana, supported on the forearms", { position: [3.2, 1.2, 1.6], target: [0, 0.85, 0] }, [
   m("upper-trapezius", "Upper trapezius", "Neck and shoulders", "prime-mover", 0.7, "Holds the neck long so the crown, not the neck, takes the weight."),

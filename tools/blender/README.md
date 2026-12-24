@@ -80,6 +80,9 @@ tracks onto the figure and scrubs it.
 blender --background --python build_mixamo_rig.py -- out "../mocap/in/Air Squat.fbx" norender
 tools/blender/optimise.sh tools/blender/out/figure-mixamo.glb public/models/figure-mixamo.glb
 
+# ... then the helper bones the kneecaps ride on (WSL, no Blender), before shipping the figure
+tools/myo/.venv/bin/python tools/blender/knee_bones.py
+
 # per exercise: a Mixamo FBX, copied bone for bone ...
 blender --background --python convert_clip.py -- out/mixamo-rig.json out/clips/bodyweight-squat.glb --fbx "../mocap/in/Air Squat.fbx" --name "Air Squat"
 # ... or any MotionClip3D for our rig (extract_pose3d.py, tools/myo/designed_clip.py), with the anchor baked into the hips

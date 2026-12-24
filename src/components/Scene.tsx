@@ -104,14 +104,15 @@ function Tube({ a, b, r = 0.018, material }: { a: [number, number, number]; b: [
 
 /**
  * A bicycle the designed cycling clip sits on: bottom bracket at (0, 0.30, 0.20),
- * saddle top at 0.92, handlebar at (0, 0.98, 0.55) — the same numbers as
+ * the hips at 0.92 on a saddle under the sit bones, the top tube sloped clear of the thighs, handlebar at (0, 0.98, 0.55) — the same numbers as
  * tools/myo/designed_clip.py. Cranks and pedals ride on the feet (props).
  */
 function Bike() {
   const steel = useMemo(() => new THREE.MeshStandardMaterial({ color: "#3d3a37", roughness: 0.5, metalness: 0.5 }), []);
   const rubber = useMemo(() => new THREE.MeshStandardMaterial({ color: "#26241f", roughness: 0.9 }), []);
   const bb: [number, number, number] = [0, 0.3, 0.2];
-  const seat: [number, number, number] = [0, 0.88, -0.02];
+  const seat: [number, number, number] = [0, 0.83, -0.045];
+  const fork: [number, number, number] = [0, 0.62, 0.052]; // where the top tube and the stays meet the seat tube
   const head: [number, number, number] = [0, 0.86, 0.5];
   const rear: [number, number, number] = [0, 0.34, -0.32];
   const front: [number, number, number] = [0, 0.34, 0.74];
@@ -124,16 +125,19 @@ function Bike() {
       ))}
       <Tube a={bb} b={seat} material={steel} />
       <Tube a={bb} b={head} material={steel} />
-      <Tube a={seat} b={head} material={steel} />
+      <Tube a={fork} b={head} material={steel} r={0.012} />
       <Tube a={bb} b={rear} material={steel} r={0.012} />
-      <Tube a={seat} b={rear} material={steel} r={0.012} />
+      <Tube a={fork} b={rear} material={steel} r={0.012} />
       <Tube a={head} b={front} material={steel} r={0.012} />
       <Tube a={head} b={[0, 0.98, 0.55]} material={steel} r={0.014} />
       <mesh material={steel} position={[0, 0.98, 0.55]} rotation-z={Math.PI / 2}>
         <cylinderGeometry args={[0.014, 0.014, 0.52, 12]} />
       </mesh>
-      <mesh material={rubber} position={[0, 0.905, -0.02]}>
-        <boxGeometry args={[0.14, 0.05, 0.26]} />
+      <mesh material={rubber} position={[0, 0.845, -0.065]}>
+        <boxGeometry args={[0.13, 0.03, 0.1]} />
+      </mesh>
+      <mesh material={rubber} position={[0, 0.838, 0.035]}>
+        <boxGeometry args={[0.03, 0.024, 0.12]} />
       </mesh>
     </group>
   );
@@ -358,7 +362,7 @@ function Scenery({ scenery }: { scenery: NonNullable<Exercise["scenery"]> }) {
       <group>
         {[-spacing, spacing].map((x) => (
           <mesh key={x} material={plaster} position={[x, height / 2, z]}>
-            <boxGeometry args={[0.1, height, 0.23]} />
+            <boxGeometry args={[0.23, height, 0.1]} />
           </mesh>
         ))}
       </group>

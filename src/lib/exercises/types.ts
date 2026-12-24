@@ -83,8 +83,8 @@ export type Exercise = {
         front: number;
         /** Full-width ledges at these heights. */
         ledges?: number[];
-        /** Climbing holds found from the clip itself: wherever a hand or foot rests still against the wall. */
-        holds?: boolean;
+        /** Climbing holds: where each limb holds, a hand by its grip and a foot by its ball, and from when to when (past 1 it runs on through the loop). */
+        holds?: { limb: "LeftHand" | "RightHand" | "LeftFoot" | "RightFoot"; at: [number, number, number]; from: number; to: number }[];
       }
     /** A staircase going by under a climber who stays in place: `count` steps from z = `first` up, `steps` of them passed in a cycle. */
     | { kind: "stairs"; rise: number; run: number; count: number; first: number; steps: number }

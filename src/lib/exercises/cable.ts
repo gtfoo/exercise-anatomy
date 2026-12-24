@@ -78,7 +78,7 @@ export const latPulldown = cable(
     kind: "cable",
     pulleys: [{ at: [0, 2.3, 0.2], post: [0, 0.85] }], // PULLDOWN_PULLEY
     attachment: "bar",
-    seat: { top: 0.45, z: -0.05, length: 0.45 }, // PULLDOWN_SEAT
+    seat: { top: 0.435, z: -0.05, length: 0.45 }, // PULLDOWN_SEAT, less what the thighs give
     kneePad: { y: 0.7, z: 0.28 },
   },
   { position: [3.0, 1.6, -0.6], target: [0, 1.2, 0.2] },
@@ -300,8 +300,8 @@ export const cableLateralRaise = cable(
   {
     kind: "cable",
     pulleys: [
-      { at: [0.45, 0.12, 0.35], post: [0.57, 0.35] }, // RAISE_PULLEY, the figure's left
-      { at: [-0.45, 0.12, 0.35], post: [-0.57, 0.35] },
+      { at: [0.45, 0.12, 0.55], post: [0.57, 0.55] }, // RAISE_PULLEY, the figure's left
+      { at: [-0.45, 0.12, 0.55], post: [-0.57, 0.55] },
     ],
     attachment: "handles",
     crossed: true,

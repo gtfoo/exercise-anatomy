@@ -6,6 +6,21 @@ letter and a one-line task strands the *why*.
 
 ## Open
 
+- [x] **Kneecaps, the climbing wall, planted feet, equipment.** Done 2026-12-24.
+      The kneecap hung up to 2 cm clear of the thigh bone on every bent knee;
+      it now rides in its groove and the quadriceps slide over the knee with it
+      (`knee_bones.py`, `kneecap.ts`). Wall climb: both changed, the hands and
+      feet planted on one flat wall (`climb_clip.py`) and the holds redrawn for
+      fingers and toes. Kettlebell swing and snatch: the feet stay on their
+      spot and out of the floor. All 55 pages with equipment measured for
+      collisions; fixed: scale pose (blocks), hip thrust and bench press (bench
+      and bar), muscle-up, deadlift, Romanian deadlift, barbell row, seated row, two-arm triceps
+      extension, Copenhagen plank, cycling (saddle and frame), lat pulldown,
+      cable lateral raise (uprights). Left: a ski pole grazes a boot for a
+      frame in parallel turns; the pickleball forehand's free hand touches the
+      paddle's handle at the ready.
+      `from: owner, 2026-12-24 · "the patella is popping out of place" · "the model isn't holding onto the holds properly" · "the feet should be stationary at a spot" · "colliding with the blocks. maybe look at all movements which interact with equipment"`
+
 - [ ] **Make the MyoFullBody estimate credible before showing it again.** It
       was displayed for a day (2026-09-09) and pulled when the owner saw
       muscles "lighting up at random". Known causes: per-frame independent
@@ -119,7 +134,8 @@ letter and a one-line task strands the *why*.
 - [ ] **Owner to confirm the calf and the kneecaps.** Per-joint blend widths
       (2026-09-07) for the fibula head showing through the lateral
       gastrocnemius; the patella pinned to the tibia (2026-09-08) after it
-      followed the femur onto the top of the knee. Both look clean to me at the
+      followed the femur onto the top of the knee; it glides since 2026-12-24
+      (the owner saw it hang loose on tree pose). Both look clean to me at the
       bottom of the squat; the owner spotted both and should close them.
       `from: owner, 2026-09-07/08 · screenshots at 39% and 52% of the rep`
 

@@ -71,7 +71,7 @@ class Figure:
         self.J, self.W = J, W
         self.V = np.einsum("vkij,vj->vki", ibm[J][:, :, :3, :], np.c_[P, np.ones(len(P))])
         top = np.array([self.names[self.joints[j]] for j in J[np.arange(len(J)), W.argmax(1)]])
-        self.part = np.array([next((s + p for s in ("Left", "Right") for p, keys in (("Hand", ("Hand",)), ("Foot", ("Foot", "Toe"))) if s in t and any(k in t for k in keys)), "Arm" if "Arm" in t else "LeftShin" if "LeftLeg" in t else "RightShin" if "RightLeg" in t else "Body") for t in top])
+        self.part = np.array([next((s + p for s in ("Left", "Right") for p, keys in (("Hand", ("Hand",)), ("Foot", ("Foot", "Toe"))) if s in t and any(k in t for k in keys)), "Arm" if "Arm" in t else "LeftShin" if "LeftLeg" in t or "LeftKnee" in t else "RightShin" if "RightLeg" in t or "RightKnee" in t else "Body") for t in top])
         self.mine = {p: np.flatnonzero(self.part == p) for p in (*LIMBS, "Body", "Arm", "LeftShin", "RightShin")}
         bones = np.asarray(self.joints)
         self.skin = {p: (bones[self.J[v]], self.W[v], self.V[v]) for p, v in self.mine.items()}

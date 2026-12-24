@@ -110,7 +110,8 @@ elbows in from too far behind. The capture is kept as `<slug>.captured.glb`.
 ## Hands and feet that skate
 
 `plant_clip.py <slug>` goes after `floor_clip.py`, on a capture whose hands or
-feet slide while they are down (plank, burpee, pike-walk). `PLANTS` in it says
+feet slide while they are down (plank, burpee, pike-walk, overhead-squat,
+kettlebell-swing, snatch). `PLANTS` in it says
 when each one is down; there it is held still, and between two places it is
 lifted over the floor. Running `floor_clip.py` again afterwards is not needed;
 to start over, convert and floor the clip again first.
@@ -125,6 +126,33 @@ is held in place and the page moves the staircase instead (stairs; `rise` and
 `run` in `src/lib/exercises/stairs.ts` are a quarter of what it prints). It goes
 before `floor_clip.py` and `plant_clip.py`, and drops the tracks the page does
 not play: one left on the old, longer clock makes a cut clip stand still.
+
+## On the wall
+
+`climb_clip.py` goes after `loop_clip.py`, on wall-climb alone. `HOLDS` in it
+says where on one flat wall each hand and foot holds and from when to when;
+there it does not move, in between it travels as captured, and the body leans
+in only as far as an arm or a leg needs. The page draws the same holds and
+closes the hands on them: keep `HOLDS` and `FACE` the same as
+`src/lib/exercises/wall-climb.ts`.
+
+## Kneecaps
+
+The figure's kneecap sits in the groove at the end of the thigh bone at every
+bend, and the quadriceps slide down the thigh and over its end with it. No clip
+has this: `tools/blender/knee_bones.py` gives each knee three helper bones and
+the page moves them from the knee's bend (`src/components/kneecap.ts`, whose
+path was fitted to these bones: 40 to 140 degrees of bend, the patella never
+nearer the femur than 1.6 mm, 12.6 mm away on average as with the leg straight).
+The tools here leave the helper bones at rest.
+
+## Equipment
+
+A body part inside a bench, a block or a bar is easy to miss from one side.
+Measure it on the page, where the equipment is: every skin point against every
+box, cylinder and sphere drawn, through the cycle (2026-12-24: thirteen pages of
+fifty-five had more than a light touch). A back or a thigh pressed on a pad
+settles where its skin is, so the pads are drawn there (0.405 for `BENCH_TOP`).
 
 ## On the floor
 

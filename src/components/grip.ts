@@ -217,9 +217,10 @@ class Arm {
 }
 
 /** The hands a page's equipment closes, and the line each of them holds, if it is not simply carried in the hand. */
-function heldBy(exercise: Exercise): { hands: Side[]; line?: "between" | "fixed" | "rope" | "shared" | "racket" } {
+function heldBy(exercise: Exercise): { hands: Side[]; line?: "between" | "fixed" | "rope" | "shared" | "racket" | "holds" } {
   const { props, scenery, anchor } = exercise;
   const both: Side[] = ["Left", "Right"];
+  if (scenery?.kind === "wall" && scenery.holds) return { hands: both, line: "holds" };
   if (props === "dumbbell") return { hands: ["Right"] };
   if (props === "dumbbells" || props === "skis" || props === "xc-skis") return { hands: both };
   if (props === "racket" || props === "paddle") return { hands: both, line: "racket" };
@@ -242,6 +243,9 @@ const HANDLEBAR = { y: 0.98, z: 0.55 };
 const HANDLE_GAP = 0.13;
 /** And on a pickleball paddle's shorter one. */
 const PADDLE_GAP = 0.1;
+
+/** How long a climbing hand takes to close on a hold or let go of it, as a share of the cycle. */
+const CLOSING = 0.03;
 
 /** Each hand on one handle held in both (a kettlebell, a woodchop's D-handle), from its middle. */
 const SHARED_HANDLE = 0.046;
@@ -271,7 +275,8 @@ export type Hold = {
 export function holdEquipment(scene: THREE.Object3D, exercise: Exercise): Hold {
   const { hands, line } = heldBy(exercise);
   const open = closeHands(scene, hands);
-  const arms = line ? hands.map((s) => new Arm(scene, s)) : [];
+  const climb = exercise.scenery?.kind === "wall" ? exercise.scenery.holds : undefined;
+  const arms = line && line !== "holds" ? hands.map((s) => new Arm(scene, s)) : [];
   const [left, right] = arms;
   const L = new THREE.Vector3();
   const R = new THREE.Vector3();
@@ -333,6 +338,12 @@ export function holdEquipment(scene: THREE.Object3D, exercise: Exercise): Hold {
       }
     },
     hold(t) {
+      // on a climbing wall the clip itself brings the hand to its hold (tools/myo/climb_clip.py): it closes there, and opens to leave
+      if (climb)
+        for (const side of hands) {
+          const near = climb.filter((h) => h.limb === `${side}Hand`).map((h) => Math.max(...[-1, 0, 1].map((k) => Math.min(t + k - h.from, h.to - t - k))));
+          open.close(side, THREE.MathUtils.smoothstep(Math.max(...near), -CLOSING, 0));
+        }
       if (!arms.length) return;
       scene.updateMatrixWorld(true);
       arms.forEach((a) => a.save());
