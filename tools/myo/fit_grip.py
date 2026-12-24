@@ -10,6 +10,12 @@ right hand; the left is its mirror. Writes src/lib/grips.json, for each grip its
 - `Left`, `Right`: the same in that hand bone's own frame, where grip.ts draws the handle, and the local rotation
   of each finger bone, which it sets.
 
+The shapes in SHAPES hold no handle: a palm flat on a surface, and a climber's hand on an edge, a pinch or a sloper. An
+edge is met by the pads of the fingers, all on one line, each finger's joints as near the shape's own angles as that
+allows. Theirs have in `design` and for each hand also `into`, the way the fingertips point, and `press`, the way the pads
+press; their `point` is where the pads press (on a flat hand the floor under the wrist, in a pinch the middle of the hold,
+on a sloper the middle of the ball).
+
 A closed hand is one pose whatever the arm does, so no clip carries it: a captured clip's own fingers, which close
 on nothing in particular, are replaced too.
 
@@ -24,6 +30,19 @@ from measure_torso import HERE, RIG, read_skinned
 # handle radius (m), its slant across the palm (degrees, toward the fingers on the thumb's side) and its tilt out of
 # the palm there (the hand is cupped: held flat across it, a handle met the little finger too early to be wrapped)
 GRIPS = {"handle": (0.016, 26.0, 16.0)}
+# knuckle, middle and end joint (degrees; below zero, bent back), and where the thumb goes
+SHAPES = {
+    "flat": None,
+    "open-hand": ((12, 38, 32), "aside"),
+    "half-crimp": ((22, 92, -8), "aside"),
+    "full-crimp": ((38, 112, -28), "over"),
+    "undercling": ((12, 20, 12), "aside"),
+    "pinch": ((48, 28, 14), "against"),
+    "sloper": None,
+}
+PINCH = 0.045  # how thick
+LINE = 0.8  # how much of the fingertips' own slant an edge is met at
+BALL = 0.115  # a sloper's radius
 OUT = os.path.join(HERE, "..", "..", "src", "lib", "grips.json")
 FINGERS = ("Index", "Middle", "Ring", "Pinky")
 FLEX_MAX = (90.0, 110.0, 75.0)  # knuckle, middle joint, end joint
@@ -208,11 +227,180 @@ def fit(J, pts, r, slant, tilt):
     return c, ax, flex, finger, thumb(tb.x)[0], tb, fun, gap, palm
 
 
+unit = lambda v: np.asarray(v, float) / np.linalg.norm(v)
+
+
+class Hand:
+    """The right hand in its rest frame, posed by angles."""
+
+    def __init__(self, J, pts):
+        self.J, self.pts = J, pts
+        self.rest = {f: math.atan2(*(J[f + "2"] - J[f + "1"])[[2, 1]] * [1, -1]) for f in FINGERS}
+        way = J["Thumb4"] - J["Thumb2"]
+        self.hinge = np.cross(way, np.array([0.8, 0.0, 0.6]))
+
+    def finger(self, f, a):
+        p, tot, out = self.J[f + "1"], -self.rest[f], []
+        for k in range(3):
+            tot += math.radians(a[k])
+            R = turn((1, 0, 0), -tot)
+            out.append((p, R))
+            p = p + R @ (self.J["%s%d" % (f, k + 2)] - self.J["%s%d" % (f, k + 1)])
+        return out, p
+
+    def thumb(self, y):
+        R = turn(y[:3], float(np.linalg.norm(y[:3])))
+        p, out = self.J["Thumb1"], []
+        for k in range(3):
+            if k:
+                R = R @ turn(self.hinge, math.radians(y[2 + k] * 10))
+            out.append((p, R))
+            p = p + R @ (self.J["Thumb%d" % (k + 2)] - self.J["Thumb%d" % (k + 1)])
+        return out, p
+
+    def skin(self, bones, name):
+        return [p + self.pts["%s%d" % (name, k + 1)] @ R.T for k, (p, R) in enumerate(bones)]
+
+    def pad(self, f, a):
+        """The middle of the end bone's palmar side, the way it points and the way it presses."""
+        bones, tip = self.finger(f, a)
+        p, R = bones[2]
+        tot = math.radians(sum(a))
+        into, press = np.array([0, -math.cos(tot), math.sin(tot)]), np.array([0, math.sin(tot), math.cos(tot)])
+        P = p + self.pts[f + "3"] @ R.T
+        mid = (p + tip) / 2
+        return mid + press * (float(((P - mid) @ press).max()) + GAP), into, press
+
+    def fit_thumb(self, cost, still=1.0):
+        best = None
+        for s in ((0, 0, 0), (0.4, 0.2, 0), (0, 0.6, 0.2), (0.3, 0.6, -0.2), (-0.3, 0.6, 0.3), (0, -0.4, 0)):
+            full = lambda y: still * (3 * float(y[:3] @ y[:3]) + 0.1 * (y[3] - 1) ** 2 + 0.1 * (y[4] - 1) ** 2) + cost(self.thumb(y))
+            m = minimize(full, np.array(s + (1.0, 1.0)), method="Powell", bounds=[(-1.1, 1.1)] * 3 + [(-1, 6), (-1, 7.5)], options={"maxiter": 60})
+            best = m if best is None or m.fun < best.fun else best
+        return self.thumb(best.x)[0], best.fun
+
+    def clear(self, bones, tip, segs):
+        """A cost for a thumb inside the fingers."""
+        j = [p for p, _ in bones] + [tip]
+        return sum(min(seg_gap(j[k], j[k + 1], a, b) - THUMB_R - FINGER_R, 0) ** 2 / 0.0005 ** 2 for k in (1, 2) for a, b in segs)
+
+
+def shape(hand, name):
+    """One of SHAPES: the turns of its bones and its design frame."""
+    J, pts, palm = hand.J, hand.pts, hand.pts[""]
+    turns, note, axis = {}, "", np.array([-1.0, 0, 0])
+    segments = lambda flex: [(a, b) for f in FINGERS for out, tip in [hand.finger(f, flex[f])] for j in [[p for p, _ in out] + [tip]] for a, b in zip(j, j[1:])]
+
+    def rest_on(depth, start, most=90):
+        """Each finger's joints, turned until its end bone lies on a surface and the others are clear of it: depth(points)
+        is how far they are outside it."""
+        flex = {}
+        for f in FINGERS:
+            def cost(x):
+                a = x * 10
+                gaps = [float(depth(P).min()) for P in hand.skin(hand.finger(f, a)[0], f)]
+                return sum(min(g + (ROOT_GIVES if k == 0 else 0), 0) ** 2 / 0.0007 ** 2 for k, g in enumerate(gaps)) + (max(gaps[2] - GAP, 0) / 0.002) ** 2 + (max(gaps[1] - GAP, 0) / 0.008) ** 2 + 0.5 * float(((a - start) / 10) @ ((a - start) / 10)) + 0.5 * ((a[2] - a[1]) / 10) ** 2
+            flex[f] = min((minimize(cost, (np.array(start) + d) / 10, method="Nelder-Mead", options={"xatol": 1e-2, "fatol": 1e-4, "maxiter": 600}) for d in (-15.0, 0.0, 15.0)), key=lambda m: m.fun).x * 10
+        return flex
+
+    if name == "flat":
+        # between the plane the heel of the hand and the knuckles both rest on and one square to the palm: on the first
+        # alone the wrist was so low that the forearm's muscles went into the floor
+        Y, Z = palm[:, 1], palm[:, 2]
+        heel, front = Y > -0.05, Y < -0.065
+        slope = min(np.linspace(-0.4, 0.4, 161), key=lambda b: abs((Z - b * Y)[heel].max() - (Z - b * Y)[front].max())) * 0.4
+        press = np.array([0, -slope, 1.0]) / math.hypot(slope, 1)
+        off = float((palm @ press).max()) - PALM_GIVES
+        depth = lambda P: off - P @ press
+        flex = rest_on(depth, np.array([12.0, 2.0, 2.0]))
+        # the thumb on it too, out to its side
+        def cost(t):
+            gaps = [float(depth(P).min()) for P in hand.skin(t[0], "Thumb")]
+            return sum(min(g, 0) ** 2 / 0.0005 ** 2 for g in gaps) + (max(gaps[2] - GAP, 0) / 0.004) ** 2 + hand.clear(*t, segments(flex))
+        th, fun = hand.fit_thumb(cost)
+        into = np.cross(np.array([1.0, 0, 0]), press)
+        into = into if into[1] < 0 else -into
+        point = press * off
+        note = "wrist %.3f above it" % off
+    elif name == "sloper":
+        front = palm[(palm[:, 1] < -0.06) & (palm[:, 1] > -0.09)]
+        top = float(front[:, 2].max()) - PALM_GIVES
+        point = np.array([float(J["Middle1"][0]), -0.07, top + BALL])
+        depth = lambda P: np.linalg.norm(P - point, axis=1) - BALL
+        flex = rest_on(depth, np.array([15.0, 20.0, 12.0]))
+        def cost(t):
+            gaps = [float(depth(P).min()) for P in hand.skin(t[0], "Thumb")]
+            return sum(min(g, 0) ** 2 / 0.0005 ** 2 for g in gaps) + (max(gaps[2] - GAP, 0) / 0.004) ** 2 + hand.clear(*t, segments(flex))
+        th, fun = hand.fit_thumb(cost)
+        into, press = np.array([0, -1.0, 0]), np.array([0, 0, 1.0])
+    else:
+        (want, thumb) = SHAPES[name]
+        want = np.array(want, float)
+        # the line the pads lie on: across the hand as the fingers' own lengths have it, or each would bend differently
+        three = np.array([hand.pad(f, want)[0] for f in ("Index", "Middle", "Ring")])
+        place = three.mean(0)
+        place[0] = np.mean([J[f + "1"][0] for f in ("Index", "Middle", "Ring")])
+        axis = np.array([-1.0, *(-np.polyfit(three[:, 0], three[:, 1:], 1)[0] * LINE)])
+        axis /= np.linalg.norm(axis)
+        _, into, press = hand.pad("Middle", want)
+        into = unit(into - axis * (into @ axis))
+        press = unit(press - axis * (press @ axis) - into * (press @ into))
+        line = lambda p: place + axis * (p[0] - place[0]) / axis[0]
+        flex = {}
+        for f in FINGERS:
+            loose = 0.25 if f == "Pinky" else 1.0
+            def cost(x):
+                a = x * 10
+                p, _, _ = hand.pad(f, a)
+                e = (p - line(p))[1:]
+                over = np.maximum(a - [90, 115, 75], 0) + np.maximum([-20, 0, -30] - a, 0)
+                return loose * float(e @ e) / 0.0015 ** 2 + ((a.sum() - want.sum()) / 6) ** 2 + 0.3 * float(((a - want) / 15) @ ((a - want) / 15)) + float(over @ over)
+            flex[f] = minimize(cost, want / 10, method="Nelder-Mead", options={"xatol": 1e-2, "fatol": 1e-4, "maxiter": 900}).x * 10
+        point = place.copy()
+        segs = segments(flex)
+        (p1, _), (p2, R2), (p3, _) = hand.finger("Index", flex["Index"])[0]
+        tip = hand.finger("Index", flex["Index"])[1]
+        pad3 = lambda t: (t[0][2][0] + t[1] * (4 if thumb == "over" else 1)) / (5 if thumb == "over" else 2)  # only its tip gets over the index
+        if thumb == "over":  # on the back of the index's end bone
+            goal, tight = (3 * p3 + tip) / 4 - hand.pad("Index", flex["Index"])[2] * (FINGER_R + THUMB_R + 0.001), 0.002
+        elif thumb == "against":  # on the other side of the hold from the first two fingers' pads
+            goal = np.mean([hand.pad(f, flex[f])[0] for f in ("Index", "Middle")], axis=0) + press * (PINCH + THUMB_R)
+            point, tight = point + press * PINCH / 2, 0.002
+        else:  # beside the index finger, taking no part
+            goal, tight = (p1 + p2) / 2 + np.array([-(FINGER_R + THUMB_R + 0.006), 0, 0]), 0.012
+        th, fun = hand.fit_thumb(lambda t: float(np.sum((pad3(t) - goal) ** 2)) / tight ** 2 + hand.clear(*t, segs), 0.3 if thumb == "aside" else 0.05)
+        note = "thumb %.1f mm from its place" % (1000 * np.linalg.norm(pad3((th, th[2][0] + th[2][1] @ (J["Thumb4"] - J["Thumb3"]))) - goal))
+        for f in FINGERS:
+            note += "; %s %.1f mm" % (f, 1000 * np.linalg.norm((lambda p: p - line(p))(hand.pad(f, flex[f])[0])))
+    for f in FINGERS:
+        for k, (_, R) in enumerate(hand.finger(f, flex[f])[0]):
+            turns["%s%d" % (f, k + 1)] = R
+    for k, (_, R) in enumerate(th):
+        turns["Thumb%d" % (k + 1)] = R
+    print("%s: %s | thumb fit %.2f | %s" % (name, ", ".join("%s %s" % (f, np.round(flex[f]).astype(int)) for f in FINGERS), fun, note))
+    return turns, {"point": point, "axis": axis, "into": into, "press": press}
+
+
 def main():
     J, pts, cb = load_hand()
     MIRROR = np.diag([-1.0, 1.0, 1.0])
     vec = lambda v: [round(float(x), 5) for x in v]
     grips = {}
+
+    def put(name, turns, design, more):
+        grips[name] = {**more, "design": {k: vec(v) for k, v in design.items()}}
+        for side, M in (("Right", np.eye(3)), ("Left", MIRROR)):
+            B = bind[side]
+            cbs = M @ cb["hand"] @ M  # the hand's rest frame -> the bind pose
+            world = {"": B[""]}
+            local = {}
+            for n, R in turns.items():
+                world[n] = cbs @ (M @ R @ M) @ cbs.T @ B[n]
+                parent = "" if n[-1] == "1" else n[:-1] + str(int(n[-1]) - 1)
+                local[n] = vec(mat_quat(world[parent].T @ world[n]))
+            grips[name][side] = {**{k: vec(B[""].T @ cbs @ M @ v) for k, v in design.items()}, "fingers": local}
+
+    bind = {side: bind_turns(side) for side in ("Right", "Left")}
     for name, (r, slant, tilt) in GRIPS.items():
         c, ax, flex, finger, th, tb, fun, gap, palm = fit(J, pts, r, slant, tilt)
         turns = {}  # each bone's turn from where the bind pose has it, in the hand's rest frame
@@ -226,17 +414,11 @@ def main():
         for k, (p, R) in enumerate(th):
             turns["Thumb%d" % (k + 1)] = R
         print("  Thumb  root %.0f deg, then %s, fit %.2f" % (math.degrees(np.linalg.norm(tb.x[:3])), np.round(tb.x[3:] * 10), tb.fun))
-        grips[name] = {"radius": r, "design": {"point": vec(c), "axis": vec(ax)}}
-        for side, M in (("Right", np.eye(3)), ("Left", MIRROR)):
-            B = bind_turns(side)
-            cbs = M @ cb["hand"] @ M  # the hand's rest frame -> the bind pose
-            world = {"": B[""]}
-            local = {}
-            for n, R in turns.items():
-                world[n] = cbs @ (M @ R @ M) @ cbs.T @ B[n]
-                parent = "" if n[-1] == "1" else n[:-1] + str(int(n[-1]) - 1)
-                local[n] = vec(mat_quat(world[parent].T @ world[n]))
-            grips[name][side] = {"point": vec(B[""].T @ cbs @ M @ c), "axis": vec(B[""].T @ cbs @ M @ ax), "fingers": local}
+        put(name, turns, {"point": c, "axis": ax}, {"radius": r})
+    hand = Hand(J, pts)
+    for name in SHAPES:
+        turns, design = shape(hand, name)
+        put(name, turns, design, {"radius": BALL} if name == "sloper" else {"width": PINCH} if name == "pinch" else {})
     json.dump(grips, open(OUT, "w"), indent=1)
     print("wrote", os.path.normpath(OUT))
 

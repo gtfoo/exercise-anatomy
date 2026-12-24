@@ -4,6 +4,10 @@ import grips from "@/lib/grips.json";
 
 export type Side = "Left" | "Right";
 
+/** The hands fit_grip.py shapes. */
+type Shape = keyof typeof grips;
+const SHAPES = Object.keys(grips) as Shape[];
+
 /** The bones of a hand's fingers and thumb, which a grip holds still. */
 const DIGIT = /^mixamorig(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)[123]\./;
 
@@ -11,17 +15,17 @@ const DIGIT = /^mixamorig(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)[123]\./
  * Close the given hands on what they hold (tools/myo/fit_grip.py): the
  * fingers' rotations are set once, since a grip is the same pose whatever
  * the arm does. `close` sets how far one hand is closed, from the pose it
- * was found in (0) to the grip (1); `restore` opens them all.
+ * was found in (0) to the grip (1), one of a climber's if named; `restore` opens them all.
  */
 function closeHands(scene: THREE.Object3D, hands: readonly Side[]) {
-  const digits: { side: Side; bone: THREE.Object3D; open: THREE.Quaternion; grip: THREE.Quaternion }[] = [];
+  const digits: { side: Side; bone: THREE.Object3D; open: THREE.Quaternion; grip: Partial<Record<Shape, THREE.Quaternion>> }[] = [];
   for (const side of hands)
-    for (const [digit, q] of Object.entries(grips.handle[side].fingers)) {
+    for (const digit of Object.keys(grips.handle[side].fingers) as (keyof typeof grips.handle.Left.fingers)[]) {
       const bone = scene.getObjectByName(`mixamorig${side}Hand${digit}`);
-      if (bone) digits.push({ side, bone, open: bone.quaternion.clone(), grip: new THREE.Quaternion().fromArray(q) });
+      if (bone) digits.push({ side, bone, open: bone.quaternion.clone(), grip: Object.fromEntries(SHAPES.map((s) => [s, new THREE.Quaternion().fromArray(grips[s][side].fingers[digit])])) });
     }
-  const close = (side: Side, w: number) => {
-    for (const d of digits) if (d.side === side) d.bone.quaternion.slerpQuaternions(d.open, d.grip, w);
+  const close = (side: Side, w: number, shape: Shape = "handle") => {
+    for (const d of digits) if (d.side === side) d.bone.quaternion.slerpQuaternions(d.open, d.grip[shape]!, w);
   };
   for (const side of hands) close(side, 1);
   return {
@@ -341,8 +345,9 @@ export function holdEquipment(scene: THREE.Object3D, exercise: Exercise): Hold {
       // on a climbing wall the clip itself brings the hand to its hold (tools/myo/climb_clip.py): it closes there, and opens to leave
       if (climb)
         for (const side of hands) {
-          const near = climb.filter((h) => h.limb === `${side}Hand`).map((h) => Math.max(...[-1, 0, 1].map((k) => Math.min(t + k - h.from, h.to - t - k))));
-          open.close(side, THREE.MathUtils.smoothstep(Math.max(...near), -CLOSING, 0));
+          const near = climb.filter((h) => h.limb === `${side}Hand`).map((h) => ({ shape: h.grip, by: Math.max(...[-1, 0, 1].map((k) => Math.min(t + k - h.from, h.to - t - k))) }));
+          const at = near.reduce((a, b) => (b.by > a.by ? b : a));
+          open.close(side, THREE.MathUtils.smoothstep(at.by, -CLOSING, 0), at.shape);
         }
       if (!arms.length) return;
       scene.updateMatrixWorld(true);

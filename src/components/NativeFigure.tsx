@@ -4,11 +4,13 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import type { Exercise } from "@/lib/exercises/types";
 import { useViewer } from "@/lib/store";
 import { bindMaterials, paintMaterials, partView, viewFor, type FigureMaterials } from "./figureMaterials";
 import { nerveOf } from "@/lib/nerves";
 import hashes from "@/lib/model-hashes.json";
+import grips from "@/lib/grips.json";
 import { gripPoints, held, handleApex, holdEquipment, placeInHand, type Hold as Grip } from "./grip";
 import { kneecaps } from "./kneecap";
 
@@ -603,8 +605,9 @@ const HOLD_COLOURS = ["#c2603f", "#3f7fbf", "#6aa84f", "#d4a017", "#8e5fa8"];
  * Draws a climbing wall's holds (src/lib/holds.json; tools/myo/climb_clip.py puts the limbs on them) into `group`: for a hand
  * a jug, a rounded rung standing out from its base for the fingers to close round, and for a foot a step under the
  * ball of the foot and the toes; two feet or two hands side by side share one. A foot's
- * top hooks round the side of a horn; a smear is only a scuff on the wall; a palm presses on the wall's own top. Returns
- * the remover.
+ * top hooks round the side of a horn; a smear is only a scuff on the wall; a palm presses on the wall's own top. A hold taken
+ * with one of a climber's grips is a ball for a sloper, an upright block for a pinch, and else an edge whose flat side faces
+ * the fingertips. Returns the remover.
  */
 function placeHolds(group: THREE.Group, holds: NonNullable<Extract<NonNullable<Exercise["scenery"]>, { kind: "wall" }>["holds"]>, front: number): () => void {
   const ball = new THREE.SphereGeometry(1, 24, 16);
@@ -612,7 +615,7 @@ function placeHolds(group: THREE.Group, holds: NonNullable<Extract<NonNullable<E
   const materials = HOLD_COLOURS.map((color) => new THREE.MeshStandardMaterial({ color, roughness: 0.85 }));
   const steps = new Set<string>();
   const scuff = new THREE.MeshStandardMaterial({ color: "#6f675d", roughness: 1 });
-  holds.forEach(({ limb, at: [x, y, z], part, size }, i) => {
+  holds.forEach(({ limb, at: [x, y, z], part, size, grip, into, press }, i) => {
     if (y < 0.05 || part === "palm") return; // standing on the floor, or on the wall itself
     const foot = limb.endsWith("Foot");
     const place = `${foot} ${x} ${y}`;
@@ -623,8 +626,26 @@ function placeHolds(group: THREE.Group, holds: NonNullable<Extract<NonNullable<E
     for (const at of beside) steps.add(`${foot} ${at} ${y}`);
     const middle = (from + to) / 2;
     const material = part === "smear" ? scuff : materials[i % materials.length];
-    const base = new THREE.Mesh(ball, material);
+    const base = new THREE.Mesh<THREE.BufferGeometry>(ball, material);
     group.add(base);
+    if (grip && into && press) {
+      if (grip === "sloper") {
+        base.position.set(x, y, z);
+        base.scale.setScalar(grips.sloper.radius);
+        return;
+      }
+      const down = new THREE.Vector3(press[0], press[1], 0).normalize();
+      const along = new THREE.Vector3(down.y, -down.x, 0);
+      const turn = new THREE.Matrix4().makeBasis(along, down, new THREE.Vector3(0, 0, 1));
+      const out = grip === "pinch" ? z - 0.04 : z - (size === "edge" ? 0.004 : 0.013);
+      const [long, thick] = grip === "pinch" ? [0.2, grips.pinch.width] : size === "edge" ? [0.13, 0.022] : [0.14, 0.04];
+      const block = new RoundedBoxGeometry(long, thick, 2 * (front - out), 4, size === "edge" ? 0.004 : 0.009);
+      geos.push(block);
+      base.geometry = block;
+      base.setRotationFromMatrix(turn);
+      base.position.set(x, y, front).addScaledVector(down, grip === "pinch" ? 0 : thick / 2);
+      return;
+    }
     if (part === "smear") {
       base.position.set(x, y, front);
       base.scale.set(0.045, 0.075, 0.002);

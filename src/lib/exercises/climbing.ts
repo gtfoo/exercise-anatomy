@@ -532,3 +532,191 @@ export const handMatch = climb(
     m("soleus", "Soleus", "Legs", "synergist", "Holds the heels level on the footholds.", HELD(0.65, 0.45), HELD(0.5, 0.45)),
   ],
 );
+
+// The grips: the right hand off its jug at 0.08, on the hold 0.24-0.73 with the weight on it from 0.36 to 0.62, and back.
+const TAKE_PHASES = [
+  { name: "reach", t0: 0, t1: 0.24 },
+  { name: "load", t0: 0.24, t1: 0.36 },
+  { name: "hold", t0: 0.36, t1: 0.62 },
+  { name: "return", t0: 0.62, t1: 1 },
+];
+/** The right side: working at `v` once the weight is on the hold. */
+const LOADED = (v: number, rest = 0.4) => t([0, rest], [0.06, rest], [0.1, 0.12], [0.21, 0.15], [0.26, v * 0.75], [0.36, v], [0.62, v], [0.72, v * 0.75], [0.77, 0.12], [0.88, 0.15], [0.93, rest], [1, rest]);
+/** The left: more while the right hand is off, less once that takes its share. */
+const SHARES = (v: number) => t([0, v * 0.65], [0.08, v * 0.9], [0.18, v], [0.26, v * 0.8], [0.36, v * 0.55], [0.62, v * 0.55], [0.72, v * 0.8], [0.8, v], [0.9, v * 0.9], [1, v * 0.65]);
+/** Rising to `v` with the load, without letting go in between. */
+const WITH_LOAD = (v: number, rest = 0.2) => t([0, rest], [0.24, rest + (v - rest) * 0.3], [0.36, v], [0.62, v], [0.73, rest + (v - rest) * 0.3], [1, rest]);
+
+/** What every grip asks of the arm: `fingers` how hard the hold is to keep, `elbow` and `back` how much they pull. */
+const gripping = (fingers: number, fingersNote: string, wrist: number, wristNote: string, elbow = 0.5, back = 0.65): MuscleActivation[] => [
+  m("forearm-flexors", "Forearm flexors", "Forearm", "prime-mover", fingersNote, SHARES(0.75), LOADED(fingers, 0.5)),
+  m("forearm-extensors", "Forearm extensors", "Forearm", "synergist", wristNote, SHARES(0.45), LOADED(wrist, 0.3)),
+  m("latissimus-dorsi", "Latissimus dorsi", "Pull", "synergist", "Carries the body from the arm that holds.", SHARES(0.7), LOADED(back)),
+  m("biceps-brachii", "Biceps brachii", "Arms", "synergist", "Keeps the elbow from opening under the load.", SHARES(0.55), LOADED(elbow, 0.3)),
+  m("brachialis", "Brachialis", "Arms", "synergist", "Elbow flexion under the biceps.", SHARES(0.55), LOADED(elbow, 0.3)),
+  m("lower-trapezius", "Lower trapezius", "Shoulders", "stabiliser", "Holds the shoulder blade down, so the body does not hang on the joint.", SHARES(0.55), LOADED(0.55, 0.3)),
+];
+const steady = (centred = 0.45): MuscleActivation[] => [
+  m("infraspinatus", "Infraspinatus", "Shoulders", "stabiliser", "Keeps the head of the arm bone centred.", SHARES(0.45), LOADED(centred, 0.3)),
+  m("rectus-abdominis", "Rectus abdominis", "Trunk", "stabiliser", "Keeps the hips in, so the feet carry their share.", FLAT(0.35)),
+  m("vastus-lateralis", "Vastus lateralis", "Legs", "synergist", "Holds the knees; the more the legs carry, the less the fingers must.", FLAT(0.4)),
+  m("soleus", "Soleus", "Legs", "synergist", "Holds the heels level on the footholds.", FLAT(0.4)),
+];
+/** Close behind the right hand, over the shoulder. */
+const AT_HAND = (x: number, y: number): Exercise["camera"] => ({ position: [x - 0.95, y + 0.25, -0.85], target: [x + 0.08, y - 0.14, 0.38] });
+
+export const openHand = climb(
+  "open-hand",
+  "Open hand grip",
+  6000,
+  AT_HAND(-0.33, 2.06),
+  "The fingers draped over an edge with the middle joints only a little bent, so that the hand hangs from the end pads and the thumb does nothing. It feels weaker than a crimp at first, and is the gentler of the two on the finger joints and pulleys.",
+  TAKE_PHASES,
+  [
+    ...gripping(0.85, "Right: the deep finger flexor, whose tendons run to the fingertips, does most of the holding with the fingers this open.", 0.5, "Steady the wrist against the pull of the finger flexors."),
+    ...steady(),
+  ],
+);
+
+export const halfCrimp = climb(
+  "half-crimp",
+  "Half crimp",
+  6000,
+  AT_HAND(-0.33, 2.06),
+  "On a small edge, the middle joints of the fingers bent to about a right angle and the end pads flat on the hold; the thumb stays off. The usual grip for small holds, and a common one for finger strength training.",
+  TAKE_PHASES,
+  [
+    ...gripping(0.95, "Right: hold the middle joints at a right angle against the load. The superficial flexor, which ends at the middle bones, shares the work with the deep one.", 0.65, "Bend the wrist back a little, which gives the finger flexors a better length to pull from.", 0.55),
+    ...steady(),
+  ],
+);
+
+export const fullCrimp = climb(
+  "full-crimp",
+  "Full crimp",
+  6000,
+  AT_HAND(-0.33, 2.06),
+  "The middle joints sharply bent, the end joints pressed back past straight, and the thumb brought over the index finger to lock it. It holds the smallest edges, and it loads the pulleys that keep the tendons against the finger bones more than any other grip: the classic pulley injury comes from it.",
+  TAKE_PHASES,
+  [
+    ...gripping(1, "Right: hold the sharply bent fingers against the load, and the thumb down over the index. The tendons turn hard round the bent middle joints, which is what strains the pulleys.", 0.75, "Hold the wrist bent back behind the crimp.", 0.6),
+    ...steady(),
+  ],
+);
+
+export const pinch = climb(
+  "pinch",
+  "Pinch grip",
+  6000,
+  AT_HAND(-0.4, 2.0),
+  "The hold squeezed between the thumb on one side and the fingers on the other. It is the one grip that depends on the thumb. The small thumb muscles in the palm, which do much of that work, are not coloured on this figure.",
+  TAKE_PHASES,
+  [
+    ...gripping(0.9, "Right: press the fingers toward the thumb; the long thumb flexor, also in the forearm, presses back.", 0.7, "Stop the wrist from bending as the fingers and thumb squeeze."),
+    m("brachioradialis", "Brachioradialis", "Forearm", "synergist", "Right: holds the forearm half turned, thumb side up, as it helps bend the elbow.", SHARES(0.35), LOADED(0.55, 0.25)),
+    ...steady(),
+  ],
+);
+
+export const sloper = climb(
+  "sloper",
+  "Sloper",
+  6000,
+  AT_HAND(-0.24, 1.96),
+  "A rounded hold with no edge to pull on: the open palm and all the fingers laid over it, held by friction alone. The body hangs low and straight below it, because friction needs the pull to press the hand onto the hold.",
+  TAKE_PHASES,
+  [
+    ...gripping(0.8, "Right: press the whole hand onto the hold and keep the wrist from peeling open.", 0.6, "Stiffen the wrist from behind, so that the palm stays on the hold.", 0.35, 0.75),
+    m("subscapularis", "Subscapularis", "Shoulders", "synergist", "Right: turns the arm in, which keeps the palm pressed down on the hold.", SHARES(0.3), LOADED(0.5, 0.2)),
+    ...steady(0.5),
+  ],
+);
+
+export const gaston = climb(
+  "gaston",
+  "Gaston",
+  6000,
+  { position: [-1.5, 2.0, -1.9], target: [-0.1, 1.5, 0.25] },
+  "An upright edge in front of the body, taken with the thumb down and the elbow out and pushed away to the side, as if opening a sliding door. The shoulder is turned in and lifted out to the side, a weak position that many shoulders do not like.",
+  TAKE_PHASES,
+  [
+    m("posterior-deltoid", "Posterior deltoid", "Shoulders", "prime-mover", "Right: pushes the elbow out and back, which presses the fingers against the edge.", FLAT(0.2), WITH_LOAD(0.95)),
+    m("middle-deltoid", "Middle deltoid", "Shoulders", "prime-mover", "Right: holds the elbow up and out to the side.", FLAT(0.2), WITH_LOAD(0.8, 0.25)),
+    m("infraspinatus", "Infraspinatus", "Shoulders", "prime-mover", "Right: turns the arm outward against the hold and keeps the joint centred while it is turned in.", SHARES(0.45), WITH_LOAD(0.9, 0.3)),
+    m("teres-minor", "Teres minor", "Shoulders", "synergist", "Right: turns the arm outward with infraspinatus.", FLAT(0.25), WITH_LOAD(0.8, 0.25)),
+    m("rhomboids", "Rhomboids", "Shoulders", "synergist", "Right: draw the shoulder blade back to give the arm something to push from.", FLAT(0.3), WITH_LOAD(0.75)),
+    m("middle-trapezius", "Middle trapezius", "Shoulders", "synergist", "Right: draws the shoulder blade back with the rhomboids.", FLAT(0.3), WITH_LOAD(0.75)),
+    m("triceps-long-head", "Triceps, long head", "Arms", "synergist", "Right: opens the elbow as the hand presses outward.", FLAT(0.15), WITH_LOAD(0.5, 0.15)),
+    m("forearm-flexors", "Forearm flexors", "Forearm", "synergist", "Keep the fingers hooked on the edge.", SHARES(0.8), LOADED(0.75, 0.5)),
+    m("forearm-extensors", "Forearm extensors", "Forearm", "synergist", "Hold the wrist against the sideways push.", SHARES(0.5), LOADED(0.65, 0.3)),
+    m("latissimus-dorsi", "Latissimus dorsi", "Pull", "synergist", "Left: carries the weight that the gaston cannot.", SHARES(0.85), FLAT(0.25)),
+    m("external-obliques", "External obliques", "Trunk", "stabiliser", "Stop the body from turning away from the push.", WITH_LOAD(0.55, 0.3)),
+    m("vastus-lateralis", "Vastus lateralis", "Legs", "synergist", "Holds the knees; the legs carry most of the weight here.", FLAT(0.5)),
+    m("soleus", "Soleus", "Legs", "synergist", "Holds the heels level on the footholds.", FLAT(0.45)),
+  ],
+);
+
+// The hand turns over from palm down to palm up on the way, which takes it longer: off at 0.05, on 0.32-0.71, loaded from 0.42.
+const SLOW_PHASES = [
+  { name: "reach", t0: 0, t1: 0.32 },
+  { name: "load", t0: 0.32, t1: 0.42 },
+  { name: "hold", t0: 0.42, t1: 0.62 },
+  { name: "return", t0: 0.62, t1: 1 },
+];
+const SLOWER: [number, number][] = [[0, 0], [0.08, 0.05], [0.24, 0.32], [0.36, 0.42], [0.62, 0.62], [0.73, 0.71], [0.91, 0.95], [1, 1]];
+const later = (muscles: MuscleActivation[]): MuscleActivation[] => {
+  const at = (x: number) => {
+    const i = Math.max(1, SLOWER.findIndex(([a]) => a >= x));
+    const [[a, p], [b, q]] = [SLOWER[i - 1], SLOWER[i]];
+    return p + ((q - p) * (x - a)) / (b - a);
+  };
+  const move = (c: readonly CurvePoint[]): CurvePoint[] => c.map(([x, v]) => [at(x), v]);
+  return muscles.map((x) => ({ ...x, curve: move(x.curve), ...(x.right ? { right: move(x.right) } : {}) }));
+};
+
+export const undercling = climb(
+  "undercling",
+  "Undercling",
+  6600,
+  { position: [-1.7, 1.7, -1.7], target: [-0.1, 1.3, 0.2] },
+  "A hold that faces down, taken from below with the palm up, near the waist. The hand pulls up and out while the feet push in and down, and the two together keep the body on the wall. It gets stronger as the feet come up and the hold comes closer to the hips.",
+  SLOW_PHASES,
+  later([
+    m("biceps-brachii", "Biceps brachii", "Arms", "prime-mover", "Right: pulls up with the palm turned up, the position in which it is strongest.", SHARES(0.55), LOADED(0.95, 0.3)),
+    m("brachialis", "Brachialis", "Arms", "prime-mover", "Right: bends the elbow with the biceps.", SHARES(0.55), LOADED(0.9, 0.3)),
+    m("forearm-flexors", "Forearm flexors", "Forearm", "synergist", "Right: curl the fingers up under the edge and hold the wrist level.", SHARES(0.8), LOADED(0.75, 0.5)),
+    m("forearm-extensors", "Forearm extensors", "Forearm", "stabiliser", "Steady the wrist.", SHARES(0.45), LOADED(0.4, 0.3)),
+    m("anterior-deltoid", "Anterior deltoid", "Shoulders", "synergist", "Right: lifts the upper arm forward, pulling up on the hold.", FLAT(0.2), WITH_LOAD(0.65)),
+    m("latissimus-dorsi", "Latissimus dorsi", "Pull", "synergist", "Left: carries the body from the high hand.", SHARES(0.75), LOADED(0.4, 0.4)),
+    m("rhomboids", "Rhomboids", "Shoulders", "synergist", "Right: hold the shoulder blade back against the pull.", FLAT(0.3), WITH_LOAD(0.65)),
+    m("middle-trapezius", "Middle trapezius", "Shoulders", "synergist", "Right: holds the shoulder blade back with the rhomboids.", FLAT(0.3), WITH_LOAD(0.6)),
+    m("erector-spinae", "Erector spinae", "Trunk", "stabiliser", "Holds the back straight between the lifting hand and the pushing feet.", WITH_LOAD(0.6, 0.3)),
+    m("gluteus-maximus", "Gluteus maximus", "Legs", "synergist", "Pushes the feet into the wall.", WITH_LOAD(0.65, 0.35)),
+    m("vastus-lateralis", "Vastus lateralis", "Legs", "synergist", "Straightens the knees to press the feet on.", WITH_LOAD(0.7, 0.4)),
+    m("soleus", "Soleus", "Legs", "synergist", "Holds the heels level under the push.", WITH_LOAD(0.6, 0.4)),
+  ]),
+);
+
+export const sidepull = climb(
+  "sidepull",
+  "Sidepull",
+  6000,
+  { position: [-1.7, 2.0, -2.0], target: [-0.15, 1.5, 0.25] },
+  "An edge out to the side, its good side facing away from the body, pulled inward. It holds only while the body leans the other way: the lean and the opposite foot do much of the work, and the arm can stay nearly straight.",
+  TAKE_PHASES,
+  [
+    m("latissimus-dorsi", "Latissimus dorsi", "Pull", "prime-mover", "Right: draws the arm in toward the body, against the lean.", SHARES(0.7), LOADED(0.85)),
+    m("posterior-deltoid", "Posterior deltoid", "Shoulders", "synergist", "Right: pulls the upper arm back.", FLAT(0.2), WITH_LOAD(0.7)),
+    m("rhomboids", "Rhomboids", "Shoulders", "synergist", "Right: draw the shoulder blade toward the spine.", FLAT(0.3), WITH_LOAD(0.75)),
+    m("middle-trapezius", "Middle trapezius", "Shoulders", "synergist", "Right: draws the shoulder blade back with the rhomboids.", FLAT(0.3), WITH_LOAD(0.7)),
+    m("biceps-brachii", "Biceps brachii", "Arms", "synergist", "Right: keeps the elbow from being pulled straight.", SHARES(0.55), LOADED(0.65, 0.3)),
+    m("brachialis", "Brachialis", "Arms", "synergist", "Elbow flexion under the biceps.", SHARES(0.55), LOADED(0.65, 0.3)),
+    m("forearm-flexors", "Forearm flexors", "Forearm", "synergist", "Keep the fingers hooked on the edge.", SHARES(0.75), LOADED(0.8, 0.5)),
+    m("forearm-extensors", "Forearm extensors", "Forearm", "stabiliser", "Steady the wrist behind the pull.", SHARES(0.45), LOADED(0.5, 0.3)),
+    m("infraspinatus", "Infraspinatus", "Shoulders", "stabiliser", "Keeps the head of the arm bone centred.", SHARES(0.45), LOADED(0.55, 0.3)),
+    m("external-obliques", "External obliques", "Trunk", "synergist", "Hold the lean: the trunk is stretched between the pulling hand and the opposite foot.", WITH_LOAD(0.5, 0.3), WITH_LOAD(0.65, 0.3)),
+    m("gluteus-medius", "Gluteus medius", "Legs", "synergist", "Moves the hips out over the opposite foot and holds them there.", WITH_LOAD(0.7, 0.3), WITH_LOAD(0.4, 0.3)),
+    m("vastus-lateralis", "Vastus lateralis", "Legs", "synergist", "Left: carries most of the weight on that foot.", WITH_LOAD(0.65, 0.4), WITH_LOAD(0.35, 0.4)),
+    m("soleus", "Soleus", "Legs", "synergist", "Left: holds the heel level under the weight.", WITH_LOAD(0.65, 0.4), WITH_LOAD(0.35, 0.4)),
+  ],
+);

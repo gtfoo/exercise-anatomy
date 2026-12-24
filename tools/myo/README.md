@@ -145,10 +145,23 @@ hook, drawn as a horn beside it), `smear` (the sole on bare wall) or `palm` (fla
 on the wall's top, placed by the wrist, with the push-up's fingers). Without one it is
 the ball of the foot or the grip; `size: "edge"` draws a thin foothold.
 
+A hand hold with a `grip` is taken with one of `fit_grip.py`'s climbing hands: `into`
+is the way the fingertips point, `press` the way they press (down on an edge, inward
+on a sidepull, outward on a gaston, up on an undercling), and the page draws the hold
+square to that. Without one it is a jug. `take()` in `designed_clip.py` is the whole
+movement: off the jug, onto the hold, the weight onto it, and back.
+
 What to look for in a new one: a knee that turns in passes between the hips and
 the wall, never out and round behind, so the hips come out and up for it; the shoulders turn about half as
 far as the hips, or the reaching arm ends up behind the back; an elbow's
 direction must not run along the arm, or the arm spins.
+
+## Palms
+
+`palm_clip.py <slug>` runs last on a designed clip whose hands press on the floor (or
+on something in its `TOP`): the fingers flat, the hand level, the wrist down until the
+palm touches. Without it the fingers keep the droop they were modelled in and prop the
+hand up. A clip solved and converted again needs it again.
 
 ## Kneecaps
 

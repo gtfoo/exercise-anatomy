@@ -4176,6 +4176,19 @@ def turned_by(ypr):
     return qmul(q_axis([0, 1, 0], ypr[0] * DEG), qmul(q_axis([0, 0, 1], ypr[2] * DEG), rx(ypr[1] * DEG)))
 
 
+GRIPPED = ("open-hand", "half-crimp", "full-crimp", "pinch", "sloper", "undercling")
+
+
+def grip_hand(shape, into, press):
+    """The right hand's turn with the fingertips of one of fit_grip.py's SHAPES pointing along `into` and pressing along
+    `press`, and where from the wrist it holds."""
+    d = GRIP[shape]["design"]
+    z = np.array(into, float) / np.linalg.norm(into)
+    p = np.array(press, float) - np.dot(press, z) * z
+    p = p / np.linalg.norm(p)
+    return np.column_stack([z, p, np.cross(z, p)]) @ np.column_stack([d["into"], d["press"], d["axis"]]).T, np.array(d["point"])
+
+
 def climb_pose(k):
     q = all_ident()
     pelvis, trunk, head = turned_by(k["pelvis"]), turned_by(k["trunk"]), turned_by(k["head"])
@@ -4197,8 +4210,17 @@ def climb_pose(k):
                 H[S], wrist[S] = _qmat(flat_palm(0)), grip
                 continue
             way = (grip - sh) / np.linalg.norm(grip - sh) + np.array([0.0, 0.35, 0.35])
-            H[S] = handle_hand((1.0, 0.0, 0.0), way * m)
-            wrist[S] = grip - (H[S] @ np.array(GRIP["handle"]["design"]["point"])) * m
+            H[S], point = handle_hand((1.0, 0.0, 0.0), way * m), np.array(GRIP["handle"]["design"]["point"])
+            on = min(max(k["gripR"], 0.0), 1.0) if S == "R" else 0.0
+            if on > 0:  # from a jug to one of the climbing grips
+                there, at_grip = grip_hand(GRIPPED[int(round(k["shape"]))], k["intoR"], k["pressR"])
+                a, c = q_from_matrix(H[S]), q_from_matrix(there)
+                if k["turned"]:  # from palm down to palm up, by way of the thumb up: the straight way round spun the forearm
+                    b = q_from_matrix(grip_hand("open-hand", (0.99, 0.09, 0.09), (0.13, -0.7, -0.7))[0])
+                    a, c = q_slerp(a, b, on), q_slerp(b, c, on)
+                H[S] = _qmat(q_slerp(a, c, on))
+                point = point * (1 - on) + at_grip * on
+            wrist[S] = grip - (H[S] @ point) * m
     for _ in range(25):  # the hips give way before a hand or a foot would leave its hold
         root, at = root_for_hip(hips, pelvis)
         hold(at)
@@ -4230,7 +4252,7 @@ def climb_pose(k):
 BAR_Z, TOE_Z = CLIMB_FACE - 0.085, CLIMB_FACE - 0.075
 # square to the wall on two feet, the knees turned out and the arms long
 CLIMB_READY = dict(hips=(0.0, 1.03, 0.17), pelvis=(0, 0, 0), trunk=(0, 4, 0), head=(0, -14, 0),
-                   footL=(0.28, 0.42, TOE_Z), footR=(-0.12, 0.42, TOE_Z), turnL=(28, -4, 0), turnR=(-28, -4, 0), heelL=0, heelR=0, topL=0, topR=0, palm=0,
+                   footL=(0.28, 0.42, TOE_Z), footR=(-0.12, 0.42, TOE_Z), turnL=(28, -4, 0), turnR=(-28, -4, 0), heelL=0, heelR=0, topL=0, topR=0, palm=0, shape=0, gripR=0, turned=0, intoR=(0, 0, 1), pressR=(0, -1, 0),
                    kneeL=(1.0, 0.25, 0.15), kneeR=(-1.0, 0.25, 0.15), elbowL=(1.0, -0.35, 0.0), elbowR=(-1.0, -0.35, 0.0))
 
 
@@ -4261,6 +4283,22 @@ MANTLE_TOP, PALM_UP = 1.50, 0.055  # the wall's top, and the wrist over it with 
 def hang(y, x=0.0):
     """Hanging by the hands with the hips at (x, y), the knees a little bent and the feet behind."""
     return dict(hips=(x, y, 0.19), footL=(0.09 + x * 0.6, y - 0.74, 0.02), footR=(-0.09 + x * 0.6, y - 0.74, 0.02))
+
+
+def take(shape, at, into, press, load, jug=(-0.26, 1.72, BAR_Z), by=None, elbow=None, when=(0.08, 0.24, 0.36), lean=0.05, **first):
+    """The right hand from a jug to a hold taken with one of the climbing grips, the weight moved onto it (`load`), and
+    back. `by` is where the hand passes, `elbow` where the elbow points once it is there, `when` it leaves the jug, is on the
+    hold and has the weight, `lean` how far the hips are to the left for the reach."""
+    start = dict(dict(hips=(lean - 0.03, 1.03, 0.17), footL=(0.18, 0.42, TOE_Z), footR=(-0.20, 0.42, TOE_Z), handL=(0.20, 2.02, BAR_Z), handR=jug, shape=GRIPPED.index(shape), intoR=into, pressR=press), **first)
+    by = by or tuple((a + b) / 2 for a, b in zip(jug[:2], at[:2])) + (0.33,)
+    turned = {"elbowR": elbow} if elbow else {}
+    return climb_and_back(
+        start,
+        (when[0], dict(hips=(lean, 1.04, 0.17))),
+        ((when[0] + when[1]) / 2, dict(handR=by, gripR=0.5, **{n: tuple((a + b) / 2 for a, b in zip((-1.0, -0.35, 0.0), v)) for n, v in turned.items()})),
+        (when[1], dict(handR=at, gripR=1, **turned)),
+        (when[2], load),
+        (0.62, {}))
 
 
 CLIMBS = {
@@ -4439,6 +4477,15 @@ CLIMBS = {
         (0.38, dict(hips=(0.09, 1.08, 0.19), trunk=(0, 3, -5), handL=(0.32, 2.16, 0.32), head=(12, -18, -3))),
         (0.46, dict(hips=(0.12, 1.10, 0.20), trunk=(0, 2, -8), handL=(0.46, 2.18, BAR_Z), head=(18, -20, -4))),
         (0.60, {})),
+    # The grips: fit_grip.py's SHAPES, each taken with the right hand and loaded.
+    "open-hand": take("open-hand", (-0.33, 2.06, 0.482), (0, 0, 1), (0, -1, 0), dict(hips=(-0.07, 1.0, 0.15), trunk=(0, 5, 2), head=(-10, -14, 0)), elbow=(-0.35, -0.8, 0.5)),
+    "half-crimp": take("half-crimp", (-0.33, 2.06, 0.484), (0, 0, 1), (0, -1, 0), dict(hips=(-0.07, 1.0, 0.16), trunk=(0, 4, 2), head=(-10, -14, 0)), elbow=(-0.35, -0.8, 0.5)),
+    "full-crimp": take("full-crimp", (-0.33, 2.06, 0.485), (0, 0, 1), (0, -1, 0), dict(hips=(-0.07, 1.02, 0.17), trunk=(0, 3, 2), head=(-10, -14, 0)), elbow=(-0.35, -0.8, 0.5)),
+    "pinch": take("pinch", (-0.46, 1.98, 0.45), (0, 0, 1), (0.4, -0.92, 0), dict(hips=(-0.07, 1.0, 0.15), trunk=(0, 5, 2), head=(-10, -14, 0)), elbow=(-0.2, -0.9, 0.5)),
+    "sloper": take("sloper", (-0.24, 1.98, 0.47), (0, 0.62, 0.78), (0, -0.78, 0.62), dict(hips=(-0.08, 0.95, 0.10), trunk=(0, 7, 2), head=(-10, -10, 0)), by=(-0.24, 1.92, 0.26)),
+    "gaston": take("open-hand", (-0.1, 1.7, 0.482), (0, 0, 1), (-0.97, -0.25, 0), dict(hips=(0.05, 1.04, 0.15), pelvis=(-8, 0, 0), trunk=(-10, 4, 0), head=(-8, -4, 0)), by=(-0.24, 1.86, 0.28), elbow=(-1.0, 0.15, -0.5), jug=(-0.24, 2.0, BAR_Z)),
+    "undercling": take("undercling", (-0.22, 1.3, 0.478), (0, 0.25, 0.97), (0, 0.97, -0.25), dict(hips=(0.0, 1.12, 0.13), trunk=(0, 6, 0), head=(0, -14, 0)), by=(-0.34, 1.64, 0.22), elbow=(-0.45, -0.8, -0.8), turned=1, when=(0.05, 0.32, 0.42), jug=(-0.20, 1.98, BAR_Z)),
+    "sidepull": take("open-hand", (-0.52, 1.8, 0.482), (0, 0, 1), (0.8, -0.6, 0), dict(hips=(0.13, 1.02, 0.15), trunk=(6, 5, -7), head=(-22, -8, -3)), by=(-0.38, 1.90, 0.30), jug=(-0.20, 1.98, BAR_Z), elbow=(-0.5, -0.9, 0.2), lean=0.12),
 }
 
 

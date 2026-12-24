@@ -18,7 +18,7 @@ import { bicycleCrunch } from "./bicycle-crunch";
 import { sprint } from "./sprint";
 import { stairs } from "./stairs";
 import { wallClimb } from "./wall-climb";
-import { backstep, campus, deadpoint, dropKnee, dyno, edging, flagging, footSwap, handMatch, heelHook, mantling, rockOver, smearing, toeHook } from "./climbing";
+import { backstep, campus, deadpoint, dropKnee, dyno, edging, flagging, footSwap, handMatch, heelHook, mantling, rockOver, smearing, toeHook, openHand, halfCrimp, fullCrimp, pinch, sloper, gaston, undercling, sidepull } from "./climbing";
 import { plank } from "./plank";
 import { cycling } from "./cycling";
 import { boatPose, crowPose, sidePlank, warrior3, wheelPose } from "./yoga";
@@ -93,6 +93,14 @@ export const exercises: readonly Exercise[] = [
   campus,
   mantling,
   handMatch,
+  openHand,
+  halfCrimp,
+  fullCrimp,
+  pinch,
+  sloper,
+  gaston,
+  undercling,
+  sidepull,
   // Weights
   bicepCurl,
   lateralRaise,

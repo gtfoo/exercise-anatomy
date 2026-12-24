@@ -12,12 +12,19 @@ letter and a one-line task strands the *why*.
       Second: edging, smearing, toe hook, deadpoint, dyno, campus, mantling (to
       straight arms; the foot over the top is not shown), hand match. The drop
       knee turned out behind the body and now turns in past the front (owner:
-      "it should be twisting inside instead of outside"). Next, what needs new hands:
+      "it should be twisting inside instead of outside"). Third, the grips:
       open hand, half crimp, full crimp, pinch, sloper, gaston, undercling,
-      sidepull. Then what needs new scenery (a corner, a crack, an overhang, a
+      sidepull. Next, what needs new scenery (a corner, a crack, an overhang, a
       volume): stemming, laybacking, jams, stacking, chimneying, knee bar,
       bicycle. Hardest: paddle dyno and run-and-jump.
       `from: owner, 2026-12-24 · "can we add new category of climbing?" · "we dont need the sub-category"`
+
+- [x] **Palms on the floor stood on their fingertips.** Done 2026-12-24. A
+      designed hand never had its fingers posed, so 21 clips held the wrist 6 to
+      10 cm up where a captured push-up has 5. `tools/myo/palm_clip.py` lays them
+      flat (4 to 6 cm). Left as they were: hollow hold, V-up and straight-leg
+      sit-up, whose hands only pass over the floor, and the seated twist, which
+      props itself on its fingertips on purpose.
 
 - [x] **Side plank: the legs collided on the way down.** Done 2026-12-24. The
       pelvis tipped up with the trunk while the legs lay flat, which laid the top
