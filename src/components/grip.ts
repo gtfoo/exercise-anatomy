@@ -220,7 +220,7 @@ class Arm {
 function heldBy(exercise: Exercise): { hands: Side[]; line?: "between" | "fixed" | "rope" | "shared" | "racket" | "holds" } {
   const { props, scenery, anchor } = exercise;
   const both: Side[] = ["Left", "Right"];
-  if (scenery?.kind === "wall" && scenery.holds) return { hands: both, line: "holds" };
+  if (scenery?.kind === "wall" && scenery.holds) return { hands: scenery.holds.some((h) => h.part === "palm") ? [] : both, line: "holds" };
   if (props === "dumbbell") return { hands: ["Right"] };
   if (props === "dumbbells" || props === "skis" || props === "xc-skis") return { hands: both };
   if (props === "racket" || props === "paddle") return { hands: both, line: "racket" };

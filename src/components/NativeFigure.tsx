@@ -602,40 +602,56 @@ const HOLD_COLOURS = ["#c2603f", "#3f7fbf", "#6aa84f", "#d4a017", "#8e5fa8"];
 /**
  * Draws a climbing wall's holds (src/lib/holds.json; tools/myo/climb_clip.py puts the limbs on them) into `group`: for a hand
  * a jug, a rounded rung standing out from its base for the fingers to close round, and for a foot a step under the
- * ball of the foot and the toes; two feet side by side share one. Returns the remover.
+ * ball of the foot and the toes; two feet or two hands side by side share one. A foot's
+ * top hooks round the side of a horn; a smear is only a scuff on the wall; a palm presses on the wall's own top. Returns
+ * the remover.
  */
 function placeHolds(group: THREE.Group, holds: NonNullable<Extract<NonNullable<Exercise["scenery"]>, { kind: "wall" }>["holds"]>, front: number): () => void {
   const ball = new THREE.SphereGeometry(1, 24, 16);
   const geos: THREE.BufferGeometry[] = [ball];
   const materials = HOLD_COLOURS.map((color) => new THREE.MeshStandardMaterial({ color, roughness: 0.85 }));
   const steps = new Set<string>();
-  holds.forEach(({ limb, at: [x, y, z] }, i) => {
-    if (y < 0.05) return; // standing on the floor
-    const place = `${limb.endsWith("Foot")} ${x} ${y}`;
+  const scuff = new THREE.MeshStandardMaterial({ color: "#6f675d", roughness: 1 });
+  holds.forEach(({ limb, at: [x, y, z], part, size }, i) => {
+    if (y < 0.05 || part === "palm") return; // standing on the floor, or on the wall itself
+    const foot = limb.endsWith("Foot");
+    const place = `${foot} ${x} ${y}`;
     if (steps.has(place)) return; // the same hold, held twice
     steps.add(place);
-    const material = materials[i % materials.length];
+    const beside = holds.filter((h) => h.limb.endsWith("Foot") === foot && Math.abs(h.at[1] - y) < 0.01 && Math.abs(h.at[0] - x) < 0.13).map((h) => h.at[0]);
+    const [from, to] = [Math.min(...beside), Math.max(...beside)];
+    for (const at of beside) steps.add(`${foot} ${at} ${y}`);
+    const middle = (from + to) / 2;
+    const material = part === "smear" ? scuff : materials[i % materials.length];
     const base = new THREE.Mesh(ball, material);
     group.add(base);
-    if (limb.endsWith("Foot")) {
-      const beside = holds.filter((h) => h.limb.endsWith("Foot") && Math.abs(h.at[1] - y) < 0.01 && Math.abs(h.at[0] - x) < 0.13).map((h) => h.at[0]);
-      const [from, to] = [Math.min(...beside), Math.max(...beside)];
-      for (const at of beside) steps.add(`true ${at} ${y}`);
-      base.position.set((from + to) / 2, y - 0.022, front);
-      base.scale.set(0.075 + (to - from) / 2, 0.022, front - z + 0.025);
+    if (part === "smear") {
+      base.position.set(x, y, front);
+      base.scale.set(0.045, 0.075, 0.002);
       return;
     }
-    base.position.set(x, y - 0.01, front);
-    base.scale.set(0.1, 0.05, 0.022);
-    const [half, out] = [0.085, front - z];
-    const rung = new THREE.CatmullRomCurve3([[-half, out], [-half, out * 0.45], [-half + 0.014, 0.008], [-half + 0.035, 0], [half - 0.035, 0], [half - 0.014, 0.008], [half, out * 0.45], [half, out]].map(([dx, dz]) => new THREE.Vector3(x + dx, y, z + dz)));
+    if (part === "top") {
+      base.position.set(x + 0.04, y, front);
+      base.scale.set(0.04, 0.07, front - z + 0.05);
+      return;
+    }
+    if (foot) {
+      const [half, thick, out] = size === "edge" ? [0.05, 0.009, front - z + 0.012] : [0.075, 0.022, front - z + 0.025];
+      base.position.set(middle, y - thick, front);
+      base.scale.set(half + (to - from) / 2, thick, out);
+      return;
+    }
+    base.position.set(middle, y - 0.01, front);
+    base.scale.set(0.1 + (to - from) / 2, 0.05, 0.022);
+    const [half, out] = [0.085 + (to - from) / 2, front - z];
+    const rung = new THREE.CatmullRomCurve3([[-half, out], [-half, out * 0.45], [-half + 0.014, 0.008], [-half + 0.035, 0], [half - 0.035, 0], [half - 0.014, 0.008], [half, out * 0.45], [half, out]].map(([dx, dz]) => new THREE.Vector3(middle + dx, y, z + dz)));
     const tube = new THREE.TubeGeometry(rung, 64, 0.016, 14);
     geos.push(tube);
     group.add(new THREE.Mesh(tube, material));
   });
   return () => {
     group.clear();
-    for (const g of [...geos, ...materials]) g.dispose();
+    for (const g of [...geos, ...materials, scuff]) g.dispose();
   };
 }
 

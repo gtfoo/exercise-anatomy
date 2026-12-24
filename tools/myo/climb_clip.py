@@ -26,16 +26,17 @@ CAPTURED = {"wall-climb"}
 FORWARD = -0.02  # the whole body toward the wall
 KNEE_OUT = math.radians(46)  # a well bent knee turned out, clear of the wall, as climbers stand
 PITCH = np.radians([-28, 22])  # a foot on a hold: the toes no further down or up than this
-HEEL = np.array([0.0, -0.05, -0.045])  # the back of the heel from the ankle, the foot flat and pointing ahead (designed_clip.py's SOLE)
+# the back of the heel and the top of the forefoot from the ankle, the foot flat and pointing ahead (designed_clip.py's SOLE)
+ON_FOOT = {"heel": np.array([0.0, -0.05, -0.045]), "top": np.array([0.0, -0.02, 0.10])}
 
 
-def heel(fig, S):
-    """The back of the heel in the foot bone's own frame, from the figure standing."""
+def on_foot(fig, S, part):
+    """The heel's back or the forefoot's top in the foot bone's own frame, from the figure standing."""
     R, T, _ = fig.world({}, fig.T[fig.at[MX("Hips")]])
     i, toe = fig.at[MX(S + "Foot")], fig.at[MX(S + "ToeBase")]
     way = (T[toe] - T[i]) * [1, 0, 1]
     way /= np.linalg.norm(way)
-    return R[i].T @ (way * HEEL[2] + [0, HEEL[1], 0])
+    return R[i].T @ (way * ON_FOOT[part][2] + [0, ON_FOOT[part][1], 0])
 
 
 def climb(fig, slug):
@@ -60,7 +61,13 @@ def climb(fig, slug):
         i, S = fig.at[LIMBS[limb][2]], limb[:-4]
         hand = limb.endswith("Hand")
         R = Rotation.from_matrix(np.array([w[0][i] for w in base]))
-        point = lambda part: np.array(grips[S]["point"]) if hand else heel(fig, S) if part == "heel" else ball(fig, S)
+        palm = any(part == "palm" for *_, part in spots)  # pressing on an edge: the wrist is what is placed
+        if palm:  # the fingers flat as in the captured push-up: a designed hand's droop, and stood it on its fingertips
+            for bone, q in Clip(fig, "push-up").rot.items():
+                if MX(limb) in bone and bone != MX(limb):
+                    c.rot[bone] = np.tile(q[0], (n, 1))
+                    c.changed.add(bone)
+        point = lambda part: np.zeros(3) if palm else np.array(grips[S]["point"]) if hand else on_foot(fig, S, part) if part in ON_FOOT else ball(fig, S)
         wrist = np.array([w[1][i] for w in base])
         on, off = np.zeros(n), np.zeros((n, 3))
         spans = [(int(round(a * N)) - N * m, int(round(b * N)) - N * m, (p, point(part))) for a, b, p, part in spots for m in (1, 0, -1)]
@@ -75,7 +82,9 @@ def climb(fig, slug):
         # how it is turned: a hand with its grip along the hold, a foot not tipped far
         new = []
         for k in range(n):
-            if hand:
+            if palm:
+                q = Rotation.identity()
+            elif hand:
                 thumb = R[k].apply(np.array(grips[S]["axis"]))
                 q = between(thumb, np.array([-1.0 if S == "Left" else 1.0, 0, 0]))
             elif not captured:
@@ -120,11 +129,12 @@ def climb(fig, slug):
     u = fig.up[fig.at[MX("Hips")]]
     for k in range(n):
         c.hips[k] += np.linalg.solve(base[k][2][u] * base[k][0][u], pull[k])
+    feet = [S for S in ("Left", "Right") if S + "Foot" in holds]
     for k in range(n):
-        for S in ("Left", "Right"):  # no foot under the floor
+        for S in feet:  # no foot under the floor
             c.carry(k, c.frame(k), S + "Foot", aims[S + "Foot"][k], turns[S + "Foot"][k], axis[S + "Foot"])
     low = c.lows()
-    for S in ("Left", "Right"):
+    for S in feet:
         aims[S + "Foot"][:, 1] += np.maximum(0, -low[S + "Foot"])
     short = {}
     for k in range(n):

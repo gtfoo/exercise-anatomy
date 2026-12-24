@@ -140,8 +140,13 @@ through `loop_clip.py` first. The others are designed (`CLIMBS` in
 in the time that is left, so a hold that ends at t on the way out begins again
 at `release + (1 - release) * (1 - t / enter)`.
 
+A hold's `part` is what of the limb is on it: `heel`, `top` (of the forefoot, a toe
+hook, drawn as a horn beside it), `smear` (the sole on bare wall) or `palm` (flat
+on the wall's top, placed by the wrist, with the push-up's fingers). Without one it is
+the ball of the foot or the grip; `size: "edge"` draws a thin foothold.
+
 What to look for in a new one: a knee that turns in passes between the hips and
-the wall, so the hips come out and up for it; the shoulders turn about half as
+the wall, never out and round behind, so the hips come out and up for it; the shoulders turn about half as
 far as the hips, or the reaching arm ends up behind the back; an elbow's
 direction must not run along the arm, or the arm spins.
 

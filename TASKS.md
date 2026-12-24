@@ -7,10 +7,12 @@ letter and a one-line task strands the *why*.
 ## Open
 
 - [ ] **Climbing category.** The owner's list has about 36 techniques, no
-      sub-categories wanted. Live with the first batch: wall climb (moved here),
-      foot swap, flagging, backstep (with hip twisting), drop knee, rock-over,
-      heel hook. Next, on the same wall: edging, smearing, toe hook, deadpoint,
-      dyno, campus / cut loose, mantling, matching. Then what needs new hands:
+      sub-categories wanted. First batch: wall climb (moved here), foot swap,
+      flagging, backstep (with hip twisting), drop knee, rock-over, heel hook.
+      Second: edging, smearing, toe hook, deadpoint, dyno, campus, mantling (to
+      straight arms; the foot over the top is not shown), hand match. The drop
+      knee turned out behind the body and now turns in past the front (owner:
+      "it should be twisting inside instead of outside"). Next, what needs new hands:
       open hand, half crimp, full crimp, pinch, sloper, gaston, undercling,
       sidepull. Then what needs new scenery (a corner, a crack, an overhang, a
       volume): stemming, laybacking, jams, stacking, chimneying, knee bar,

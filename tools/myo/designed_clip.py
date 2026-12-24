@@ -4169,7 +4169,7 @@ def warrior2_sample(t):
 # which way each knee and elbow points. src/lib/holds.json says when each limb is on its hold; the page draws the same
 # table, and climb_clip.py puts the converted limbs exactly on it.
 CLIMB_FACE = 0.50
-SOLE = {"ball": np.array([0.0, -0.066, 0.115]), "heel": np.array([0.0, -0.05, -0.045])}  # from the ankle
+SOLE = {"ball": np.array([0.0, -0.066, 0.115]), "heel": np.array([0.0, -0.05, -0.045]), "top": np.array([0.0, -0.02, 0.10])}  # from the ankle
 
 
 def turned_by(ypr):
@@ -4184,8 +4184,8 @@ def climb_pose(k):
     ankle = {}
     for S in "LR":
         q["foot." + S] = turned_by(k["turn" + S])
-        heel = min(max(k["heel" + S], 0.0), 1.0)
-        ankle[S] = np.array(k["foot" + S]) - q_rot(q["foot." + S], SOLE["ball"] * (1 - heel) + SOLE["heel"] * heel)
+        heel, top = (min(max(k[n + S], 0.0), 1.0) for n in ("heel", "top"))
+        ankle[S] = np.array(k["foot" + S]) - q_rot(q["foot." + S], SOLE["ball"] * (1 - heel - top) + SOLE["heel"] * heel + SOLE["top"] * top)
     H, wrist = {}, {}
 
     def hold(at):
@@ -4193,6 +4193,9 @@ def climb_pose(k):
             sh = shoulder_from(at, trunk, S.lower())
             grip = np.array(k["hand" + S])
             m = np.array([sgn * -1.0, 1.0, 1.0])  # the left hand worked out as a right one, mirrored
+            if k["palm"]:  # flat on top of an edge, the fingers ahead: its place is the wrist's
+                H[S], wrist[S] = _qmat(flat_palm(0)), grip
+                continue
             way = (grip - sh) / np.linalg.norm(grip - sh) + np.array([0.0, 0.35, 0.35])
             H[S] = handle_hand((1.0, 0.0, 0.0), way * m)
             wrist[S] = grip - (H[S] @ np.array(GRIP["handle"]["design"]["point"])) * m
@@ -4227,7 +4230,7 @@ def climb_pose(k):
 BAR_Z, TOE_Z = CLIMB_FACE - 0.085, CLIMB_FACE - 0.075
 # square to the wall on two feet, the knees turned out and the arms long
 CLIMB_READY = dict(hips=(0.0, 1.03, 0.17), pelvis=(0, 0, 0), trunk=(0, 4, 0), head=(0, -14, 0),
-                   footL=(0.28, 0.42, TOE_Z), footR=(-0.12, 0.42, TOE_Z), turnL=(28, -4, 0), turnR=(-28, -4, 0), heelL=0, heelR=0,
+                   footL=(0.28, 0.42, TOE_Z), footR=(-0.12, 0.42, TOE_Z), turnL=(28, -4, 0), turnR=(-28, -4, 0), heelL=0, heelR=0, topL=0, topR=0, palm=0,
                    kneeL=(1.0, 0.25, 0.15), kneeR=(-1.0, 0.25, 0.15), elbowL=(1.0, -0.35, 0.0), elbowR=(-1.0, -0.35, 0.0))
 
 
@@ -4251,6 +4254,15 @@ def climb_and_back(first, *moves):
     return climb_flow(keys + [(release + (1 - release) * (1 - t / enter), k) for t, k in reversed(keys[1:-2])])
 
 
+EDGE_Z, SMEAR_Z = CLIMB_FACE - 0.045, CLIMB_FACE - 0.006
+MANTLE_TOP, PALM_UP = 1.50, 0.055  # the wall's top, and the wrist over it with the palm flat
+
+
+def hang(y, x=0.0):
+    """Hanging by the hands with the hips at (x, y), the knees a little bent and the feet behind."""
+    return dict(hips=(x, y, 0.19), footL=(0.09 + x * 0.6, y - 0.74, 0.02), footR=(-0.09 + x * 0.6, y - 0.74, 0.02))
+
+
 CLIMBS = {
     # The left leg swung out straight as a counterweight while the right hand reaches away from it.
     "flagging": climb_and_back(
@@ -4271,13 +4283,16 @@ CLIMBS = {
         (0.33, dict(pelvis=(68, 0, 0), trunk=(31, 1, 2), head=(10, -20, 0), turnR=(76, 0, 0), kneeR=(1.0, 0.1, 0.1), hips=(0.0, 1.13, 0.23), handR=(-0.16, 2.04, 0.34), elbowR=(-1.0, -0.35, 0.6))),
         (0.42, dict(pelvis=(70, 0, 0), trunk=(33, 1, 4), head=(6, -24, 0), hips=(-0.01, 1.15, 0.245), handR=(-0.20, 2.24, BAR_Z))),
         (0.61, {})),
-    # Both feet stay on: the right knee turns in and down, which draws the right hip onto the wall.
+    # Both feet stay on: the right knee turns in past the front of the body, the hips out from the wall to let it by, and
+    # drops, which draws the right hip onto the wall. (It had swung round behind the body: owner, 2026-12-24.)
     "drop-knee": climb_and_back(
         dict(hips=(0.0, 1.03, 0.17), footL=(0.32, 0.42, TOE_Z), footR=(-0.38, 0.62, TOE_Z), turnR=(-38, -4, 0), handL=(0.18, 2.04, BAR_Z), handR=(-0.18, 1.98, BAR_Z)),
-        (0.12, dict(pelvis=(20, 0, 0), trunk=(8, 3, 0), turnR=(2, 4, 0), kneeR=(-0.4, 0.5, -0.8), hips=(0.0, 1.02, 0.16))),
-        (0.24, dict(pelvis=(50, 0, 0), trunk=(22, 2, 0), head=(4, -14, 0), turnR=(46, 12, 0), kneeR=(0.5, -0.1, -0.85), hips=(-0.01, 1.0, 0.20), turnL=(40, -4, 0), elbowR=(-1.0, -0.35, 0.25))),
-        (0.34, dict(pelvis=(64, 0, 0), trunk=(29, 1, 2), head=(0, -20, 0), turnR=(60, 20, 0), kneeR=(0.75, -0.6, -0.4), hips=(-0.03, 1.0, 0.23), handR=(-0.24, 1.98, 0.34), elbowR=(-1.0, -0.35, 0.6))),
-        (0.42, dict(pelvis=(66, 0, 0), trunk=(31, 1, 5), head=(-4, -24, 0), kneeR=(0.75, -0.65, -0.35), hips=(-0.04, 1.0, 0.24), handR=(-0.30, 2.12, BAR_Z))),
+        (0.07, dict(pelvis=(5, 0, 0), trunk=(3, 6, 0), turnR=(-26, -2, 0), kneeR=(-1.0, 0.3, 0.35), hips=(0.0, 1.06, 0.06))),
+        (0.14, dict(pelvis=(26, 0, 0), trunk=(10, 9, 0), turnR=(2, 2, 0), kneeR=(-0.2, 0.25, 1.0), hips=(0.0, 1.08, -0.02), elbowR=(-1.0, -0.35, 0.1))),
+        (0.20, dict(pelvis=(42, 0, 0), trunk=(17, 6, 0), head=(4, -14, 0), turnR=(28, 7, 0), kneeR=(0.6, 0.0, 0.8), hips=(0.0, 1.08, 0.0), turnL=(36, -4, 0))),
+        (0.27, dict(pelvis=(56, 0, 0), trunk=(24, 3, 0), head=(2, -17, 0), turnR=(50, 14, 0), kneeR=(0.9, -0.4, 0.3), hips=(-0.01, 1.03, 0.13), turnL=(40, -4, 0), elbowR=(-1.0, -0.35, 0.3))),
+        (0.34, dict(pelvis=(64, 0, 0), trunk=(29, 1, 2), head=(0, -20, 0), turnR=(60, 20, 0), kneeR=(0.85, -0.6, 0.0), hips=(-0.03, 1.0, 0.23), handR=(-0.24, 2.0, 0.34), elbowR=(-1.0, -0.35, 0.6))),
+        (0.42, dict(pelvis=(66, 0, 0), trunk=(31, 1, 5), head=(-4, -24, 0), hips=(-0.04, 1.0, 0.24), handR=(-0.30, 2.12, BAR_Z))),
         (0.61, {})),
     # The right foot set high, the hips carried over it, then that leg stands the body up.
     "rock-over": climb_and_back(
@@ -4316,6 +4331,114 @@ CLIMBS = {
         (0.76, dict(footL=(0.055, 0.5, TOE_Z), turnL=(16, -4, 0), hips=(-0.03, 1.05, 0.17))),
         (0.84, dict(hips=(0.0, 1.05, 0.17))),
         (0.92, dict(hips=(0.04, 1.05, 0.17)))]),
+    # The inside edge of each foot in turn set on a small hold, the big toe on it and the heel out, and stood up on.
+    "edging": climb_and_back(
+        dict(hips=(0.0, 1.0, 0.17), footL=(0.18, 0.42, EDGE_Z), footR=(-0.18, 0.42, EDGE_Z), turnL=(58, 0, 0), turnR=(-58, 0, 0), handL=(0.22, 2.0, BAR_Z), handR=(-0.22, 2.0, BAR_Z), head=(0, 18, 0)),
+        (0.05, dict(hips=(0.05, 1.01, 0.17))),
+        (0.12, dict(hips=(0.06, 1.03, 0.16), footR=(-0.22, 0.60, 0.33), turnR=(-50, 6, 0))),
+        (0.18, dict(footR=(-0.22, 0.68, EDGE_Z), turnR=(-58, 0, 0))),
+        (0.25, dict(hips=(-0.07, 1.10, 0.18))),
+        (0.31, dict(hips=(-0.09, 1.20, 0.18), footL=(0.18, 0.56, 0.34), turnL=(50, 6, 0))),
+        (0.38, dict(hips=(-0.06, 1.25, 0.18), footL=(0.18, 0.68, EDGE_Z), turnL=(58, 0, 0))),
+        (0.46, dict(hips=(0.0, 1.30, 0.19), head=(0, -10, 0))),
+        (0.60, {})),
+    # No footholds: the soles pressed flat on the wall with the heels low and the hips out, walking up.
+    "smearing": climb_and_back(
+        dict(hips=(0.0, 0.98, -0.03), trunk=(0, 8, 0), footL=(0.15, 0.50, SMEAR_Z), footR=(-0.15, 0.50, SMEAR_Z), turnL=(8, -50, 0), turnR=(-8, -50, 0),
+             kneeL=(0.35, 0.4, 1.0), kneeR=(-0.35, 0.4, 1.0), handL=(0.2, 1.92, BAR_Z), handR=(-0.2, 1.92, BAR_Z), head=(0, 14, 0)),
+        (0.06, dict(hips=(0.03, 0.99, -0.03))),
+        (0.12, dict(hips=(0.04, 1.0, -0.03), footR=(-0.15, 0.62, 0.40), turnR=(-8, -36, 0))),
+        (0.18, dict(footR=(-0.15, 0.70, SMEAR_Z), turnR=(-8, -50, 0))),
+        (0.25, dict(hips=(-0.03, 1.05, -0.02))),
+        (0.31, dict(hips=(-0.04, 1.08, -0.02), footL=(0.15, 0.62, 0.40), turnL=(8, -36, 0))),
+        (0.37, dict(footL=(0.15, 0.70, SMEAR_Z), turnL=(8, -50, 0))),
+        (0.46, dict(hips=(0.0, 1.17, -0.02), head=(0, -4, 0))),
+        (0.60, {})),
+    # The top of the right foot hooked round the far side of a hold, the toes drawn up, pulling the body across.
+    "toe-hook": climb_and_back(
+        dict(hips=(0.0, 1.03, 0.17), footL=(0.12, 0.42, TOE_Z), footR=(-0.20, 0.42, TOE_Z), handL=(0.10, 2.06, BAR_Z), handR=(-0.24, 2.0, BAR_Z)),
+        (0.06, dict(hips=(0.03, 1.03, 0.16))),
+        (0.13, dict(hips=(0.03, 1.03, 0.14), footR=(-0.62, 0.74, 0.28), turnR=(-10, -6, -40), kneeR=(-0.5, 1.0, 0.0), topR=0.5, trunk=(0, 5, -4), pelvis=(0, 0, -6))),
+        (0.17, dict(hips=(0.02, 1.03, 0.15), footR=(-0.86, 0.90, 0.36), turnR=(0, -4, -72), kneeR=(-0.2, 1.0, 0.1), topR=1)),
+        (0.22, dict(footR=(-0.78, 0.92, 0.43), turnR=(0, -8, -84), pelvis=(0, 0, -9))),
+        (0.32, dict(hips=(-0.07, 1.08, 0.18), trunk=(0, 3, 4), pelvis=(0, 0, -5))),
+        (0.40, dict(hips=(-0.10, 1.11, 0.20), trunk=(0, 2, 7), handR=(-0.38, 2.1, 0.33), head=(-12, -18, 4))),
+        (0.46, dict(hips=(-0.12, 1.12, 0.21), trunk=(0, 2, 9), handR=(-0.46, 2.20, BAR_Z), head=(-18, -20, 5))),
+        (0.58, {})),
+    # A sink on long arms, a drive from the legs, and the hand on the next hold at the top of it, where the body hangs still.
+    "deadpoint": climb_flow([
+        (0.0, dict(hips=(0.0, 1.06, 0.17), footL=(0.18, 0.48, TOE_Z), footR=(-0.16, 0.48, TOE_Z), handL=(0.16, 2.04, BAR_Z), handR=(-0.20, 2.04, BAR_Z), head=(-4, -24, 0))),
+        (0.09, dict(hips=(0.0, 1.09, 0.17))),
+        (0.20, dict(hips=(0.0, 0.99, 0.09), trunk=(0, 8, 0))),
+        (0.24, dict(hips=(0.0, 0.99, 0.09))),
+        (0.30, dict(hips=(-0.03, 1.17, 0.18), trunk=(0, 3, 2))),
+        (0.34, dict(hips=(-0.05, 1.29, 0.23), trunk=(0, 0, 5), handR=(-0.24, 2.26, 0.33))),
+        (0.38, dict(hips=(-0.06, 1.33, 0.24), trunk=(0, 0, 7), handR=(-0.26, 2.40, BAR_Z))),
+        (0.46, dict(hips=(-0.06, 1.28, 0.21), trunk=(0, 2, 7))),
+        (0.60, {}),
+        (0.67, dict(hips=(-0.05, 1.29, 0.21), trunk=(0, 2, 6))),
+        (0.76, dict(hips=(-0.02, 1.22, 0.20), trunk=(0, 3, 3), handR=(-0.24, 2.20, 0.33))),
+        (0.85, dict(hips=(0.0, 1.13, 0.18), trunk=(0, 4, 0), handR=(-0.20, 2.04, BAR_Z)))]),
+    # A jump: sink, drive, everything off the wall, both hands on the high holds, the swing checked, and climbed back down.
+    "dyno": climb_flow([
+        (0.0, dict(hips=(0.0, 1.0, 0.15), footL=(0.16, 0.42, TOE_Z), footR=(-0.16, 0.42, TOE_Z), handL=(0.2, 1.96, BAR_Z), handR=(-0.2, 1.96, BAR_Z), head=(0, -26, 0))),
+        (0.06, dict(hips=(0.0, 1.05, 0.16))),
+        (0.14, dict(hips=(0.0, 0.93, 0.11), trunk=(0, 10, 0))),
+        (0.16, {}),
+        (0.205, dict(hips=(0.0, 1.17, 0.14), trunk=(0, 4, 0))),
+        (0.235, dict(hips=(0.0, 1.32, 0.15), footL=(0.15, 0.47, 0.40), footR=(-0.15, 0.47, 0.40), turnL=(20, 30, 0), turnR=(-20, 30, 0), handL=(0.2, 2.06, 0.36), handR=(-0.2, 2.06, 0.36))),
+        (0.265, dict(hips=(0.0, 1.47, 0.15), footL=(0.13, 0.62, 0.22), footR=(-0.13, 0.62, 0.22), turnL=(12, 45, 0), turnR=(-12, 45, 0), kneeL=(0.6, 0.2, 0.8), kneeR=(-0.6, 0.2, 0.8), handL=(0.2, 2.34, 0.36), handR=(-0.2, 2.34, 0.36))),
+        (0.30, dict(hips=(0.0, 1.57, 0.14), footL=(0.12, 0.74, 0.08), footR=(-0.12, 0.74, 0.08), handL=(0.2, 2.62, BAR_Z), handR=(-0.2, 2.62, BAR_Z))),
+        (0.36, dict(hips=(0.0, 1.55, 0.06), footL=(0.12, 0.73, -0.08), footR=(-0.12, 0.73, -0.08), trunk=(0, 8, 0))),
+        (0.44, dict(hips=(0.0, 1.56, 0.17), footL=(0.12, 0.72, 0.20), footR=(-0.12, 0.72, 0.20), trunk=(0, 3, 0))),
+        (0.52, dict(hips=(0.0, 1.56, 0.15), footL=(0.16, 0.80, 0.30), footR=(-0.12, 0.72, 0.14), kneeL=(1.0, 0.25, 0.4))),
+        (0.57, dict(footL=(0.18, 0.86, TOE_Z), turnL=(28, -4, 0), kneeL=(1.0, 0.25, 0.15), footR=(-0.15, 0.80, 0.30), kneeR=(-1.0, 0.25, 0.4), head=(0, 10, 0))),
+        (0.62, dict(footR=(-0.18, 0.86, TOE_Z), turnR=(-28, -4, 0), kneeR=(-1.0, 0.25, 0.15), hips=(0.0, 1.53, 0.17))),
+        (0.68, dict(hips=(-0.05, 1.50, 0.18), handL=(0.24, 2.30, 0.33))),
+        (0.73, dict(hips=(-0.05, 1.49, 0.18), handL=(0.2, 1.96, BAR_Z))),
+        (0.78, dict(hips=(0.03, 1.46, 0.18), handR=(-0.24, 2.30, 0.33))),
+        (0.83, dict(hips=(0.03, 1.40, 0.18), handR=(-0.2, 1.96, BAR_Z))),
+        (0.88, dict(hips=(-0.04, 1.26, 0.18), footL=(0.18, 0.62, 0.34))),
+        (0.92, dict(hips=(-0.04, 1.18, 0.18), footL=(0.16, 0.42, TOE_Z))),
+        (0.96, dict(hips=(0.03, 1.10, 0.17), footR=(-0.18, 0.60, 0.34), head=(0, -8, 0)))]),
+    # Up a rung and down again on the hands alone, the legs hanging.
+    "campus": climb_flow([
+        (0.0, dict(hang(1.02), handL=(0.15, 2.06, BAR_Z), handR=(-0.15, 2.06, BAR_Z), head=(0, -26, 0), kneeL=(0.25, 0.2, 1.0), kneeR=(-0.25, 0.2, 1.0), turnL=(6, 40, 0), turnR=(-6, 40, 0))),
+        (0.05, {}),
+        (0.15, hang(1.24, x=0.03)),
+        (0.19, dict(hang(1.28, x=0.04), handR=(-0.15, 2.20, 0.34))),
+        (0.24, dict(hang(1.29, x=0.03), handR=(-0.15, 2.34, BAR_Z))),
+        (0.32, hang(1.36, x=-0.03)),
+        (0.37, dict(hang(1.38, x=-0.03), handL=(0.15, 2.20, 0.34))),
+        (0.42, dict(hang(1.38, x=-0.02), handL=(0.15, 2.34, BAR_Z))),
+        (0.50, hang(1.30)),
+        (0.58, hang(1.30)),
+        (0.66, hang(1.38, x=-0.03)),
+        (0.71, dict(hang(1.36, x=-0.03), handL=(0.15, 2.20, 0.34))),
+        (0.76, dict(hang(1.33, x=-0.03), handL=(0.15, 2.06, BAR_Z))),
+        (0.82, hang(1.30, x=0.03)),
+        (0.87, dict(hang(1.27, x=0.03), handR=(-0.15, 2.20, 0.34))),
+        (0.92, dict(hang(1.20, x=0.02), handR=(-0.15, 2.06, BAR_Z)))]),
+    # From standing under a flat top to straight arms over it, the hands turned down on it: a pull that becomes a press.
+    "mantling": climb_and_back(
+        dict(palm=1, hips=(0.0, 1.02, 0.20), trunk=(0, 0, 0), footL=(0.16, 0.42, TOE_Z), footR=(-0.16, 0.42, TOE_Z), handL=(0.25, MANTLE_TOP + PALM_UP, 0.60), handR=(-0.25, MANTLE_TOP + PALM_UP, 0.60),
+             elbowL=(0.45, -0.6, -0.8), elbowR=(-0.45, -0.6, -0.8), head=(0, 6, 0)),
+        (0.08, dict(hips=(0.0, 0.97, 0.18))),
+        (0.18, dict(hips=(0.0, 1.20, 0.24), trunk=(0, 8, 0), head=(0, 14, 0))),
+        (0.24, dict(hips=(0.0, 1.31, 0.27), trunk=(0, 15, 0), footL=(0.14, 0.50, 0.36), footR=(-0.14, 0.50, 0.36), turnL=(16, 24, 0), turnR=(-16, 24, 0), kneeL=(0.6, 0.2, 0.6), kneeR=(-0.6, 0.2, 0.6))),
+        (0.32, dict(hips=(0.0, 1.45, 0.30), trunk=(0, 24, 0), head=(0, 20, 0), footL=(0.11, 0.62, 0.24), footR=(-0.11, 0.62, 0.24), turnL=(8, 45, 0), turnR=(-8, 45, 0))),
+        (0.44, dict(hips=(0.0, 1.62, 0.32), trunk=(0, 22, 0), head=(0, 8, 0), footL=(0.10, 0.79, 0.20), footR=(-0.10, 0.79, 0.20))),
+        (0.60, {})),
+    # Both hands brought together on one hold, so that the other can go on.
+    "hand-match": climb_and_back(
+        dict(hips=(0.03, 1.03, 0.17), footL=(0.24, 0.42, TOE_Z), footR=(-0.18, 0.42, TOE_Z), handL=(0.13, 2.08, BAR_Z), handR=(-0.32, 1.98, BAR_Z)),
+        (0.08, dict(hips=(0.06, 1.04, 0.17))),
+        (0.15, dict(hips=(0.06, 1.04, 0.17), handR=(-0.18, 2.10, 0.32), elbowR=(-1.0, -0.6, -0.2))),
+        (0.22, dict(handR=(0.01, 2.08, BAR_Z))),
+        (0.30, dict(hips=(0.05, 1.05, 0.18))),
+        (0.38, dict(hips=(0.09, 1.08, 0.19), trunk=(0, 3, -5), handL=(0.32, 2.16, 0.32), head=(12, -18, -3))),
+        (0.46, dict(hips=(0.12, 1.10, 0.20), trunk=(0, 2, -8), handL=(0.46, 2.18, BAR_Z), head=(18, -20, -4))),
+        (0.60, {})),
 }
 
 
@@ -4451,10 +4574,11 @@ def free_hands(samples):
     return {S: settle_arms._around(np.array(v), 1.8) for S, v in out.items()}  # peeled off the floor, not flicked
 
 
+CLIMB_SAMPLES = {"dyno": 160, "campus": 128}
 CLIPS.update({n: (fn, "designed climbing movement, tools/myo/designed_clip.py") for n, fn in CLIMBS.items()})
 slug, out = sys.argv[1], sys.argv[2]
 fn, source = CLIPS[slug]
-N = SAMPLES.get(slug, 96 if slug in CLIMBS else N)
+N = SAMPLES.get(slug, CLIMB_SAMPLES.get(slug, 96) if slug in CLIMBS else N)
 samples = [fn(i / N) for i in range(N)]
 if slug in FLARE:
     samples = settle_arms.flare(samples, rig, FLARE[slug])

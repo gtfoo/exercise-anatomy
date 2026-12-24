@@ -2,8 +2,8 @@ import type { CurvePoint, Exercise, MuscleActivation } from "./types";
 import { climbingWall } from "./climbing-wall";
 
 // Climbing movements (owner, 2026-12-24), designed (tools/myo/designed_clip.py's CLIMBS) because no free capture has
-// one. Each is one move on a vertical wall with good holds and the same way back, so the loop is continuous, shown on
-// one side: the left hand stays on and the right one reaches. The holds are src/lib/holds.json. Activation is
+// one. Each is one move on a vertical wall and the way back, so the loop is continuous; where one hand reaches, it is the
+// right. The holds are src/lib/holds.json. Activation is
 // qualitative.
 
 const t = (...pts: [number, number][]): CurvePoint[] => pts;
@@ -45,14 +45,14 @@ const arms = (pull = 1): MuscleActivation[] => [
   m("serratus-anterior", "Serratus anterior", "Shoulders", "synergist", "Right: carries the shoulder blade round the ribs for the last of the reach.", FLAT(0.25), LIFTS_ARM),
 ];
 
-const climb = (slug: Parameters<typeof climbingWall>[0], name: string, durationMs: number, camera: Exercise["camera"], disclaimer: string, phases: Exercise["phases"], muscles: MuscleActivation[]): Exercise => ({
+const climb = (slug: Parameters<typeof climbingWall>[0], name: string, durationMs: number, camera: Exercise["camera"], disclaimer: string, phases: Exercise["phases"], muscles: MuscleActivation[], height?: number): Exercise => ({
   slug,
   category: "Climbing",
   name,
   durationMs,
   anchor: "free",
   native: { clip: `/models/clips/${slug}.glb` },
-  scenery: climbingWall(slug),
+  scenery: climbingWall(slug, height),
   camera,
   disclaimer,
   phases,
@@ -117,7 +117,7 @@ export const dropKnee = climb(
   "Drop knee",
   5000,
   BEHIND_LEFT,
-  "Also called the Egyptian. Both feet stay on, pushing apart, while the right knee turns in and down until that hip is against the wall. It loads the inner side of a deeply bent, twisted knee; here it is shown shallow, on a vertical wall.",
+  "Also called the Egyptian. Both feet stay on, pushing apart, while the right knee turns in past the front of the body and drops until that hip is against the wall. It loads the inner side of a deeply bent, twisted knee; here it is shown shallow, on a vertical wall.",
   phases("drop", "return"),
   [
     m("gluteus-minimus", "Gluteus minimus", "Hips", "prime-mover", "Right: turns the thigh in, which is what drops the knee.", HELD(0.3, 0.2), HELD(0.8, 0.2)),
@@ -239,5 +239,296 @@ export const footSwap = climb(
     m("latissimus-dorsi", "Latissimus dorsi", "Arms", "stabiliser", "Holds the body in to the wall, the arms long.", FLAT(0.4)),
     m("biceps-brachii", "Biceps brachii", "Arms", "stabiliser", "Takes a little weight while the feet change.", t([0, 0.3], [0.3, 0.45], [0.5, 0.35], [0.84, 0.45], [1, 0.3])),
     m("lower-trapezius", "Lower trapezius", "Arms", "stabiliser", "Holds the shoulder blades down under the hanging arms.", FLAT(0.4)),
+  ],
+);
+
+/** Both hands staying on all the way through; `pull` is how much of the weight is theirs. */
+const hanging = (pull = 1, curve: CurvePoint[] = FLAT(0.5)): MuscleActivation[] => [
+  m("forearm-flexors", "Forearm flexors", "Arms", "synergist", "Keep the fingers closed on the holds.", scale(curve, 1.2 * pull)),
+  m("forearm-extensors", "Forearm extensors", "Arms", "stabiliser", "Steady the wrists behind the grip.", scale(curve, 0.7 * pull)),
+  m("latissimus-dorsi", "Latissimus dorsi", "Arms", "stabiliser", "Holds the body in to the wall.", scale(curve, 0.9 * pull)),
+  m("biceps-brachii", "Biceps brachii", "Arms", "stabiliser", "Keeps the elbows from opening as the feet move.", scale(curve, 0.7 * pull)),
+  m("lower-trapezius", "Lower trapezius", "Arms", "stabiliser", "Holds the shoulder blades down under the raised arms.", scale(curve, 0.8 * pull)),
+];
+
+// Two steps up and two down: the right foot steps at t 0.05-0.18, that leg pushes to 0.31, the left follows to 0.38 and
+// both stand up to 0.46; held to 0.6, then the same way back.
+const STEP_PHASES = [
+  { name: "right foot up", t0: 0, t1: 0.18 },
+  { name: "left foot up", t0: 0.18, t1: 0.38 },
+  { name: "stand", t0: 0.38, t1: 0.6 },
+  { name: "step down", t0: 0.6, t1: 1 },
+];
+const LEFT_STANDS = t([0, 0.55], [0.06, 0.9], [0.18, 0.7], [0.25, 0.35], [0.32, 0.1], [0.4, 0.75], [0.46, 0.6], [0.6, 0.6], [0.67, 0.75], [0.73, 0.1], [0.78, 0.35], [0.84, 0.7], [0.95, 0.9], [1, 0.55]);
+const RIGHT_STANDS = t([0, 0.55], [0.07, 0.1], [0.17, 0.2], [0.25, 0.8], [0.32, 1], [0.4, 0.75], [0.46, 0.6], [0.6, 0.6], [0.67, 0.75], [0.73, 1], [0.78, 0.8], [0.85, 0.2], [0.94, 0.1], [1, 0.55]);
+const LEFT_STEPS = t([0, 0.15], [0.25, 0.2], [0.31, 0.8], [0.38, 0.25], [0.67, 0.25], [0.73, 0.7], [0.78, 0.2], [1, 0.15]);
+const RIGHT_STEPS = t([0, 0.15], [0.05, 0.3], [0.12, 0.8], [0.18, 0.25], [0.84, 0.25], [0.89, 0.7], [0.95, 0.3], [1, 0.15]);
+
+export const edging = climb(
+  "edging",
+  "Edging",
+  6000,
+  BEHIND_LEFT,
+  "The foot turned out and its inside edge, under the big toe, set on a hold only a finger wide; the heel stays level and still while the leg stands up on it. On the outside edge the hip turns in instead, as in the backstep.",
+  STEP_PHASES,
+  [
+    m("soleus", "Soleus", "Calves", "prime-mover", "Holds the heel level against the whole weight on the front of the foot. When it tires the heel starts to shake.", LEFT_STANDS, RIGHT_STANDS),
+    m("gastrocnemius-medial", "Gastrocnemius (medial)", "Calves", "synergist", "The calf with soleus, more so as the knee straightens.", scale(LEFT_STANDS, 0.85), scale(RIGHT_STANDS, 0.85)),
+    m("gastrocnemius-lateral", "Gastrocnemius (lateral)", "Calves", "synergist", "The calf with soleus.", scale(LEFT_STANDS, 0.75), scale(RIGHT_STANDS, 0.75)),
+    m("fibularis", "Fibularis longus and brevis", "Calves", "synergist", "Presses the big-toe side of the foot down onto the edge.", scale(LEFT_STANDS, 0.8), scale(RIGHT_STANDS, 0.8)),
+    m("tibialis-anterior", "Tibialis anterior", "Calves", "synergist", "Lifts the toes clear as the foot steps up, and steadies the arch on the edge.", LEFT_STEPS, RIGHT_STEPS),
+    m("vastus-lateralis", "Vastus lateralis", "Legs", "prime-mover", "Straightens the knee to stand up on the edge.", scale(LEFT_STANDS, 0.9), scale(RIGHT_STANDS, 0.9)),
+    m("vastus-medialis", "Vastus medialis", "Legs", "synergist", "The knee, with the other vasti.", scale(LEFT_STANDS, 0.85), scale(RIGHT_STANDS, 0.85)),
+    m("gluteus-maximus", "Gluteus maximus", "Hips", "synergist", "Opens the hip and keeps the leg turned out.", scale(LEFT_STANDS, 0.75), scale(RIGHT_STANDS, 0.75)),
+    m("gluteus-medius", "Gluteus medius", "Hips", "synergist", "Carries the pelvis over the standing foot; its back fibres hold the leg turned out.", scale(LEFT_STANDS, 0.75), scale(RIGHT_STANDS, 0.75)),
+    m("rectus-femoris", "Rectus femoris", "Legs", "synergist", "Lifts the foot to the next edge.", LEFT_STEPS, RIGHT_STEPS),
+    m("rectus-abdominis", "Rectus abdominis", "Trunk", "stabiliser", "Keeps the hips close to the wall, over the feet.", FLAT(0.45)),
+    ...hanging(0.8),
+  ],
+);
+
+export const smearing = climb(
+  "smearing",
+  "Smearing",
+  6000,
+  { position: [2.7, 1.6, -1.9], target: [0, 1.15, 0.15] },
+  "No footholds: the sole pressed flat on the wall, the heel low and the hips held away from it so the push goes into the wall and the rubber grips. Shown on a vertical wall with good handholds; on a slab the feet can hold with hardly any pull from the hands.",
+  STEP_PHASES,
+  [
+    m("vastus-lateralis", "Vastus lateralis", "Legs", "prime-mover", "Presses the foot into the wall as it straightens the knee.", LEFT_STANDS, RIGHT_STANDS),
+    m("vastus-medialis", "Vastus medialis", "Legs", "prime-mover", "Presses the foot into the wall, with the other vasti.", scale(LEFT_STANDS, 0.95), scale(RIGHT_STANDS, 0.95)),
+    m("gluteus-maximus", "Gluteus maximus", "Hips", "prime-mover", "Pushes the leg into the wall from the hip.", scale(LEFT_STANDS, 0.9), scale(RIGHT_STANDS, 0.9)),
+    m("soleus", "Soleus", "Calves", "synergist", "Presses the ball of the foot on; lengthened, with the heel dropped low.", scale(LEFT_STANDS, 0.8), scale(RIGHT_STANDS, 0.8), scale(LEFT_STANDS, 0.7), scale(RIGHT_STANDS, 0.7)),
+    m("gastrocnemius-medial", "Gastrocnemius (medial)", "Calves", "synergist", "The calf with soleus, lengthened by the low heel.", scale(LEFT_STANDS, 0.65), scale(RIGHT_STANDS, 0.65), scale(LEFT_STANDS, 0.5), scale(RIGHT_STANDS, 0.5)),
+    m("tibialis-anterior", "Tibialis anterior", "Calves", "synergist", "Draws the toes up so the whole sole meets the wall.", LEFT_STEPS, RIGHT_STEPS),
+    m("rectus-femoris", "Rectus femoris", "Legs", "synergist", "Lifts the foot up the wall.", LEFT_STEPS, RIGHT_STEPS),
+    m("biceps-femoris", "Biceps femoris", "Legs", "synergist", "Helps the hip push the foot in.", scale(LEFT_STANDS, 0.5), scale(RIGHT_STANDS, 0.5)),
+    m("erector-spinae", "Erector spinae", "Trunk", "stabiliser", "Holds the back straight with the hips out from the wall.", FLAT(0.55)),
+    m("rectus-abdominis", "Rectus abdominis", "Trunk", "stabiliser", "Braces the trunk between the pull of the hands and the push of the feet.", FLAT(0.4)),
+    ...hanging(1.4),
+  ],
+);
+
+export const toeHook = climb(
+  "toe-hook",
+  "Toe hook",
+  5600,
+  BEHIND_RIGHT,
+  "The top of the right forefoot hooked round the far side of a hold with the toes drawn up, so that the leg can pull. It is used most on overhangs and corners, to stop the feet cutting loose; it is shown on a vertical wall so the hook can be seen.",
+  [
+    { name: "set the toe", t0: 0, t1: 0.22 },
+    { name: "pull", t0: 0.22, t1: 0.33 },
+    { name: "reach", t0: 0.33, t1: 0.46 },
+    { name: "hold", t0: 0.46, t1: 0.58 },
+    { name: "return", t0: 0.58, t1: 1 },
+  ],
+  [
+    m("tibialis-anterior", "Tibialis anterior", "Legs", "prime-mover", "Right: draws the toes up toward the shin and holds them there. The hook lasts only as long as this muscle does.", FLAT(0.15), HOOK),
+    m("adductor-longus", "Adductor longus", "Hips", "prime-mover", "Right: pulls the leg back toward the body, and so the body toward the hold.", FLAT(0.2), scale(HOOK, 0.85)),
+    m("adductor-magnus", "Adductor magnus", "Hips", "synergist", "Right: draws the leg in with the other adductors.", FLAT(0.2), scale(HOOK, 0.8)),
+    m("gracilis", "Gracilis", "Hips", "synergist", "Right: draws the whole leg in, from the pelvis to below the knee.", FLAT(0.15), scale(HOOK, 0.75)),
+    m("rectus-femoris", "Rectus femoris", "Legs", "synergist", "Right: lifts the leg to the hold and keeps the knee firm for the hook.", HELD(0.4, 0.3), HOOK_LIFT),
+    m("pectineus", "Pectineus", "Hips", "synergist", "Right: lifts the thigh and draws it in.", FLAT(0.15), scale(HOOK, 0.7)),
+    m("gluteus-medius", "Gluteus medius", "Hips", "synergist", "Right: swings the leg out to the hold. Left: steadies the pelvis over the standing foot.", HELD(0.55, 0.35), t([0, 0.25], [0.12, 0.85], [0.22, 0.4], [0.3, 0.2], [0.72, 0.2], [0.8, 0.4], [0.9, 0.75], [1, 0.25])),
+    m("vastus-lateralis", "Vastus lateralis", "Legs", "synergist", "Left: straightens the standing knee as the hips move across.", HELD(0.7, 0.4), FLAT(0.3)),
+    m("soleus", "Soleus", "Legs", "synergist", "Left: holds the heel level under the weight.", HELD(0.75, 0.4), FLAT(0.1)),
+    m("external-obliques", "External obliques", "Trunk", "synergist", "Right: draws the ribs and the hooked leg together.", HELD(0.4, 0.3), HELD(0.7, 0.3)),
+    m("rectus-abdominis", "Rectus abdominis", "Trunk", "synergist", "Keeps the hips from swinging away from the wall.", HELD(0.65, 0.3)),
+    ...arms(0.8),
+  ],
+);
+
+// Deadpoint: sink 0.09-0.24, drive to 0.34, the hand off at 0.30 and on at 0.38, held to 0.6, lowered to 0.85.
+const DRIVE = t([0, 0.4], [0.1, 0.35], [0.2, 0.6], [0.25, 0.75], [0.3, 1], [0.35, 0.8], [0.39, 0.35], [0.46, 0.5], [0.6, 0.5], [0.72, 0.6], [0.86, 0.5], [1, 0.4]);
+const SNATCH_LEFT = t([0, 0.4], [0.2, 0.55], [0.26, 0.85], [0.33, 1], [0.38, 0.75], [0.46, 0.7], [0.6, 0.6], [0.67, 0.75], [0.84, 0.75], [0.9, 0.5], [1, 0.4]);
+const SNATCH_RIGHT = t([0, 0.4], [0.2, 0.55], [0.25, 0.85], [0.29, 0.8], [0.32, 0.2], [0.37, 0.4], [0.41, 0.9], [0.5, 0.65], [0.6, 0.6], [0.67, 0.45], [0.7, 0.15], [0.83, 0.2], [0.87, 0.5], [1, 0.4]);
+const CATCH = t([0, 0.6], [0.24, 0.75], [0.29, 0.7], [0.31, 0.1], [0.36, 0.15], [0.39, 1], [0.48, 0.8], [0.64, 0.7], [0.69, 0.1], [0.83, 0.15], [0.86, 0.65], [1, 0.6]);
+const LONG_SINK = t([0, 0.4], [0.1, 0.35], [0.2, 0.75], [0.25, 0.75], [0.31, 0.2], [1, 0.4]);
+
+export const deadpoint = climb(
+  "deadpoint",
+  "Deadpoint",
+  4600,
+  BEHIND_LEFT,
+  "A small, controlled throw with both feet staying on. The body sinks on long arms, the legs drive it up and in, and the hand takes the next hold at the very top of the movement, when for an instant the body neither rises nor falls.",
+  [
+    { name: "sink", t0: 0, t1: 0.24 },
+    { name: "drive", t0: 0.24, t1: 0.34 },
+    { name: "catch", t0: 0.34, t1: 0.42 },
+    { name: "hold", t0: 0.42, t1: 0.6 },
+    { name: "lower", t0: 0.6, t1: 1 },
+  ],
+  [
+    m("vastus-lateralis", "Vastus lateralis", "Legs", "prime-mover", "Drives the body up from the sink by straightening the knees.", DRIVE),
+    m("vastus-medialis", "Vastus medialis", "Legs", "prime-mover", "The knees, with the other vasti.", scale(DRIVE, 0.95)),
+    m("gluteus-maximus", "Gluteus maximus", "Hips", "prime-mover", "Opens the hips and sends them up and in to the wall.", scale(DRIVE, 0.95)),
+    m("soleus", "Soleus", "Legs", "synergist", "Finishes the push off the toes.", scale(DRIVE, 0.85)),
+    m("gastrocnemius-medial", "Gastrocnemius (medial)", "Legs", "synergist", "Finishes the push with soleus.", scale(DRIVE, 0.8)),
+    m("latissimus-dorsi", "Latissimus dorsi", "Pull", "prime-mover", "Both pull as the legs drive; the left keeps the body in while the right hand is off. Long in the sink.", SNATCH_LEFT, SNATCH_RIGHT, LONG_SINK, LONG_SINK),
+    m("teres-major", "Teres major", "Pull", "synergist", "Pulls with the lat.", scale(SNATCH_LEFT, 0.8), scale(SNATCH_RIGHT, 0.8)),
+    m("biceps-brachii", "Biceps brachii", "Arms", "synergist", "Left: draws the chest in as the right hand flies.", scale(SNATCH_LEFT, 0.85), scale(SNATCH_RIGHT, 0.75)),
+    m("brachialis", "Brachialis", "Arms", "synergist", "Elbow flexion under the biceps.", scale(SNATCH_LEFT, 0.85), scale(SNATCH_RIGHT, 0.75)),
+    m("forearm-flexors", "Forearm flexors", "Arms", "prime-mover", "Right: close on the hold in the instant it is still. Left: hold both hands' share until then.", scale(SNATCH_LEFT, 1), CATCH),
+    m("forearm-extensors", "Forearm extensors", "Arms", "stabiliser", "Steady the wrists behind the grip.", scale(SNATCH_LEFT, 0.6), scale(CATCH, 0.6)),
+    m("anterior-deltoid", "Anterior deltoid", "Shoulders", "synergist", "Right: throws the arm up to the hold.", FLAT(0.15), t([0, 0.2], [0.28, 0.25], [0.34, 0.9], [0.4, 0.45], [0.62, 0.35], [0.76, 0.5], [0.86, 0.2], [1, 0.2])),
+    m("infraspinatus", "Infraspinatus", "Shoulders", "stabiliser", "Keeps the shoulder joint centred as the hand takes the load.", scale(SNATCH_LEFT, 0.7), scale(CATCH, 0.7)),
+    m("lower-trapezius", "Lower trapezius", "Shoulders", "stabiliser", "Sets the shoulder blades down before the pull and at the catch.", scale(SNATCH_LEFT, 0.75), scale(SNATCH_RIGHT, 0.75)),
+    m("rectus-abdominis", "Rectus abdominis", "Trunk", "synergist", "Keeps the hips in and the feet on as the body stops.", t([0, 0.3], [0.2, 0.35], [0.3, 0.6], [0.39, 0.9], [0.48, 0.55], [0.7, 0.5], [1, 0.3])),
+  ],
+);
+
+// Dyno: sink to 0.16, drive to 0.235, off the wall to 0.30, the swing to 0.52, feet on by 0.62, then down to 1.
+const JUMP = t([0, 0.4], [0.08, 0.35], [0.14, 0.65], [0.17, 0.85], [0.21, 1], [0.24, 0.5], [0.27, 0.1], [0.5, 0.1], [0.58, 0.25], [0.66, 0.5], [0.8, 0.55], [0.9, 0.6], [1, 0.4]);
+const LAUNCH = [[0, 0.4], [0.12, 0.55], [0.17, 0.8], [0.21, 1], [0.24, 0.35], [0.28, 0.25], [0.31, 0.95], [0.38, 1], [0.46, 0.85], [0.55, 0.8]] as [number, number][];
+const DYNO_LEFT = t(...LAUNCH, [0.62, 0.6], [0.64, 0.2], [0.71, 0.2], [0.75, 0.7], [0.83, 0.7], [0.9, 0.45], [1, 0.4]);
+const DYNO_RIGHT = t(...LAUNCH, [0.63, 0.8], [0.72, 0.85], [0.75, 0.25], [0.81, 0.2], [0.85, 0.5], [1, 0.4]);
+const GRAB = [[0, 0.65], [0.19, 0.8], [0.215, 0.1], [0.28, 0.15], [0.305, 1], [0.4, 1], [0.55, 0.8]] as [number, number][];
+const GRAB_LEFT = t(...GRAB, [0.61, 0.7], [0.63, 0.1], [0.71, 0.15], [0.74, 0.85], [0.85, 0.7], [1, 0.65]);
+const GRAB_RIGHT = t(...GRAB, [0.72, 0.9], [0.74, 0.1], [0.81, 0.15], [0.84, 0.7], [1, 0.65]);
+const SWING = t([0, 0.3], [0.2, 0.45], [0.26, 0.6], [0.31, 0.85], [0.37, 1], [0.46, 0.85], [0.56, 0.75], [0.64, 0.45], [1, 0.3]);
+
+export const dyno = climb(
+  "dyno",
+  "Dyno",
+  7000,
+  { position: [2.9, 1.9, -2.5], target: [0, 1.55, 0.2] },
+  "A jump between holds: for a moment nothing touches the wall. The legs do most of the throwing and the arms steer it; the grip and the trunk then have to stop the swing. Both hands land together here, and the climber steps back down to begin again.",
+  [
+    { name: "sink", t0: 0, t1: 0.16 },
+    { name: "drive", t0: 0.16, t1: 0.235 },
+    { name: "in the air", t0: 0.235, t1: 0.3 },
+    { name: "catch and swing", t0: 0.3, t1: 0.52 },
+    { name: "feet on", t0: 0.52, t1: 0.62 },
+    { name: "climb down", t0: 0.62, t1: 1 },
+  ],
+  [
+    m("vastus-lateralis", "Vastus lateralis", "Legs", "prime-mover", "Throws the body upward by straightening the knees.", JUMP),
+    m("vastus-medialis", "Vastus medialis", "Legs", "prime-mover", "The knees, with the other vasti.", scale(JUMP, 0.95)),
+    m("gluteus-maximus", "Gluteus maximus", "Hips", "prime-mover", "Opens the hips hard; the largest push of the jump.", JUMP),
+    m("soleus", "Soleus", "Legs", "synergist", "The last push off the toes.", scale(JUMP, 0.9)),
+    m("gastrocnemius-medial", "Gastrocnemius (medial)", "Legs", "synergist", "The last push off the toes, with soleus.", scale(JUMP, 0.9)),
+    m("latissimus-dorsi", "Latissimus dorsi", "Pull", "prime-mover", "Pulls through the launch, then takes the weight at the catch.", DYNO_LEFT, DYNO_RIGHT),
+    m("teres-major", "Teres major", "Pull", "synergist", "Pulls and catches with the lat.", scale(DYNO_LEFT, 0.85), scale(DYNO_RIGHT, 0.85)),
+    m("biceps-brachii", "Biceps brachii", "Arms", "synergist", "Pulls in the launch; at the catch it keeps the elbows from being jerked straight.", scale(DYNO_LEFT, 0.85), scale(DYNO_RIGHT, 0.85)),
+    m("brachialis", "Brachialis", "Arms", "synergist", "Elbow flexion under the biceps.", scale(DYNO_LEFT, 0.85), scale(DYNO_RIGHT, 0.85)),
+    m("forearm-flexors", "Forearm flexors", "Arms", "prime-mover", "Close on the high holds and hold against the whole falling, swinging body.", GRAB_LEFT, GRAB_RIGHT),
+    m("forearm-extensors", "Forearm extensors", "Arms", "stabiliser", "Steady the wrists behind the grip.", scale(GRAB_LEFT, 0.6), scale(GRAB_RIGHT, 0.6)),
+    m("lower-trapezius", "Lower trapezius", "Shoulders", "stabiliser", "Holds the shoulder blades down as the arms take the catch.", scale(DYNO_LEFT, 0.8), scale(DYNO_RIGHT, 0.8)),
+    m("infraspinatus", "Infraspinatus", "Shoulders", "stabiliser", "Keeps the shoulder joints centred under the catch.", scale(GRAB_LEFT, 0.7), scale(GRAB_RIGHT, 0.7)),
+    m("rectus-abdominis", "Rectus abdominis", "Trunk", "prime-mover", "Stops the swing and brings the feet back to the wall.", SWING),
+    m("external-obliques", "External obliques", "Trunk", "synergist", "Keep the body from turning as it swings.", scale(SWING, 0.8)),
+    m("rectus-femoris", "Rectus femoris", "Legs", "synergist", "Helps the drive, then lifts the feet back onto the wall.", t([0, 0.3], [0.21, 0.7], [0.27, 0.2], [0.44, 0.5], [0.54, 0.75], [0.62, 0.35], [1, 0.3])),
+  ],
+);
+
+// Campus: pull from 0.05, right hand 0.15-0.24, left 0.32-0.42, hang to 0.58, left down 0.66-0.76, right 0.82-0.92.
+const CAMPUS_LEFT = t([0, 0.45], [0.05, 0.6], [0.13, 0.95], [0.2, 1], [0.27, 0.9], [0.32, 0.8], [0.35, 0.15], [0.4, 0.3], [0.45, 0.7], [0.52, 0.5], [0.58, 0.5], [0.64, 0.8], [0.68, 0.15], [0.74, 0.25], [0.79, 0.85], [0.9, 0.9], [0.96, 0.6], [1, 0.45]);
+const CAMPUS_RIGHT = t([0, 0.45], [0.05, 0.6], [0.13, 0.9], [0.17, 0.15], [0.22, 0.3], [0.28, 0.85], [0.37, 1], [0.44, 0.7], [0.52, 0.5], [0.58, 0.5], [0.66, 0.95], [0.75, 0.9], [0.81, 0.75], [0.84, 0.15], [0.9, 0.25], [0.95, 0.6], [1, 0.45]);
+const CAMPUS_BRACE = t([0, 0.4], [0.15, 0.7], [0.37, 0.75], [0.5, 0.5], [0.58, 0.5], [0.71, 0.75], [0.87, 0.75], [1, 0.4]);
+
+export const campus = climb(
+  "campus",
+  "Campus",
+  6000,
+  { position: [2.4, 1.8, -2.6], target: [0, 1.5, 0.2] },
+  "Moving on the hands alone, the legs hanging free: up one pair of holds, one hand at a time, and down again. While a hand is off, the other arm holds the whole body. It is hard on the fingers and elbows, and is usually left until a climber has some years of training.",
+  [
+    { name: "pull", t0: 0, t1: 0.15 },
+    { name: "right hand up", t0: 0.15, t1: 0.25 },
+    { name: "left hand up", t0: 0.25, t1: 0.43 },
+    { name: "hang", t0: 0.43, t1: 0.58 },
+    { name: "left hand down", t0: 0.58, t1: 0.77 },
+    { name: "right hand down", t0: 0.77, t1: 1 },
+  ],
+  [
+    m("latissimus-dorsi", "Latissimus dorsi", "Pull", "prime-mover", "Pulls the body up, then holds it on one arm while the other hand moves.", CAMPUS_LEFT, CAMPUS_RIGHT),
+    m("teres-major", "Teres major", "Pull", "synergist", "Pulls with the lat.", scale(CAMPUS_LEFT, 0.85), scale(CAMPUS_RIGHT, 0.85)),
+    m("posterior-deltoid", "Posterior deltoid", "Shoulders", "synergist", "Draws the upper arm down and back.", scale(CAMPUS_LEFT, 0.65), scale(CAMPUS_RIGHT, 0.65)),
+    m("biceps-brachii", "Biceps brachii", "Arms", "prime-mover", "Bends the elbow and keeps it bent, locked off, for the reach.", scale(CAMPUS_LEFT, 0.95), scale(CAMPUS_RIGHT, 0.95)),
+    m("brachialis", "Brachialis", "Arms", "prime-mover", "Bends the elbow under the biceps.", scale(CAMPUS_LEFT, 0.95), scale(CAMPUS_RIGHT, 0.95)),
+    m("brachioradialis", "Brachioradialis", "Arms", "synergist", "Elbow flexion with the palm turned to the wall.", scale(CAMPUS_LEFT, 0.85), scale(CAMPUS_RIGHT, 0.85)),
+    m("forearm-flexors", "Forearm flexors", "Arms", "prime-mover", "Hold the whole body by the fingers.", t([0, 0.75], [0.14, 0.95], [0.3, 1], [0.33, 0.1], [0.4, 0.2], [0.43, 0.9], [0.58, 0.8], [0.65, 0.9], [0.67, 0.1], [0.74, 0.2], [0.77, 1], [0.92, 1], [1, 0.75]), t([0, 0.75], [0.14, 0.9], [0.16, 0.1], [0.22, 0.2], [0.25, 1], [0.42, 1], [0.58, 0.8], [0.75, 1], [0.81, 0.95], [0.83, 0.1], [0.9, 0.2], [0.93, 0.85], [1, 0.75])),
+    m("forearm-extensors", "Forearm extensors", "Arms", "stabiliser", "Steady the wrists behind the grip.", scale(CAMPUS_LEFT, 0.6), scale(CAMPUS_RIGHT, 0.6)),
+    m("lower-trapezius", "Lower trapezius", "Shoulders", "synergist", "Draws the shoulder blade down before the elbow bends.", scale(CAMPUS_LEFT, 0.85), scale(CAMPUS_RIGHT, 0.85)),
+    m("rhomboids", "Rhomboids", "Shoulders", "synergist", "Hold the shoulder blade to the back in the lock-off.", scale(CAMPUS_LEFT, 0.7), scale(CAMPUS_RIGHT, 0.7)),
+    m("infraspinatus", "Infraspinatus", "Shoulders", "stabiliser", "Keeps the shoulder joint centred on the arm that holds.", scale(CAMPUS_LEFT, 0.75), scale(CAMPUS_RIGHT, 0.75)),
+    m("rectus-abdominis", "Rectus abdominis", "Trunk", "stabiliser", "Keeps the hanging legs from swinging.", CAMPUS_BRACE),
+    m("external-obliques", "External obliques", "Trunk", "stabiliser", "Stop the body from turning away on one arm.", CAMPUS_BRACE),
+    m("rectus-femoris", "Rectus femoris", "Trunk", "stabiliser", "Holds the legs a little forward.", FLAT(0.25)),
+  ],
+);
+
+// Mantling: dip to 0.08, legs and arms push to 0.24, the arms alone to 0.44, held to 0.6, and back.
+const PRESS = t([0, 0.25], [0.08, 0.3], [0.18, 0.6], [0.25, 0.95], [0.34, 1], [0.44, 0.7], [0.6, 0.65], [0.69, 0.95], [0.78, 0.95], [0.84, 0.6], [0.93, 0.3], [1, 0.25]);
+const PULL_IN = t([0, 0.45], [0.08, 0.5], [0.16, 0.85], [0.23, 0.6], [0.3, 0.3], [0.44, 0.25], [0.6, 0.25], [0.73, 0.3], [0.8, 0.6], [0.86, 0.8], [0.93, 0.5], [1, 0.45]);
+const LEG_PUSH = t([0, 0.4], [0.08, 0.6], [0.16, 0.95], [0.2, 0.7], [0.24, 0.15], [0.44, 0.1], [0.6, 0.1], [0.78, 0.15], [0.83, 0.65], [0.9, 0.7], [1, 0.4]);
+
+export const mantling = climb(
+  "mantling",
+  "Mantling",
+  6000,
+  { position: [2.6, 1.9, -1.7], target: [0, 1.4, 0.3] },
+  "Getting up onto a flat top: the legs start it, then the hands turn from pulling to pressing and the arms straighten until the body stands over them. A climber would then swing a foot up beside the hands; here it lowers back instead.",
+  [
+    { name: "push off", t0: 0, t1: 0.2 },
+    { name: "press", t0: 0.2, t1: 0.44 },
+    { name: "hold", t0: 0.44, t1: 0.6 },
+    { name: "lower", t0: 0.6, t1: 1 },
+  ],
+  [
+    m("triceps-lateral-head", "Triceps, lateral head", "Arms", "prime-mover", "Straightens the elbows against the whole weight of the body.", PRESS),
+    m("triceps-medial-head", "Triceps, medial head", "Arms", "prime-mover", "Straightens the elbows, and holds them at the top.", PRESS),
+    m("triceps-long-head", "Triceps, long head", "Arms", "prime-mover", "Straightens the elbows and draws the upper arms down beside the body.", scale(PRESS, 0.9)),
+    m("pectoralis-major", "Pectoralis major", "Chest", "prime-mover", "Presses the arms down in front as the body rises between them.", scale(PRESS, 0.9)),
+    m("anterior-deltoid", "Anterior deltoid", "Shoulders", "synergist", "Carries the upper arms forward under the pressing shoulders; long at the bottom of the press.", scale(PRESS, 0.85), undefined, t([0, 0.1], [0.15, 0.3], [0.26, 0.55], [0.36, 0.2], [0.6, 0.05], [0.68, 0.2], [0.77, 0.55], [0.87, 0.3], [1, 0.1])),
+    m("latissimus-dorsi", "Latissimus dorsi", "Back", "synergist", "Starts the move by pulling the chest up to the edge.", PULL_IN),
+    m("biceps-brachii", "Biceps brachii", "Arms", "synergist", "Helps the first pull, before the hands turn to pressing.", scale(PULL_IN, 0.8)),
+    m("lower-trapezius", "Lower trapezius", "Shoulders", "synergist", "Keeps the shoulder blades down, so the body is held up between the arms and does not sag.", scale(PRESS, 0.85)),
+    m("pectoralis-minor", "Pectoralis minor", "Chest", "synergist", "Holds the shoulders down with the lower trapezius.", scale(PRESS, 0.75)),
+    m("serratus-anterior", "Serratus anterior", "Shoulders", "stabiliser", "Pins the shoulder blades to the ribs under the press.", scale(PRESS, 0.75)),
+    m("forearm-extensors", "Forearm extensors", "Arms", "stabiliser", "Steady the wrists, bent back under the press.", scale(PRESS, 0.6)),
+    m("forearm-flexors", "Forearm flexors", "Arms", "synergist", "Press the palms and fingers down on the edge.", FLAT(0.5)),
+    m("vastus-lateralis", "Vastus lateralis", "Legs", "synergist", "Pushes off the footholds to start the body upward.", LEG_PUSH),
+    m("gluteus-maximus", "Gluteus maximus", "Legs", "synergist", "Opens the hips in the push off.", scale(LEG_PUSH, 0.85)),
+    m("soleus", "Soleus", "Legs", "synergist", "The last push off the toes.", scale(LEG_PUSH, 0.8)),
+    m("rectus-abdominis", "Rectus abdominis", "Trunk", "stabiliser", "Keeps the body straight over the hands.", scale(PRESS, 0.6)),
+  ],
+  1.5,
+);
+
+// Hand match: the right hand comes across 0.08-0.22, both to 0.30, the left goes on 0.30-0.46, held to 0.6, and back.
+const MATCH_LEFT = t([0, 0.45], [0.08, 0.6], [0.15, 0.9], [0.22, 0.7], [0.29, 0.6], [0.33, 0.15], [0.45, 0.3], [0.5, 0.5], [0.6, 0.45], [0.73, 0.15], [0.77, 0.6], [0.84, 0.75], [0.89, 0.9], [0.95, 0.6], [1, 0.45]);
+const MATCH_RIGHT = t([0, 0.45], [0.07, 0.6], [0.11, 0.15], [0.21, 0.2], [0.25, 0.6], [0.33, 0.9], [0.45, 0.85], [0.6, 0.85], [0.72, 0.9], [0.79, 0.6], [0.83, 0.2], [0.91, 0.15], [0.95, 0.5], [1, 0.45]);
+const MATCH_LIFT_LEFT = t([0, 0.2], [0.3, 0.2], [0.38, 0.8], [0.47, 0.45], [0.6, 0.45], [0.67, 0.75], [0.74, 0.2], [1, 0.2]);
+const MATCH_LIFT_RIGHT = t([0, 0.2], [0.08, 0.2], [0.15, 0.7], [0.23, 0.2], [0.8, 0.2], [0.87, 0.65], [0.94, 0.2], [1, 0.2]);
+
+export const handMatch = climb(
+  "hand-match",
+  "Hand match",
+  6000,
+  BEHIND_RIGHT,
+  "Both hands brought together on one hold, which frees the first one to go on. The body moves under the hold before each hand lets go, so that the other can take the weight without swinging.",
+  [
+    { name: "right hand in", t0: 0, t1: 0.22 },
+    { name: "match", t0: 0.22, t1: 0.3 },
+    { name: "left hand on", t0: 0.3, t1: 0.46 },
+    { name: "hold", t0: 0.46, t1: 0.6 },
+    { name: "return", t0: 0.6, t1: 1 },
+  ],
+  [
+    m("forearm-flexors", "Forearm flexors", "Arms", "prime-mover", "The hand that stays holds both hands' share while the other moves.", MATCH_LEFT, MATCH_RIGHT),
+    m("forearm-extensors", "Forearm extensors", "Arms", "stabiliser", "Steady the wrists behind the grip.", scale(MATCH_LEFT, 0.6), scale(MATCH_RIGHT, 0.6)),
+    m("latissimus-dorsi", "Latissimus dorsi", "Pull", "prime-mover", "Holds the body to the wall on the arm that stays.", scale(MATCH_LEFT, 0.95), scale(MATCH_RIGHT, 0.95)),
+    m("biceps-brachii", "Biceps brachii", "Arms", "synergist", "Keeps the holding elbow from opening.", scale(MATCH_LEFT, 0.8), scale(MATCH_RIGHT, 0.8)),
+    m("brachialis", "Brachialis", "Arms", "synergist", "Elbow flexion under the biceps.", scale(MATCH_LEFT, 0.8), scale(MATCH_RIGHT, 0.8)),
+    m("infraspinatus", "Infraspinatus", "Shoulders", "stabiliser", "Keeps the holding shoulder centred.", scale(MATCH_LEFT, 0.7), scale(MATCH_RIGHT, 0.7)),
+    m("lower-trapezius", "Lower trapezius", "Shoulders", "stabiliser", "Holds the shoulder blade down on the arm that stays.", scale(MATCH_LEFT, 0.8), scale(MATCH_RIGHT, 0.8)),
+    m("anterior-deltoid", "Anterior deltoid", "Shoulders", "synergist", "Carries the free arm to the hold.", MATCH_LIFT_LEFT, MATCH_LIFT_RIGHT),
+    m("serratus-anterior", "Serratus anterior", "Shoulders", "synergist", "Turns the shoulder blade up under the reaching arm.", MATCH_LIFT_LEFT, MATCH_LIFT_RIGHT),
+    m("external-obliques", "External obliques", "Trunk", "synergist", "Tie the holding arm to the opposite foot, so the body does not swing.", HELD(0.5, 0.35), HELD(0.6, 0.35)),
+    m("rectus-abdominis", "Rectus abdominis", "Trunk", "stabiliser", "Keeps the hips in to the wall.", HELD(0.5, 0.35)),
+    m("gluteus-medius", "Gluteus medius", "Legs", "synergist", "Moves the hips across, under the hold.", HELD(0.65, 0.35), HELD(0.45, 0.35)),
+    m("vastus-lateralis", "Vastus lateralis", "Legs", "synergist", "Holds the knees and carries as much of the weight as it can.", HELD(0.65, 0.45), HELD(0.5, 0.45)),
+    m("soleus", "Soleus", "Legs", "synergist", "Holds the heels level on the footholds.", HELD(0.65, 0.45), HELD(0.5, 0.45)),
   ],
 );

@@ -25,7 +25,7 @@
   ],
   "drop-knee": [
     {"limb": "LeftHand", "at": [0.18, 2.04, 0.415], "from": 0, "to": 1},
-    {"limb": "RightHand", "at": [-0.18, 1.98, 0.415], "from": 0.777, "to": 1.24},
+    {"limb": "RightHand", "at": [-0.18, 1.98, 0.415], "from": 0.749, "to": 1.27},
     {"limb": "RightHand", "at": [-0.3, 2.12, 0.415], "from": 0.42, "to": 0.6},
     {"limb": "RightFoot", "at": [-0.38, 0.62, 0.425], "from": 0, "to": 1},
     {"limb": "LeftFoot", "at": [0.32, 0.42, 0.425], "from": 0, "to": 1}
@@ -51,5 +51,66 @@
     {"limb": "RightHand", "at": [-0.2, 2.11, 0.415], "from": 0, "to": 1},
     {"limb": "LeftFoot", "at": [0.055, 0.5, 0.425], "from": 0.76, "to": 1.42},
     {"limb": "RightFoot", "at": [-0.055, 0.5, 0.425], "from": 0.26, "to": 0.92}
+  ],
+  "edging": [
+    {"limb": "LeftHand", "at": [0.22, 2.0, 0.415], "from": 0, "to": 1},
+    {"limb": "RightHand", "at": [-0.22, 2.0, 0.415], "from": 0, "to": 1},
+    {"limb": "LeftFoot", "at": [0.18, 0.42, 0.455], "from": 0.783, "to": 1.25, "size": "edge"},
+    {"limb": "LeftFoot", "at": [0.18, 0.68, 0.455], "from": 0.38, "to": 0.67, "size": "edge"},
+    {"limb": "RightFoot", "at": [-0.18, 0.42, 0.455], "from": 0.957, "to": 1.05, "size": "edge"},
+    {"limb": "RightFoot", "at": [-0.22, 0.68, 0.455], "from": 0.18, "to": 0.843, "size": "edge"}
+  ],
+  "smearing": [
+    {"limb": "LeftHand", "at": [0.2, 1.92, 0.415], "from": 0, "to": 1},
+    {"limb": "RightHand", "at": [-0.2, 1.92, 0.415], "from": 0, "to": 1},
+    {"limb": "LeftFoot", "at": [0.15, 0.5, 0.494], "from": 0.783, "to": 1.25, "part": "smear"},
+    {"limb": "LeftFoot", "at": [0.15, 0.7, 0.494], "from": 0.37, "to": 0.678, "part": "smear"},
+    {"limb": "RightFoot", "at": [-0.15, 0.5, 0.494], "from": 0.948, "to": 1.06, "part": "smear"},
+    {"limb": "RightFoot", "at": [-0.15, 0.7, 0.494], "from": 0.18, "to": 0.843, "part": "smear"}
+  ],
+  "toe-hook": [
+    {"limb": "LeftHand", "at": [0.1, 2.06, 0.415], "from": 0, "to": 1},
+    {"limb": "RightHand", "at": [-0.24, 2.0, 0.415], "from": 0.708, "to": 1.32},
+    {"limb": "RightHand", "at": [-0.46, 2.2, 0.415], "from": 0.46, "to": 0.58},
+    {"limb": "LeftFoot", "at": [0.12, 0.42, 0.425], "from": 0, "to": 1},
+    {"limb": "RightFoot", "at": [-0.2, 0.42, 0.425], "from": 0.945, "to": 1.06},
+    {"limb": "RightFoot", "at": [-0.78, 0.92, 0.43], "from": 0.22, "to": 0.799, "part": "top"}
+  ],
+  "deadpoint": [
+    {"limb": "LeftHand", "at": [0.16, 2.04, 0.415], "from": 0, "to": 1},
+    {"limb": "RightHand", "at": [-0.2, 2.04, 0.415], "from": 0.85, "to": 1.3},
+    {"limb": "RightHand", "at": [-0.26, 2.4, 0.415], "from": 0.38, "to": 0.67},
+    {"limb": "LeftFoot", "at": [0.18, 0.48, 0.425], "from": 0, "to": 1},
+    {"limb": "RightFoot", "at": [-0.16, 0.48, 0.425], "from": 0, "to": 1}
+  ],
+  "dyno": [
+    {"limb": "LeftHand", "at": [0.2, 1.96, 0.415], "from": 0.73, "to": 1.205},
+    {"limb": "LeftHand", "at": [0.2, 2.62, 0.415], "from": 0.3, "to": 0.62},
+    {"limb": "RightHand", "at": [-0.2, 1.96, 0.415], "from": 0.83, "to": 1.205},
+    {"limb": "RightHand", "at": [-0.2, 2.62, 0.415], "from": 0.3, "to": 0.73},
+    {"limb": "LeftFoot", "at": [0.16, 0.42, 0.425], "from": 0.92, "to": 1.205},
+    {"limb": "LeftFoot", "at": [0.18, 0.86, 0.425], "from": 0.57, "to": 0.83},
+    {"limb": "RightFoot", "at": [-0.16, 0.42, 0.425], "from": 1.0, "to": 1.205},
+    {"limb": "RightFoot", "at": [-0.18, 0.86, 0.425], "from": 0.62, "to": 0.92}
+  ],
+  "campus": [
+    {"limb": "LeftHand", "at": [0.15, 2.06, 0.415], "from": 0.76, "to": 1.32},
+    {"limb": "LeftHand", "at": [0.15, 2.34, 0.415], "from": 0.42, "to": 0.66},
+    {"limb": "RightHand", "at": [-0.15, 2.06, 0.415], "from": 0.92, "to": 1.15},
+    {"limb": "RightHand", "at": [-0.15, 2.34, 0.415], "from": 0.24, "to": 0.82}
+  ],
+  "mantling": [
+    {"limb": "LeftHand", "at": [0.25, 1.555, 0.6], "from": 0, "to": 1, "part": "palm"},
+    {"limb": "RightHand", "at": [-0.25, 1.555, 0.6], "from": 0, "to": 1, "part": "palm"},
+    {"limb": "LeftFoot", "at": [0.16, 0.42, 0.425], "from": 0.836, "to": 1.18},
+    {"limb": "RightFoot", "at": [-0.16, 0.42, 0.425], "from": 0.836, "to": 1.18}
+  ],
+  "hand-match": [
+    {"limb": "LeftHand", "at": [0.13, 2.08, 0.415], "from": 0.739, "to": 1.3},
+    {"limb": "LeftHand", "at": [0.46, 2.18, 0.415], "from": 0.46, "to": 0.6},
+    {"limb": "RightHand", "at": [-0.32, 1.98, 0.415], "from": 0.93, "to": 1.08},
+    {"limb": "RightHand", "at": [0.01, 2.08, 0.415], "from": 0.22, "to": 0.809},
+    {"limb": "LeftFoot", "at": [0.24, 0.42, 0.425], "from": 0, "to": 1},
+    {"limb": "RightFoot", "at": [-0.18, 0.42, 0.425], "from": 0, "to": 1}
   ]
 }
