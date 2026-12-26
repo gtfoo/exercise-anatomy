@@ -107,9 +107,10 @@ page makes (`src/components/grip.ts`; keep `BAR_LIE` and `WRIST_BEND` the same
 in both), locks the elbows under a bar held overhead, and brings a sprinter's
 elbows in from too far behind. The capture is kept as `<slug>.captured.glb`.
 
-Then, last of all, `upright_clip.py <slug>` for the snatch and the overhead squat: they were
-captured with the bar held 55 to 65 degrees behind the line of the trunk, more than a
-shoulder allows. The trunk sits up and the arms come forward until it is about 35.
+Then, last of all, `upright_clip.py <slug>` for the snatch, the overhead squat and the clean
+and jerk: they were captured with the bar held up to 65 degrees behind the line of the trunk,
+more than a shoulder allows. The trunk sits up and the arms come forward until it is within 35.
+Wherever the bar is overhead it is also levelled, and pushed up until both elbows lock.
 
 ## Hands and feet that skate
 

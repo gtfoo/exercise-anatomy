@@ -121,8 +121,9 @@ const tendon = new THREE.Color(TENDON);
 const nerveColour = new THREE.Color(NERVE);
 const nerveLit = new THREE.Color(NERVE_LIT);
 
-/** Per-frame colours: activation ramp per side, hover/selection glow, and the focus fade. */
-export function paintMaterials(materials: FigureMaterials, exercise: Exercise, t: number, hovered: string | null, selected: string | null, view: PartView = "muscles") {
+/** Per-frame colours: activation ramp per side, hover/selection glow, and the focus fade, for the part selected or, before it, the one pointed at in the list. */
+export function paintMaterials(materials: FigureMaterials, exercise: Exercise, t: number, hovered: string | null, selected: string | null, view: PartView = "muscles", previewed: string | null = null) {
+  const focus = previewed ?? selected; // what the rest is faded for
   const boneView = view === "bones" || view === "ligaments" || view === "tendons"; // those tabs ghost the muscles alike
   // On the nerves tab the muscles ghost so the nerves read; a picked nerve tints the muscles it supplies, red in full,
   // paler in part, still see-through so the nerve shows inside them.
@@ -164,7 +165,7 @@ export function paintMaterials(materials: FigureMaterials, exercise: Exercise, t
       else if (lit) mat.emissive.copy(highlight).multiplyScalar(0.35);
       else mat.emissive.copy(hot).multiplyScalar(level * 0.25);
       // A selected bone or ligament fades the muscles too, so it can be seen through them; those tabs fade them all.
-      const faded = (selected !== null && !lit) || boneView;
+      const faded = (focus !== null && (previewed !== null ? previewed !== m.id : !lit)) || boneView;
       mat.opacity = faded ? 0.12 : 1;
       // A faded muscle must not write depth: drawn before the selected one it
       // would still hide it (a clamshell's bent thigh over the abdomen did
@@ -174,7 +175,7 @@ export function paintMaterials(materials: FigureMaterials, exercise: Exercise, t
     }
   }
   // On the bones and nerves tabs every muscle is ghosted the whole time, so the skeleton and nerves read.
-  const ghost = selected !== null || boneView || nerveView;
+  const ghost = focus !== null || boneView || nerveView;
   materials["context-muscles"].opacity = ghost ? 0.12 : 1;
   materials["context-muscles"].depthWrite = !ghost;
   // Bones stay opaque and bone-coloured whatever is selected; a selected bone is painted the working red, a hovered one
@@ -195,7 +196,7 @@ export function paintMaterials(materials: FigureMaterials, exercise: Exercise, t
   // Ligaments sit on the bones, inside the muscles; tendons on the muscles they belong to. On its own tab each kind is
   // solid and the selected one red. Elsewhere they fade and stop writing depth whenever something else is the subject
   // (a selected muscle: only bone may hide it; the bones tab; the other's tab), so they never hide it.
-  const subject = selected !== null ? partView(selected) : null;
+  const subject = focus !== null ? partView(focus) : null;
   const connective = [
     { kind: "ligaments" as const, base: materials.ligaments, colour: ligament, list: exercise.ligaments ?? [] },
     { kind: "tendons" as const, base: materials.tendons, colour: tendon, list: exercise.tendons ?? [] },

@@ -287,31 +287,21 @@ pushup_sample.hand = None
 # ---------- L-sit on parallel bars ----------
 # Straight support (arms locked, body hanging vertical, feet off the floor)
 # to an L-sit (legs horizontal, knees locked, toes pointed) and back. The
-# hands rest on top of the bars, fingers forward, and stay put; the trunk
-# leans back a little in the L and the pelvis follows so the wrists do not move.
-LSIT_RAISE = 0.15  # the support lifts the whole body this far off the floor
-LSIT = {
-    "hip": [(0, 0), (0.08, 0), (0.42, -92), (0.62, -92), (0.95, 0), (1, 0)],  # thigh angle: negative = forward
-    "trunk": [(0, 0), (0.08, 0), (0.42, 10), (0.62, 10), (0.95, 0), (1, 0)],
-    "foot": [(0, 10), (0.08, 10), (0.42, 40), (0.62, 40), (0.95, 10), (1, 10)],  # pointed toes
-}
+# hands hold the bars and stay put; as the legs come up in front the hips go
+# back behind the hands and the trunk leans a little forward, so that the
+# body's weight stays over them.
+LSIT_BAR = 0.985  # src/lib/exercises/l-sit.ts
+LSIT_UP = [(0, 0), (0.08, 0), (0.42, 1), (0.62, 1), (0.95, 0), (1, 0)]
 
 
 def lsit_sample(t):
-    thigh = keyed(LSIT["hip"], t) * DEG
-    trunk = keyed(LSIT["trunk"], t) * DEG
-    foot = keyed(LSIT["foot"], t) * DEG
-    # Wrists fixed: the pelvis moves so a trunk lean does not carry the shoulders (and hands) with it.
-    d = rig["shoulder.r"] - rig["hip.r"]
-    root = np.array([0.0, LSIT_RAISE, 0.0]) - (rot_x(trunk, d) - d)
-    palm_down = lambda r: qmul(r, PRONATE)
-    q = {"pelvis": rx(trunk), "spine": rx(trunk), "neck": IDENT, "head": IDENT}
-    for S in ("L", "R"):
-        q["thigh." + S], q["shin." + S], q["foot." + S] = rx(thigh), rx(thigh), rx(thigh + foot)
-        q["upper_arm." + S], q["forearm." + S] = IDENT, IDENT  # locked straight, vertical
-        q["hand." + S] = palm_down(rx(-90 * DEG))  # flat on the bar, fingers forward
-        q["fingers." + S] = palm_down(rx(-60 * DEG))  # fingertips over the far side
-    return {"root": [round(float(v), 4) for v in root], "q": q}
+    f = keyed(LSIT_UP, t)
+    lean, thigh = 2 + 8 * f, -92 * f
+    ahead = 0.024 - 0.100 * f
+    shoulders = np.array([0.0, LSIT_BAR + math.sqrt(0.609 ** 2 - ahead ** 2), ahead])  # as high as straight arms put them
+    hips = shoulders - q_rot(rx(lean * DEG), np.array([0.0, L_TRUNK, 0.0]))
+    arm = dict(point=(-0.27, LSIT_BAR, 0.0), axis=(0, 0, 1), elbow=(-0.45, 0.1, -1.0), grip="bar")
+    return gym(tuple(hips), lean, {"R": dict(angles=(thigh, thigh, thigh + 10 + 30 * f))}, {"R": arm}, neck=lean * 0.4, head=0)
 
 
 # ---------- planche and front lever ----------
@@ -353,10 +343,12 @@ PLANCHE_WIDE = 0.04  # the hands outside the shoulders, for the knees to come up
 
 
 def planche_stage(shoulder_y, shoulder_z, trunk_deg, thigh_deg, shin_deg, spread_deg, gaze_deg, foot_deg=None):
-    """Hands planted, the wrists at z = 0; the shoulders placed, the trunk hung from them, the legs by angle. The arms
-    run from the shoulders to the hands, so the lean sets their angle."""
+    """Hands planted, the wrists at z = 0; the trunk hung from the shoulders, the legs by angle. The shoulders are over the
+    hands, or ahead by `shoulder_z`, as high as locked arms put them: `shoulder_y` is None, or their height if lower."""
     q = all_ident()
     trunk = trunk_deg * DEG
+    if shoulder_y is None:
+        shoulder_y = PLANCHE_WRIST + math.sqrt(LOCKED_ARM ** 2 - PLANCHE_WIDE ** 2 - shoulder_z ** 2)
     shoulder_mid = np.array([0.0, shoulder_y, shoulder_z])
     hip_mid = shoulder_mid - np.array([0.0, math.cos(trunk), math.sin(trunk)]) * L_TRUNK
     root, pelvis_pos = root_for_hip(hip_mid, rx(trunk))
@@ -370,46 +362,78 @@ def planche_stage(shoulder_y, shoulder_z, trunk_deg, thigh_deg, shin_deg, spread
     for S, side in (("L", "l"), ("R", "r")):
         shoulder = shoulder_from(pelvis_pos, rx(trunk), side)
         out = 1.0 if S == "L" else -1.0
-        q["upper_arm." + S], q["forearm." + S] = reach(shoulder, [shoulder[0] + PLANCHE_WIDE * out, 0.05, 0.0], [0.4 * out, 0.0, -1.0], S)
+        q["upper_arm." + S], q["forearm." + S] = reach(shoulder, [shoulder[0] + PLANCHE_WIDE * out, PLANCHE_WRIST, 0.0], [0.4 * out, 0.0, -1.0], S)
         q["hand." + S] = q["fingers." + S] = flat_palm(PLANCHE_OUT if S == "L" else -PLANCHE_OUT)
     return {"root": [round(float(v), 4) for v in root], "q": q}
+
+
+PLANCHE_WRIST = 0.05
+LOCKED_ARM = L_UPPER + L_FORE - 0.0008  # shoulder to wrist, the elbow all but straight
+
+
+PLANCHE_LEAN = {"tuck": 0.23, "opening": 0.33, "full": 0.41}
 
 
 def planche_sample(t):
     """A full planche: from a crouch with the hands planted, lean forward into a tuck planche (feet off the floor,
     knees to the chest), extend the legs to the full planche, hold, and back."""
-    crouch = planche_stage(0.56, 0.07, 70, -80, 72, 1, 50, foot_deg=40)
-    # the further the legs reach back, the further the shoulders lean ahead of the hands to balance them
-    tuck = planche_stage(0.50, 0.23, 80, -85, 72, 1, 60)
-    opening = planche_stage(0.47, 0.30, 100, 10, 115, 2, 70)  # hips high, for the legs to swing back clear of the floor
-    full = planche_stage(0.407, 0.38, 90, 90, 90, 4, 60)
+    # the arms locked all through, and the shoulders as far ahead of the hands as the body's weight behind them asks
+    crouch = planche_stage(None, 0.07, 67.5, -80, 72, 1, 45, foot_deg=40)
+    tuck = planche_stage(None, PLANCHE_LEAN["tuck"], 80, -85, 72, 1, 60)
+    opening = planche_stage(None, PLANCHE_LEAN["opening"], 100, 10, 115, 2, 70)  # hips high, for the legs to swing back clear of the floor
+    full = planche_stage(None, PLANCHE_LEAN["full"], 90, 90, 90, 4, 60)
     return sequence([(0, crouch), (0.2, tuck), (0.32, opening), (0.45, full), (0.67, full), (0.78, opening), (0.88, tuck), (1, crouch)], t)
 
 
-def lever_stage(trunk_deg, thigh_deg, shin_deg, gaze_deg):
-    """Hanging from the bar (the converter pins the wrists): the arms stay pointed at the bar while the body
-    pivots at the shoulders."""
-    q = all_ident()
-    trunk = trunk_deg * DEG
-    arm = -178 * DEG
-    twist = lambda r: qmul(r, PRONATE)
-    q["pelvis"], q["spine"] = rx(trunk), rx(trunk)
-    q["neck"], q["head"] = rx(trunk + gaze_deg * 0.5 * DEG), rx(trunk + gaze_deg * DEG)
-    for S in ("L", "R"):
-        q["thigh." + S], q["shin." + S], q["foot." + S] = rx(thigh_deg * DEG), rx(shin_deg * DEG), rx((shin_deg + POINT) * DEG)
-        q["upper_arm." + S], q["forearm." + S] = rx(arm), twist(rx(arm))
-        q["hand." + S] = twist(rx(arm + WRIST_FLEX * DEG))
-        q["fingers." + S] = twist(rx(arm + (WRIST_FLEX + FINGER_CURL) * DEG))
-    return {"root": [0, 0, 0], "q": q}
+HANG_BAR = 2.3
+WEIGHTS = {"head": 0.081, "trunk": 0.497, "upper": 0.056, "fore": 0.044, "thigh": 0.2, "shin": 0.093, "foot": 0.029}  # parts of the body's weight (Winter), a pair as one
+
+
+def weight_at(s):
+    """How far ahead (z) the body's weight is, of a pose the same on both sides."""
+    q, at = s["q"], rig["pelvis"] + np.array(s["root"], float)
+    link = lambda a, b, x: a + q_rot(q[x], rig[b[1]] - rig[b[0]])
+    sh, hip = shoulder_from(at, q["spine"], "l"), at + q_rot(q["pelvis"], rig["hip.l"] - rig["pelvis"])
+    elbow = link(sh, ("shoulder.l", "elbow.l"), "upper_arm.L")
+    wrist = link(elbow, ("elbow.l", "wrist.l"), "forearm.L")
+    knee = link(hip, ("hip.l", "knee.l"), "thigh.L")
+    ankle = link(knee, ("knee.l", "ankle.l"), "shin.L")
+    parts = {"head": sh + q_rot(q["neck"], np.array([0.0, 0.2, 0.0])), "trunk": 0.56 * sh + 0.44 * hip, "upper": (sh + elbow) / 2, "fore": (elbow + wrist) / 2,
+             "thigh": 0.567 * hip + 0.433 * knee, "shin": 0.567 * knee + 0.433 * ankle, "foot": ankle}
+    return sum(WEIGHTS[k] * v[2] for k, v in parts.items())
+
+
+def hung(trunk, thigh, shin, foot, neck, head):
+    """Hanging from the bar on locked arms, the body's parts at these angles, the shoulders where its weight hangs under the bar."""
+    def at(a):
+        sh = np.array([0.0, HANG_BAR - HANG_ARM * math.cos(a), HANG_ARM * math.sin(a)])
+        middle = (rig["shoulder.l"] + rig["shoulder.r"]) / 2 - (rig["hip.l"] + rig["hip.r"]) / 2
+        hips = sh - q_rot(rx(trunk * DEG), middle)
+        arm = dict(point=(-0.235, HANG_BAR, 0.0), axis=(1, 0, 0), elbow=(-0.8, -0.3 + 0.3 * math.cos(a), 0.6 * math.cos(a) - 0.6 * math.sin(-a)), grip="bar")
+        return gym(tuple(hips), trunk, {"R": dict(angles=(thigh, shin, foot))}, {"R": arm}, neck=neck, head=head)
+    lo, hi = -1.4, 1.0
+    for _ in range(18):
+        a = (lo + hi) / 2
+        lo, hi = (a, hi) if weight_at(at(a)) < 0 else (lo, a)
+    return at((lo + hi) / 2)
+
+
+HANG_ARM = 0.613  # the bar from the shoulders
 
 
 def front_lever_sample(t):
-    """A front lever: from a dead hang, pull the body up into a tuck (face up, knees to the chest), extend the
-    legs to the full horizontal lever, hold, and back."""
-    hang = lever_stage(2, -2, 2, 0)
-    tuck = lever_stage(-80, -165, -70, 30)
-    full = lever_stage(-90, -90, -90, 30)
-    return sequence([(0, hang), (0.2, tuck), (0.4, full), (0.68, full), (0.85, tuck), (1, hang)], t)
+    """A front lever: from a dead hang, the body pulled up into a tuck (face up, knees to the chest), the legs extended to the
+    full lever, level, held, and back. The arms stay locked, slanting back over the hips to keep the weight under the bar."""
+    k = lambda *v: sequence_of([(0, v[0]), (0.2, v[1]), (0.4, v[2]), (0.68, v[2]), (0.85, v[1]), (1, v[0])], t)
+    return hung(k(2, -80, -90), k(-2, -165, -90), k(2, -70, -90), k(2, -70, -90) + POINT, k(2, -65, -75), k(2, -50, -60))
+
+
+def sequence_of(stages, t):
+    """Numbers blended as sequence() blends samples."""
+    for (ta, a), (tb, b) in zip(stages, stages[1:]):
+        if t <= tb:
+            return a + (b - a) * smooth((t - ta) / (tb - ta))
+    return stages[-1][1]
 
 
 # ---------- foam rolling the glute ----------
@@ -949,18 +973,10 @@ def hip_thrust_sample(t):
 # ---------- hanging leg raise and hollow hold ----------
 def hanging_leg_raise_sample(t):
     """From a dead hang, the straight legs rise to level (t 0.45), pause, and lower; the pelvis tilts back at the
-    top. The converter pins the wrists on the bar."""
-    leg = splined([(0, -2), (0.45, -90), (0.6, -90), (1, -2)], t) * DEG
-    trunk = splined([(0, 2), (0.45, -15), (0.6, -15), (1, 2)], t) * DEG
-    arm = -178 * DEG
-    twist = lambda r: qmul(r, PRONATE)
-    q = {"pelvis": rx(trunk), "spine": rx(trunk), "neck": rx(0.0), "head": rx(0.0)}
-    for S in ("L", "R"):
-        q["thigh." + S], q["shin." + S], q["foot." + S] = rx(leg), rx(leg), rx(leg + POINT * DEG)
-        q["upper_arm." + S], q["forearm." + S] = rx(arm), twist(rx(arm))
-        q["hand." + S] = twist(rx(arm + WRIST_FLEX * DEG))
-        q["fingers." + S] = twist(rx(arm + (WRIST_FLEX + FINGER_CURL) * DEG))
-    return {"root": [0, 0, 0], "q": q}
+    top, the body going back a little under the bar as the legs go forward."""
+    leg = splined([(0, -2), (0.45, -90), (0.6, -90), (1, -2)], t)
+    trunk = splined([(0, 2), (0.45, -15), (0.6, -15), (1, 2)], t)
+    return hung(trunk, leg, leg, leg + POINT, 0, 0)
 
 
 def hollow_hold_sample(t):
@@ -1618,7 +1634,7 @@ def _cyc_smooth(a, sigma, w=None):
 # forearms turned half round, and the left hand held a two-handed grip as the right's copy, not its mirror.
 TURN, WRIST_FLEX, WRIST_DEV, HUMERUS_IN, HUMERUS_OUT, ELBOW_MAX = 80.0, 65.0, 25.0, 90.0, 95.0, 145.0
 SHAFT_TURN = 56.0  # palm down on a kayak paddle: drawn, the hand is turned further still to lie along the shaft
-SERVE_HUMERUS_OUT = 130.0  # a serve's racket drop turns the arm well past 90 degrees outward (the shoulder blade and
+SERVE_HUMERUS_OUT = 108.0  # a serve's racket drop turns the arm past 90 degrees outward (the shoulder blade and
 # trunk taking their part); a stroke asks for it with hum_out on its stages. Allowed to every stroke, it let the
 # forehand and backhand turn their arms out further than they need, and their armpits creased into the chest.
 WRIST_ULNAR, WRIST_RADIAL = 35.0, 20.0  # the wrist bends further toward the little finger than toward the thumb
@@ -2140,7 +2156,7 @@ BACKHAND = [
     (0.53, 18, 8, 20, (0.25, 0.90, 0.44), (0.95, -0.18, 0.22), (-0.20, -0.05, 0.98)),  # contact, out in front
     (0.61, -8, 6, 16, (0.05, 1.12, 0.52), (0.45, 0.50, 0.74), (-0.85, 0.0, 0.50)),  # through the ball and up
     (0.69, -30, 5, 15, (-0.17, 1.36, 0.36), (-0.10, 0.98, 0.10), (-0.92, -0.1, 0.40)),
-    (0.78, -38, 5, 15, (-0.24, 1.43, 0.24), (-0.52, 0.42, -0.74), (-0.80, -0.45, 0.30)),  # the finish, over the right shoulder
+    (0.78, -38, 5, 15, (-0.22, 1.42, 0.27), (-0.42, 0.72, -0.50), (-0.80, -0.45, 0.30)),  # the finish, over the right shoulder
     (0.90, -14, 6, 17, (-0.09, 1.22, 0.36), (-0.12, 0.96, 0.18), (-0.98, -0.05, 0.25)),  # and back to ready
 ]
 
@@ -2223,8 +2239,8 @@ def tennis_serve_sample(t):
     front of the body after the toss, not against the chest."""
     return racket_flow([(tk, dict(k, hum_out=SERVE_HUMERUS_OUT)) for tk, k in [
         (0, key(-60, 4, -8, 8, (-0.10, -0.42, 0.28), (0.02, -0.42, 0.32), (0.02, -0.62, 0.66))),
-        (0.25, key(-60, -8, -30, 30, (-0.24, 0.30, -0.28), (0.06, 0.52, 0.12), (-0.20, 0.72, -0.42), r_bend=(-1.0, 0.2, -0.6), l_bend=(0.6, -0.2, -1.0), r_pose=(None, None, 60, 100, 0, -20, None))),  # the trophy
-        (0.42, key(-45, -6, -14, 14, (-0.12, 0.10, -0.36), (0.08, 0.30, 0.10), (0.0, -0.30, -0.42), r_bend=(-1.0, 0.8, -0.3), l_bend=(0.6, -0.5, -1.0), r_pose=(None, None, 120, 105, -20, -45, None))),  # the drop: furthest out
+        (0.25, key(-60, -8, -30, 30, (-0.27, 0.32, -0.14), (0.06, 0.52, 0.12), (-0.20, 0.72, -0.42), r_bend=(-1.0, 0.2, -0.6), l_bend=(0.6, -0.2, -1.0), r_pose=(None, None, 60, 100, 0, -20, None))),  # the trophy
+        (0.42, key(-45, -6, -14, 14, (-0.17, 0.15, -0.28), (0.08, 0.30, 0.10), (0.0, -0.30, -0.42), r_bend=(-1.0, 0.8, -0.3), l_bend=(0.6, -0.5, -1.0), r_pose=(None, None, 120, 105, -20, -45, None))),  # the drop: furthest out
         (0.5, key(-10, 6, -2, 2, (-0.06, 0.50, 0.16), (0.08, -0.18, 0.24), (0.0, 0.94, 0.26), r_bend=(-1.0, 0.2, -0.5), r_pose=(None, None, 20, 15, 20, -15, None))),  # contact: turning in, palm turning down
         (0.57, key(5, 18, -6, 6, (0.02, 0.0, 0.52), (0.10, -0.24, 0.26), (0.18, -0.36, 0.98), r_bend=(-0.6, -0.6, -0.5), r_pose=(None, None, -30, 25, 60, 5, None))),  # just past the ball
         (0.72, key(15, 26, -10, 10, (0.20, -0.33, 0.32), (0.10, -0.28, 0.24), (0.52, -0.62, 0.52), r_bend=(0.3, -0.6, -1.0), r_pose=(None, None, -60, 40, 75, None, None))),
@@ -2525,34 +2541,19 @@ def cat_cow_report():
 # ---------- dips on parallel bars ----------
 # Support on locked arms with the legs hanging (knees bent back), lower
 # until the upper arms are level with the elbows behind and the trunk leant
-# forward, press back to the support, hold. The hands stay on the bars: the
-# body is placed from the bent arm each frame.
+# forward, press back to the support, hold. The hands stay on the bars, held
+# square across the palm, and the body's weight stays over them.
 DIP_BAR = 1.30
-DIPS = {
-    "arm": [(0, 0), (0.05, 0), (0.42, 82), (0.5, 82), (0.88, 0), (1, 0)],  # upper arm from vertical, elbow back: just short of level, as far behind the chest as a shoulder goes
-    "trunk": [(0, 5), (0.05, 5), (0.42, 28), (0.5, 28), (0.88, 5), (1, 5)],  # leant forward at the bottom
-}
+DIP_DOWN = [(0, 0), (0.05, 0), (0.42, 1), (0.5, 1), (0.88, 0), (1, 0)]
 
 
 def dips_sample(t):
-    a = splined(DIPS["arm"], t) * DEG
-    trunk = splined(DIPS["trunk"], t) * DEG
-    upper_dy = float(rig["shoulder.l"][1] - rig["elbow.l"][1])
-    fore_dy = float(rig["elbow.l"][1] - rig["wrist.l"][1])
-    hand = np.array([0.0, DIP_BAR + 0.015, 0.0])  # the palms on top of the bars (x is the rest wrist's)
-    shoulder_target = hand + np.array([0.0, fore_dy + upper_dy * math.cos(a), upper_dy * math.sin(a)])
-    shoulder_mid = np.array([0.0, float(rig["shoulder.l"][1]), float(rig["shoulder.l"][2])])
-    pelvis_pos = shoulder_target - q_rot(rx(trunk), shoulder_mid - rig["pelvis"])
-    root = pelvis_pos - rig["pelvis"]
-    palm_down = lambda r: qmul(r, PRONATE)
-    q = {"pelvis": rx(trunk), "spine": rx(trunk), "neck": IDENT, "head": IDENT}
-    thigh = 8 * DEG
-    for S in ("L", "R"):
-        q["thigh." + S], q["shin." + S], q["foot." + S] = rx(thigh), rx(thigh + 85 * DEG), rx(thigh + 115 * DEG)
-        q["upper_arm." + S], q["forearm." + S] = rx(a), IDENT  # the elbow goes back; the forearm stays vertical over the bar
-        q["hand." + S] = palm_down(rx(-90 * DEG))  # flat on the bar, fingers forward
-        q["fingers." + S] = palm_down(rx(-60 * DEG))
-    return {"root": [round(float(v), 4) for v in root], "q": q}
+    f = splined(DIP_DOWN, t)
+    lean = 5 + 28 * f
+    shoulders = np.array([0.0, DIP_BAR + 0.603 - 0.27 * f, 0.083 + 0.142 * f])  # over the bars, and ahead of the hands as the hips go back
+    hips = shoulders - q_rot(rx(lean * DEG), np.array([0.0, L_TRUNK, 0.0]))
+    arm = dict(point=(-0.27, DIP_BAR, 0.0), axis=(0, 0, 1), elbow=(-0.45, 0.1, -1.0), grip="bar")
+    return gym(tuple(hips), lean, {"R": dict(angles=(8, 93, 123))}, {"R": arm}, neck=lean * 0.5, head=0)
 
 
 # ---------- clamshell, lying on the right side ----------
@@ -5123,6 +5124,381 @@ GYM.update({"crunch": crunch_sample, "russian-twist": russian_twist_sample, "dea
             "dumbbell-shoulder-press": shoulder_press_sample, "front-raise": front_raise_sample, "bench-dip": bench_dip_sample, "inverted-row": inverted_row_sample, "high-knees": high_knees_sample})
 
 
+# ---------- the next thirty (owner, 2026-12-26: "yes go ahead with the 20", "add the push-up variations too, and the yoga ones too") ----------
+def toward(*v):
+    return np.array(v, float) / np.linalg.norm(v)
+
+
+def dumbbell_bench_press_sample(t):
+    """Dumbbell bench press: lying flat, the dumbbells pressed from beside the chest to straight arms over the shoulders, the forearms upright."""
+    f = rep(t, 0.45, 0.52)
+    low, top = toward(-0.80, -0.30, 0.46), toward(-0.10, 0.99, 0.04)
+    a = math.acos(float(low @ top))
+    up = (math.sin((1 - f) * a) * low + math.sin(f * a) * top) / math.sin(a)
+    hips, trunk, feet = gym_lying(-90)
+    return gym(hips, trunk, feet, {"R": dict(up=up, fo=(0.05 + 0.10 * math.sin(math.pi * f), 1.0, 0.0), thumb=(1.0, 0.0, -0.35 + 0.25 * f))}, neck=-90, head=-90)
+
+
+def close_grip_press_sample(t):
+    """Close-grip bench press, from straight arms: the hands as far apart as the shoulders, the bar lowered to the lower chest with the elbows close to the sides, and pressed back up."""
+    f = rep(t, 0.46, 0.5)
+    hips, trunk, feet = gym_lying(-90)
+    sh = gym_on_trunk(hips, trunk, (0, 0))
+    arm = dict(point=(-0.19, sh[1] + 0.600 - 0.435 * f, sh[2] + 0.03 + 0.15 * f), axis=(1, 0, 0), elbow=(-0.42, -0.5, 1.0))
+    return gym(hips, trunk, feet, {"R": arm}, neck=-90, head=-90)
+
+
+def arnold_press_sample(t):
+    """Arnold press: seated, from the dumbbells before the shoulders with the palms toward the face, the elbows open out and the
+    palms turn ahead as they are pressed overhead, and all of it back."""
+    f = rep(t, 0.45, 0.52)
+    along = lambda *v: np.array([splined([(0, a), (0.45, b), (1, c)], f) for a, b, c in zip(*v)])
+    up = along((-0.16, -0.80, 0.58), (-0.92, -0.05, 0.38), (-0.13, 0.99, 0.03))
+    fo = along((0.02, 1.0, -0.06), (0.10, 1.0, 0.0), (0.04, 1.0, 0.0))
+    a = math.pi * splined([(0, 0.02), (0.55, 0.80), (1, 0.93)], f)
+    arm = dict(up=up, fo=fo, thumb=(-math.cos(a), 0.0, -math.sin(a)))
+    return gym((0, 0.505, 0.0), -10, {"R": dict(ankle=(-0.17, 0.068, 0.44), knee=(-0.2, 0.3, 1), yaw=-10)}, {"R": arm}, neck=-5, head=0)
+
+
+def upright_row_sample(t):
+    """Upright row: the bar drawn up close to the body from the thighs to the chest, led by the elbows."""
+    f = rep(t)
+    arm = dict(point=(-0.19, 0.79 + 0.39 * f, 0.135 + 0.045 * f), axis=(1, 0, 0), elbow=(-1.0, 0.25 * f, -0.5 + 0.55 * f), hand=(0.25 * f, -1.0, 0.12 + 0.28 * f))
+    return gym((0, GYM_HIP, -0.01), 2 - 3 * f, STANDING_FOOT, {"R": arm}, pelvis=1, head=0)
+
+
+PREACH = 48.0  # the pad's slope from plumb; src/lib/exercises/thirty.ts draws it under the arms
+
+
+def preacher_curl_sample(t):
+    """Preacher curl: sitting with the backs of the upper arms on a sloped pad, the bar curled from nearly straight elbows, palms up."""
+    f = rep(t)
+    a, b = PREACH * DEG, (PREACH + 9 + 103 * f) * DEG
+    arm = dict(up=(-0.03, -math.cos(a), math.sin(a)), fo=(-0.03 + 0.05 * f, -math.cos(b), math.sin(b)), thumb=(-1, 0, 0))
+    return gym((0, 0.52, 0.0), 14, {"R": dict(ankle=(-0.19, 0.068, 0.36), knee=(-0.35, 0.3, 1), yaw=-14)}, {"R": arm}, neck=12, head=14)
+
+
+EXTENSION_FOOT = (0.24, -0.555)  # the ankles, up and along
+EXTENSION_LEGS = 45.0  # how far the legs lean ahead
+
+
+def back_extension_sample(t):
+    """Back extension on a 45-degree bench: the thighs on the pad and the heels held, the trunk lowered from the hips and raised until it is in line with the legs; the arms crossed on the chest."""
+    f = rep(t)
+    leg = EXTENSION_LEGS * DEG
+    far = L_THIGH + L_SHIN - 0.004
+    ankle = np.array([-0.10, *EXTENSION_FOOT])
+    hips = (0.0, ankle[1] + far * math.cos(leg), ankle[2] + far * math.sin(leg))
+    trunk = 116 - 70 * f
+    of = lambda *v: tuple(q_rot(rx(trunk * DEG), np.array(v, float)))
+    mid = gym_on_trunk(hips, trunk, (0, 0))
+    arms = {"R": dict(on=tuple(mid + of(0.125, -0.035, 0.100)), press=of(0.25, 0, -1), into=of(1, 0.62, 0), elbow=of(-0.6, -1, 0.35), at=PALM),
+            "L": dict(on=tuple(mid + of(-0.115, -0.075, 0.135)), press=of(-0.25, 0, -1), into=of(-1, 0.62, 0), elbow=of(0.6, -1, 0.45), at=PALM)}
+    return gym(hips, trunk, {"R": dict(ankle=tuple(ankle), knee=(0, -0.5, 1), pitch=EXTENSION_LEGS)}, arms, pelvis=88 - 42 * f, neck=trunk - 4, head=trunk - 8)
+
+
+def thighs_apart(open_):
+    """Sitting in the hip machine, each thigh `open_` degrees out from straight ahead, the shins hanging from the knees."""
+    a = open_ * DEG
+    knee = np.array([-0.099 - L_THIGH * math.sin(a), LEG_SEAT[1], L_THIGH * math.cos(a)])
+    ankle = knee + np.array([-0.015 * math.sin(a), -(L_SHIN - 0.004), 0.03 * math.cos(a)])
+    return gym(LEG_SEAT, -12, {"R": dict(ankle=tuple(ankle), knee=(-math.sin(a), 1.0, math.cos(a)), yaw=-open_)},
+               {"R": dict(point=(-0.27, 0.57, -0.02), axis=(0, 0.2, 1), elbow=(-0.5, 0, -1))}, neck=-4, head=0)
+
+
+def hip_abduction_sample(t):
+    """Hip abduction machine: sitting, the knees pressed apart against the pads outside them."""
+    return thighs_apart(4 + 34 * rep(t))
+
+
+def hip_adduction_sample(t):
+    """Hip adduction machine: sitting with the thighs held apart, the knees squeezed together against the pads inside them."""
+    return thighs_apart(40 - 33 * rep(t))
+
+
+CALF_SEAT = (0.0, 0.535, 0.0)
+SEATED_CALF = (-20.0, 30.0)
+
+
+def seated_calf_raise_sample(t):
+    """Seated calf raise: the balls of the feet on a step and a pad across the knees, the heels lowered below the step and raised."""
+    pitch = SEATED_CALF[0] + (SEATED_CALF[1] - SEATED_CALF[0]) * rep(t)
+    joints = np.array([-0.11, STEP_TOP + GYM_FEET[1] + TOE_JOINTS[1], 0.52])
+    ankle = joints - q_rot(rx(pitch * DEG), TOE_JOINTS)
+    way = np.array([0.0, 1.0, 0.4])
+    knee = two_link_3d(np.array([-0.099, CALF_SEAT[1], 0.0]), ankle, L_THIGH, L_SHIN, way)
+    arm = dict(point=(-0.12, knee[1] + 0.175, knee[2] - 0.02), axis=(1, 0, 0), elbow=(-0.8, -0.8, -0.6))
+    return gym(CALF_SEAT, 5, {"R": dict(ankle=tuple(ankle), knee=tuple(way), pitch=pitch)}, {"R": arm}, neck=4, head=6)
+
+
+PEC_SEAT = (0.0, 0.52, 0.0)
+
+
+def pec_deck_sample(t):
+    """Pec deck: sitting upright against the pad, the arms, softly bent and level, swept from out at the sides until the handles meet in front."""
+    f = rep(t)
+    a, bend = 84 - 88 * f, 24 - 6 * f
+    way = lambda d, y: (-math.sin(d * DEG), y, math.cos(d * DEG))
+    return gym(PEC_SEAT, -6, {"R": dict(ankle=(-0.17, 0.068, 0.42), knee=(-0.2, 0.3, 1), yaw=-10)}, {"R": dict(up=way(a, -0.12), fo=way(a - bend, -0.02), thumb=(0, 1, 0))}, neck=-3, head=0)
+
+
+def donkey_kick_side(u):
+    """Donkey kick: on hands and knees, one thigh raised behind with the knee still bent until it is level, the sole to the ceiling, and lowered."""
+    f = rep(u, 0.42, 0.52)
+    hips, trunk, pelvis = (0.0, KNEELING + L_THIGH, 0.0), 77, 82
+    _, at = root_for_hip(np.array(hips), rx(pelvis * DEG))
+    def arm(S):
+        sh, m = shoulder_from(at, rx(trunk * DEG), S.lower()), 1.0 if S == "L" else -1.0
+        return dict(palm=(sh[0] + m * 0.015, FLOOR_HAND, sh[2] + 0.05), elbow=(m * 0.7, 0, -1))
+    leg = lambda g: dict(angles=(2 + 84 * g, 90 + 82 * g, 122 + 52 * g))
+    return gym(hips, trunk, {"R": leg(f), "L": leg(0)}, {S: arm(S) for S in "LR"}, pelvis=pelvis + 5 * f, neck=78, head=72)
+
+
+def reverse_crunch_sample(t):
+    """Reverse crunch: on the back with the knees bent over the hips, the pelvis curled up off the floor and the knees toward the chest; the shoulders stay down."""
+    f = rep(t)
+    trunk = -90 - 13 * f
+    hips = np.array([0.0, 0.115, -L_TRUNK]) + q_rot(rx(trunk * DEG), np.array([0.0, -L_TRUNK, 0.0]))
+    arm = dict(on=(-0.31, 0.02, -0.03), press=(0, -1, 0), into=(0.10, 0, 1), elbow=(-1, 0, 0), at=PALM)
+    return gym(tuple(hips), trunk, {"R": dict(angles=(-178 - 50 * f, -92 - 34 * f, -80 - 34 * f))}, {"R": arm}, pelvis=-90 - 36 * f, neck=-90, head=-88)
+
+
+def thruster_sample(t):
+    """Dumbbell thruster: the dumbbells at the shoulders, down into a full squat, and out of it straight on into a press overhead."""
+    k = lambda *v: splined(list(zip((0, 0.16, 0.32, 0.36, 0.48, 0.58, 0.68, 0.74, 0.86, 1), v)), t)
+    f = k(0, 0.5, 1, 1, 0.45, 0, 0, 0, 0, 0)
+    g = k(0, 0, 0, 0, 0.02, 0.30, 1, 1, 0.45, 0)
+    trunk = 2 + 21 * f
+    hips = (0.0, GYM_HIP - 0.014 - 0.44 * f, -0.02 - 0.16 * math.sin(f * math.pi / 2))
+    low, top = toward(-0.42, -0.72, 0.55), toward(-0.12, 0.99, 0.05)
+    a = math.acos(float(low @ top))
+    up = (math.sin((1 - g) * a) * low + math.sin(g * a) * top) / math.sin(a)
+    arm = dict(up=up, fo=(0.05 + 0.05 * math.sin(math.pi * g), 1.0, -0.12 * (1 - g)), thumb=(0.25, 0, -1))
+    return gym(hips, trunk, squat_feet(0.17, 20), {"R": arm}, neck=trunk * 0.4, head=0)
+
+
+def push_up(low, wide, elbow, yaw=0.0, hands=0.0, feet=0.0, ahead=0.0, on=0.0):
+    """A push-up from straight arms: the shoulders lowered to `low` over the hands' floor, the hands `wide` from the middle, their
+    fingers turned in by `yaw`, `ahead` of the shoulders; the hands on something `hands` high, the balls of the feet `feet`."""
+    toes = toe_foot(-0.09, 0.032 + feet, -0.68, 80, knee=(0, -1, 0.3))
+    ankle = np.array(toes["ankle"])[1:]
+    body = L_TRUNK + L_THIGH + L_SHIN - 0.004
+    palm = hands + FLOOR_HAND - 0.01
+    top = palm + math.sqrt(LOCKED_ARM ** 2 - (wide - 0.173) ** 2 - ahead ** 2)
+    place = lambda y: (y, ankle[1] + math.sqrt(body ** 2 - (y - ankle[0]) ** 2))
+    grip = (palm, place(top)[1] + ahead)
+
+    def sample(t):
+        f = rep(t, 0.46, 0.5)
+        y, z = place(top + (low + hands - top) * f)
+        a = math.degrees(math.atan2(z - ankle[1], y - ankle[0]))
+        back = np.array([0.0, ankle[0] - y, ankle[1] - z]) / body
+        hips = np.array([0.0, y, z]) + back * L_TRUNK
+        hand = lambda m: dict(palm=(m * wide, *grip), yaw=-m * yaw, elbow=(m * elbow[0], *elbow[1:]))
+        return gym(tuple(hips), a, {"R": toes, "L": dict(toes, ankle=tuple(np.array(toes["ankle"]) * [-1, 1, 1]))}, {"R": hand(-1), "L": hand(1)}, neck=a - 8, head=a - 18)
+    return sample
+
+
+def clapping_push_up_sample(t):
+    """A clapping push-up: lowered, pushed off the floor hard enough for the hands to leave it and meet under the chest, landed on bent elbows, and pressed up again."""
+    wide, z_ahead = 0.215, -0.02
+    toes = toe_foot(-0.09, 0.032, -0.68, 80, knee=(0, -1, 0.3))
+    ankle = np.array(toes["ankle"])[1:]
+    body, palm = L_TRUNK + L_THIGH + L_SHIN - 0.004, FLOOR_HAND - 0.01
+    top = palm + math.sqrt(LOCKED_ARM ** 2 - (wide - 0.173) ** 2 - z_ahead ** 2)
+    along = lambda y: ankle[1] + math.sqrt(body ** 2 - (y - ankle[0]) ** 2)
+    hand_z = along(top) + z_ahead
+    # the shoulders: on the hands until 0.45, thrown up and falling again until 0.60, then caught and pressed up
+    rise, leave, land = 0.13, 0.45, 0.60
+    if leave < t < land:
+        v = (t - leave) / (land - leave)
+        y = top - 0.02 * v + 4 * rise * v * (1 - v)
+    else:
+        fast = 4 * rise / (land - leave)
+        hermite = lambda a, ya, da, b, yb, db: (lambda u, h: (2 * u ** 3 - 3 * u ** 2 + 1) * ya + (u ** 3 - 2 * u ** 2 + u) * h * da + (3 * u ** 2 - 2 * u ** 3) * yb + (u ** 3 - u ** 2) * h * db)((t - a) / (b - a), b - a)
+        low, caught = top - 0.45, top - 0.24
+        y = top if t < 0.03 or t > 0.97 else hermite(0.03, top, 0, 0.30, low, 0) if t < 0.30 else hermite(0.30, low, 0, leave, top, fast) if t <= leave else hermite(land, top - 0.02, -fast, 0.71, caught, 0) if t < 0.71 else hermite(0.71, caught, 0, 0.97, top, 0)
+    z = along(y)
+    a = math.degrees(math.atan2(z - ankle[1], y - ankle[0]))
+    back = np.array([0.0, ankle[0] - y, ankle[1] - z]) / body
+    hips = np.array([0.0, y, z]) + back * L_TRUNK
+    # off the floor: up and in to meet under the chest, the palms turned to each other, and out again
+    meet = splined([(0, 0), (0.12, 0.05), (0.46, 1), (0.54, 1), (0.88, 0.05), (1, 0)], min(max((t - leave) / (land - leave), 0), 1))
+    clap = np.array([0.038, top + rise - 0.40, hand_z - 0.01])
+    at = np.array([wide, palm, hand_z]) * (1 - meet) + clap * meet
+    turn = 90 * meet * DEG
+    hand = lambda m: dict(on=(m * at[0], at[1], at[2]), at=(0, 0, 0), press=(-m * math.sin(turn), -math.cos(turn), 0), into=(m * 0.10 * (1 - meet), 0, 1), elbow=(m * (0.75 + 0.25 * meet), 0.1, -1.0 + 0.4 * meet))
+    return gym(tuple(hips), a, {"R": toes, "L": dict(toes, ankle=tuple(np.array(toes["ankle"]) * [-1, 1, 1]))}, {"R": hand(-1), "L": hand(1)}, neck=a - 8, head=a - 18)
+
+
+PUSH_BOX, PUSH_STEP = 0.42, 0.36  # the box under the hands, and the one under the feet
+GYM.update({"clapping-push-up": clapping_push_up_sample, "dumbbell-bench-press": dumbbell_bench_press_sample, "close-grip-bench-press": close_grip_press_sample, "arnold-press": arnold_press_sample, "upright-row": upright_row_sample,
+            "preacher-curl": preacher_curl_sample, "back-extension": back_extension_sample, "hip-abduction": hip_abduction_sample, "hip-adduction": hip_adduction_sample,
+            "seated-calf-raise": seated_calf_raise_sample, "pec-deck": pec_deck_sample, "donkey-kick": both_ways(donkey_kick_side), "reverse-crunch": reverse_crunch_sample, "thruster": thruster_sample,
+            "diamond-push-up": push_up(0.27, 0.094, (0.25, 0.1, -1.0), yaw=22, ahead=-0.02), "wide-push-up": push_up(0.205, 0.36, (1.0, 0.1, -0.45), yaw=-18),
+            "incline-push-up": push_up(0.215, 0.22, (0.6, 0.1, -1.0), hands=PUSH_BOX, ahead=-0.04), "decline-push-up": push_up(0.205, 0.22, (0.7, 0.1, -1.0), feet=PUSH_STEP)})
+
+
+HEEL = np.array([0.0, -0.068, -0.045])  # what the foot rolls over as it lands, from the ankle
+
+
+def gait_foot(stride, stance, lands, pitch, swing):
+    """One foot through a stride of steady walking or running on the spot, the ground going by under it: a function of the time
+    since it landed, giving the ankle's height and z and the foot's pitch. On the ground it rolls over its heel, lies flat and
+    rolls over its ball, each staying where it is on the ground; between, `swing` gives the ankle. `lands`: the ankle's z flat."""
+    def stood(u):
+        p = splined(pitch, u)
+        about = HEEL if p < 0 else TOE_JOINTS
+        a = np.array([0.0, GYM_FEET[1], lands - stride * u]) + about - q_rot(rx(p * DEG), about)
+        return float(a[1]), float(a[2])
+    on = [i * stance / 14 for i in range(15)]
+    keys = [(u, *stood(u)) for u in on] + list(swing) + [(1.0, *stood(0.0))]
+    # the swing starts and ends at the ground's speed under the foot, less so in height
+    def foot(u):
+        u %= 1.0
+        if u <= stance:
+            return (*stood(u), splined(pitch, u))
+        return loop_spline([(a, y) for a, y, _ in keys], u), loop_spline([(a, z) for a, _, z in keys], u), splined(pitch, u)
+    return foot
+
+
+WALK = gait_foot(1.07, 0.62, 0.28, [(0, -20), (0.07, 0), (0.34, 0), (0.46, 13), (0.54, 32), (0.62, 57), (0.69, 60), (0.78, 34), (0.87, 0), (0.94, -17), (1, -20)],
+                 [(0.70, 0.205, -0.20), (0.78, 0.165, 0.01), (0.87, 0.112, 0.20), (0.94, 0.098, 0.285)])
+CARRY = gait_foot(0.86, 0.64, 0.24, [(0, -16), (0.07, 0), (0.38, 0), (0.50, 13), (0.57, 30), (0.64, 50), (0.71, 52), (0.79, 28), (0.88, 0), (0.95, -14), (1, -16)],
+                  [(0.72, 0.185, -0.15), (0.80, 0.150, 0.03), (0.88, 0.108, 0.17), (0.95, 0.094, 0.25)])
+RUN = gait_foot(1.62, 0.36, 0.17, [(0, -6), (0.04, 0), (0.17, 0), (0.24, 14), (0.30, 36), (0.36, 60), (0.45, 88), (0.55, 92), (0.68, 62), (0.80, 18), (0.90, -8), (1, -6)],
+                [(0.46, 0.36, -0.42), (0.56, 0.44, -0.24), (0.66, 0.39, 0.03), (0.77, 0.26, 0.24), (0.88, 0.150, 0.285), (0.95, 0.095, 0.24)])
+
+
+def stride_legs(foot, t, wide):
+    """Both feet, the right one landing at the cycle's start and the left half a cycle later."""
+    out = {}
+    for S, m, d in (("R", -1, 0.0), ("L", 1, 0.5)):
+        y, z, p = foot(t + d)
+        out[S] = dict(ankle=(m * wide, y, z), knee=(m * 0.06, 0, 1), pitch=p, yaw=m * 5)
+    return out
+
+
+def swung(a, bend, m, out=0.17):
+    """An arm swung `a` degrees ahead of plumb, its elbow bent by `bend`, the thumb ahead; m is its side."""
+    b = (a + bend) * DEG
+    return dict(up=(m * out, -math.cos(a * DEG), math.sin(a * DEG)), fo=(m * out * (0.4 - bend / 90), -math.cos(b), math.sin(b)), thumb=(0, math.sin(b), math.cos(b)))
+
+
+def walking_sample(t):
+    """Walking on the spot, the ground going by: heel first, rolling onto the ball, each arm swinging with the opposite leg."""
+    c, s = math.cos(2 * math.pi * t), math.sin(2 * math.pi * t)
+    hips = (-0.016 * math.sin(2 * math.pi * (t - 0.04)), 0.838 - 0.015 * math.cos(4 * math.pi * (t - 0.05)), 0.0)
+    ahead = -c  # the right arm's swing: back as the right heel lands
+    return gym(hips, 2, stride_legs(WALK, t, 0.075), {"R": swung(-2 + 21 * ahead, 14 + 9 * ahead, -1), "L": swung(-2 - 21 * ahead, 14 - 9 * ahead, 1)},
+               pelvis=leaning(2, 2.5 * s, 5 * c), twist=-5 * c, neck=1, head=0)
+
+
+def running_sample(t):
+    """A steady run on the spot, the ground going by: landing on a nearly flat foot under a bent knee, off the ball, both feet in the air between."""
+    c, s = math.cos(2 * math.pi * (t - 0.03)), math.sin(2 * math.pi * t)
+    hips = (-0.008 * s, 0.832 - 0.030 * math.cos(4 * math.pi * (t - 0.16)), 0.0)
+    ahead = -c
+    return gym(hips, 7, stride_legs(RUN, t, 0.055), {"R": swung(-10 + 30 * ahead, 92 + 8 * ahead, -1, 0.24), "L": swung(-10 - 30 * ahead, 92 - 8 * ahead, 1, 0.24)},
+               pelvis=leaning(6, 3 * s, 7 * c), twist=-8 * c, neck=3, head=0)
+
+
+def farmers_carry_sample(t):
+    """Farmer's carry: short steady steps on the spot with a heavy dumbbell hanging in each hand, the trunk tall and the shoulders level."""
+    c, s = math.cos(2 * math.pi * t), math.sin(2 * math.pi * t)
+    hips = (-0.018 * math.sin(2 * math.pi * (t - 0.04)), 0.842 - 0.009 * math.cos(4 * math.pi * (t - 0.05)), 0.0)
+    arm = lambda m, a: dict(up=(m * 0.19, -math.cos(a * DEG), math.sin(a * DEG)), fo=(m * 0.13, -math.cos((a + 5) * DEG), math.sin((a + 5) * DEG)), thumb=(0, 0, 1))
+    return gym(hips, 2, stride_legs(CARRY, t, 0.080), {"R": arm(-1, 3 - 4 * c), "L": arm(1, 3 + 4 * c)}, pelvis=leaning(2, 1.5 * s, 4 * c), neck=1, head=0)
+
+
+CRAWL_BACK = (0.56, 0.36)  # the shoulders, up and along
+
+
+def bear_crawl_sample(t):
+    """Bear crawl on the spot, the ground going by: on hands and the balls of the feet with the knees just off the floor, a hand and the opposite foot moving together, the back level."""
+    w = math.sin(2 * math.pi * t)
+    def step(u, reach, lift):  # on the ground for 0.62 of the cycle, going back; then up and ahead
+        u %= 1.0
+        if u < 0.62:
+            return reach * (0.5 - u / 0.62), 0.0
+        v = (u - 0.62) / 0.38
+        return reach * (-0.5 + loop_spline([(0, 0.0), (0.2, 0.03), (0.5, 0.5), (0.8, 0.97), (1, 1.0)], v, monotone=True)), lift * math.sin(math.pi * v) ** 2
+    trunk = 88
+    hips = (0.012 * w, CRAWL_BACK[0] - L_TRUNK * math.cos(trunk * DEG), CRAWL_BACK[1] - L_TRUNK * math.sin(trunk * DEG))
+    feet, hands = {}, {}
+    for S, m, d in (("R", -1, 0.0), ("L", 1, 0.5)):
+        dz, up = step(t + d, 0.24, 0.05)
+        feet[S] = dict(toe_foot(m * 0.12, up, hips[2] - 0.20 + dz, 62 + 200 * up), knee=(m * 0.12, -0.25, 1))
+        dz, up = step(t + d + 0.5, 0.24, 0.07)
+        hands[S] = dict(palm=(m * 0.19, FLOOR_HAND - 0.01 + up, CRAWL_BACK[1] + 0.03 + dz), elbow=(m * 0.6, 0.1, -1))
+    return gym(hips, trunk, feet, hands, pelvis=leaning(trunk, 0, 0), neck=78, head=62)
+
+
+def skipping_sample(t):
+    """Skipping: small jumps off the balls of the feet, the elbows by the sides and the wrists turning the rope, which passes under at the middle of the cycle."""
+    air = 0.055 * max(0.0, 1 - ((t - 0.5) / 0.21) ** 2)
+    k = lambda *v: splined(list(zip((0, 0.14, 0.29, 0.5, 0.71, 0.86, 1), v)), t)
+    pitch = k(14, 12, 40, 42, 36, 16, 14)
+    drop = k(0.022, 0.034, 0.004, 0.0, 0.004, 0.030, 0.022)
+    a = 2 * math.pi * t
+    arm = dict(up=(-0.30, -0.95, -0.12), fo=(-0.62 + 0.05 * math.cos(a), -0.36 + 0.07 * math.sin(a), 0.62 + 0.07 * math.cos(a)), thumb=(-0.80, 0.0, -0.35))
+    ball = toe_foot(-0.075, air, GYM_FEET[2] + TOE_JOINTS[2], pitch, knee=(-0.05, 0, 1))
+    leg = math.sqrt((L_THIGH + L_SHIN - 0.004) ** 2 - (ball["ankle"][2] + 0.005) ** 2)
+    return gym((0, min(ball["ankle"][1] + leg, 0.905 + air) - drop, 0.012), 3, {"R": ball}, {"R": arm}, pelvis=2, neck=1, head=0)
+
+
+JUMP_BOX, JUMP_BACK = 0.36, 0.28  # the box, and its near edge
+
+
+def box_jump_sample(t):
+    """Box jump: down into a quarter squat with the arms back, a jump off both feet onto the box, landed softly and stood up on; then one foot at a time back down."""
+    ts = (0, 0.10, 0.19, 0.285, 0.36, 0.435, 0.50, 0.59, 0.65, 0.73, 0.81, 0.88, 0.95, 1)
+    k = lambda *v: splined(list(zip(ts, v)), t)
+    go = lambda *v: loop_spline(list(zip(ts, v)), t)
+    floor, top = GYM_FEET[1], JUMP_BOX + GYM_FEET[1]
+    hips = (0.0, go(0.850, 0.72, 0.575, 0.885, 1.075, 1.01, 0.86, 1.18, 1.208, 1.08, 0.846, 0.850, 0.850, 0.850), go(0.045, -0.04, -0.13, 0.13, 0.235, 0.30, 0.255, 0.37, 0.385, 0.29, 0.13, 0.08, 0.05, 0.045))
+    trunk = k(3, 26, 44, 10, 14, 32, 40, 8, 3, 18, 18, 10, 4, 3)
+    fly = k(0, 0, 0, 0.0, 0.40, 1, 1, 1, 1, 1, 1, 1, 1, 1)
+    pitch = k(0, 0, 0, 46, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+    high = floor + (top - floor) * splined([(0.285, 0), (0.36, 1.30), (0.435, 1.0), (1, 1.0)], t)
+    ball = np.array([0.0, floor + TOE_JOINTS[1] + (high - floor), 0.06 + 0.34 * fly + TOE_JOINTS[2]])
+    jumped = ball - q_rot(rx(pitch * DEG), TOE_JOINTS)
+    def foot(m, a, b):  # stepping down from a to b
+        v = min(max((t - a) / (b - a), 0.0), 1.0)
+        y = splined([(0, top), (0.25, top + 0.07), (0.45, top + 0.05), (0.75, floor + 0.13), (1, floor)], v)  # back clear of the edge before it goes down
+        z = splined([(0, 0.40), (0.25, 0.27), (0.45, 0.06), (0.75, 0.02), (1, 0.06)], v)
+        p = splined([(0, 0), (0.25, 12), (0.5, 16), (0.8, 26), (1, 0)], v)
+        return dict(ankle=(m * 0.12, y, z) if t > a else (m * 0.12, jumped[1], jumped[2]), knee=(m * 0.14, 0, 1), pitch=p if t > a else pitch)
+    a, b = k(5, -20, -52, 60, 88, 62, 48, 14, 5, 10, 8, 6, 5, 5), k(16, 0, -34, 90, 118, 100, 86, 30, 16, 26, 24, 18, 16, 16)
+    arm = dict(up=(-0.2, -math.cos(a * DEG), math.sin(a * DEG)), fo=(-0.06, -math.cos(b * DEG), math.sin(b * DEG)), thumb=(0, math.sin(b * DEG), math.cos(b * DEG)))
+    return gym(hips, trunk, {"R": foot(-1, 0.66, 0.81), "L": foot(1, 0.80, 0.945)}, {"R": arm}, pelvis=trunk * 0.7, neck=trunk * 0.5, head=trunk * 0.25)
+
+
+ERG_SEAT, ERG_FEET, ERG_WHEEL = 0.39, (0.25, 0.62), (0.60, 1.28)  # the hips over the rail; the ankles; where the chain runs to (up, along)
+
+
+def rowing_machine_sample(t):
+    """The rowing machine, from the catch: the legs pressed straight, then the trunk leaned back, then the handle drawn to the ribs; and back in the other order."""
+    legs = splined([(0, 0), (0.05, 0.05), (0.15, 0.55), (0.25, 0.97), (0.30, 1), (0.54, 1), (0.62, 0.9), (0.82, 0.32), (0.95, 0.02), (1, 0)], t)
+    trunk = splined([(0, 27), (0.10, 25), (0.20, 8), (0.30, -16), (0.38, -18), (0.44, -12), (0.55, 18), (0.64, 26), (1, 27)], t)
+    pull = splined([(0, 0), (0.17, 0.0), (0.26, 0.45), (0.34, 1), (0.37, 1), (0.42, 0.65), (0.50, 0.04), (0.55, 0), (1, 0)], t)
+    hips = (0.0, ERG_SEAT, 0.235 - 0.375 * legs)
+    sh = gym_on_trunk(hips, trunk, (0, 0))
+    out = np.array([0.0, ERG_WHEEL[0], ERG_WHEEL[1]]) - sh
+    out = out / np.linalg.norm(out)
+    straight = math.sqrt(0.606 ** 2 - 0.02 ** 2)
+    hand = sh + out * straight
+    ribs = sh + q_rot(rx(trunk * DEG), np.array([0.0, -0.225, 0.175]))
+    hand = hand + (ribs - hand) * pull
+    arm = dict(point=(-0.19, hand[1], hand[2]), axis=(1, 0, 0), elbow=(-0.45, -0.7, -1.0))
+    pitch = -44 + 10 * (1 - legs)
+    return gym(hips, trunk, {"R": dict(ankle=(-0.09, *ERG_FEET), knee=(-0.08, 1.0, 0.3), pitch=pitch)}, {"R": arm}, pelvis=trunk * 0.75, neck=trunk * 0.4, head=0)
+
+
+GYM.update({"walking": walking_sample, "running": running_sample, "farmers-carry": farmers_carry_sample, "bear-crawl": bear_crawl_sample, "skipping-rope": skipping_sample,
+            "box-jump": box_jump_sample, "rowing-machine": rowing_machine_sample})
+
+
 CLIPS = {
     "stand": (stand_sample, "rest pose, tools/myo/designed_clip.py"),
     "plank": (plank_sample, "designed forearm plank, tools/myo/designed_clip.py"),
@@ -5221,10 +5597,10 @@ CLIPS = {
 
 # How finely a clip is sampled where 64 a cycle is not enough: the player runs straight from sample to sample, and a
 # slow movement across the whole screen shows the corners.
-SAMPLES = {"muscle-up": 160, "ab-roller": 160, "kayaking": 160, "tennis-backhand": 160, "pickleball-backhand": 160, "pigeon-pose": 128, "sun-salutation": 256, "crow-pose": 96, "triangle-pose": 128, "warrior-2": 128, "warrior-1": 128, "half-moon": 128, "low-lunge": 128, "calf-stretch": 96, "childs-pose": 96, "downward-dog": 96, "handstand": 128, "tree-pose": 96, "headstand": 96}
+SAMPLES = {"rope-climb": 192, "monkey-bars": 128, "balance-beam": 128, "jacobs-ladder": 128, "clapping-push-up": 160, "ski-erg": 128, "sled-push": 128, "sled-pull": 128, "sandbag-lunge": 160, "wall-ball": 160, "burpee-broad-jump": 192, "walking": 128, "running": 128, "farmers-carry": 128, "bear-crawl": 128, "box-jump": 128, "rowing-machine": 128, "muscle-up": 160, "ab-roller": 160, "kayaking": 160, "tennis-backhand": 160, "pickleball-backhand": 160, "pigeon-pose": 128, "sun-salutation": 256, "crow-pose": 96, "triangle-pose": 128, "warrior-2": 128, "warrior-1": 128, "half-moon": 128, "low-lunge": 128, "calf-stretch": 96, "childs-pose": 96, "downward-dog": 96, "handstand": 128, "tree-pose": 96, "headstand": 96}
 
 # Clips whose arms are aimed only (reach), so always turned by settle_arms.py.
-AIMED = {"scale-pose", "hip-thrust", "deadlift", "romanian-deadlift", "barbell-row", "overhead-press", "jumping-jacks", "planche", "side-plank", "handstand", "foam-rolling", "pigeon-pose", "downward-dog", "cobra-pose", "childs-pose", "crow-pose", "sun-salutation", "warrior-1", "low-lunge", "calf-stretch", "tree-pose", "pike-push-up", "bird-dog", "mountain-climber", "bench-dip", "superman"}
+AIMED = {"clapping-push-up", "scale-pose", "hip-thrust", "deadlift", "romanian-deadlift", "barbell-row", "overhead-press", "jumping-jacks", "planche", "side-plank", "handstand", "foam-rolling", "pigeon-pose", "downward-dog", "cobra-pose", "childs-pose", "crow-pose", "sun-salutation", "warrior-1", "low-lunge", "calf-stretch", "tree-pose", "pike-push-up", "bird-dog", "mountain-climber", "bench-dip", "superman", "donkey-kick", "diamond-push-up", "wide-push-up", "incline-push-up", "decline-push-up", "bear-crawl"}
 # Clips whose hands leave the floor, or hold nothing: there the hand is turned back into range too (settle_arms.py).
 EASED = {"shoulder-tap", "sun-salutation", "childs-pose", "crab-walk", "seated-twist", "jumping-jacks", "handstand", "warrior-1", "low-lunge", "calf-stretch", "tree-pose"}
 
@@ -5232,7 +5608,7 @@ EASED = {"shoulder-tap", "sun-salutation", "childs-pose", "crab-walk", "seated-t
 # An overhand grip with the elbows straight under the bar asks more turn of the forearm than it has: the elbows are
 # carried out by this many degrees. And where the site turns the hand further onto its handle, the upper arm takes
 # this much of it.
-FLARE = {"cycling": 22.0}
+FLARE = {"cycling": 22.0, "pull-up": 14.0}
 ONTO_HANDLE = {"deadlift": 20.0, "romanian-deadlift": 20.0, "straight-arm-pulldown": 45.0, "face-pull": 60.0}
 
 
@@ -5284,16 +5660,21 @@ def stretch(*stages, resting=False):
     The arms swing from stage to stage by their joints: hands taken straight across cut past the shoulder, and the elbow
     folded shut and flipped. `resting`: the hands stay on something all through, so there they go by their places."""
     there = lambda ks: ks + [(0.75 + (0.4 - a) * 0.25 / 0.4, k) for a, k in reversed(ks)]
-    keys, turns = there(list(stages)), {}
+    return keyed(there(list(stages)), (0, 1) if resting else None)
+
+
+def keyed(keys, down=None):
+    """A sample function through (time, stage) all the way round, the last the first again. The arms go as stretch() says; between the two times of `down` the hands are on the floor, and there they stay put."""
+    turns = {}
     for S in "LR":
-        turned = [arm_turns(stretch_pose(k)["q"], S) for _, k in stages]
+        turned = [arm_turns(stretch_pose(k)["q"], S) for _, k in keys]
         for a, b in zip(turned, turned[1:]):  # the short way round
             b[:] = [y if np.dot(x, y) >= 0 else [-v for v in y] for x, y in zip(a, b)]
-        turns[S] = there([(a, k) for (a, _), k in zip(stages, turned)])
+        turns[S] = [(a, k) for (a, _), k in zip(keys, turned)]
 
     def sample(t):
         f = stretch_pose(_cable_params(keys, t))
-        for S in "" if resting else "LR":
+        for S in "" if down and down[0] <= t <= down[1] else "LR":
             at = f["q"]["spine"]
             for i, bone in enumerate(("upper_arm.", "forearm.", "hand.")):
                 v = np.array([loop_spline([(a, k[i][j]) for a, k in turns[S]], t, monotone=True) for j in range(4)])
@@ -5437,6 +5818,305 @@ STRETCHES = {"butterfly-stretch": butterfly_stretch, "figure-four-stretch": figu
              "shoulder-stretch": shoulder_stretch, "triceps-stretch": triceps_stretch, "chest-stretch": chest_stretch,
              "side-bend-stretch": side_bend_stretch, "neck-stretch": neck_stretch, "forward-fold": forward_fold, "straddle-stretch": straddle_stretch, "wrist-stretch": wrist_stretch}
 
+
+# Six more yoga poses, by the stretches' stages.
+def mirrored_sides(**k):
+    """The right side's numbers for both, the left its mirror."""
+    return {n + S: ((v[0] if S == "R" else -v[0]), *v[1:]) for n, v in k.items() for S in "RL"}
+
+
+FACE_DOWN = dict(UPRIGHT, hips=(0, 0.115, 0), pelvis=(90, 0, 0), trunk=(89, 0, 0), neck=(88, 0, 0), head=(84, 0, 0),
+             **mirrored_sides(ankle=(-0.09, 0.055, -0.783), knee=(0, -1, 0.0), toe=(0.05, 0, -1), sole=(0, 1, 0), on=(-0.27, 0.05, 0.03), press=(0.3, 1, 0), into=(0, 0, -1), elbow=(-1, 0.2, 0)))
+
+
+def upward_dog():
+    start = dict(FACE_DOWN, **mirrored_sides(on=(-0.235, 0.012, 0.33), press=(0, -1, 0), into=(0.05, 0, 1), elbow=(-0.35, 1, -0.9)))
+    half = dict(start, hips=(0, 0.13, 0.005), pelvis=(80, 0, 0), trunk=(62, 0, 0), neck=(48, 0, 0), head=(34, 0, 0))
+    up = dict(start, hips=(0, 0.172, 0.022), pelvis=(62, 0, 0), trunk=(32, 0, 0), neck=(12, 0, 0), head=(-8, 0, 0), **mirrored_sides(ankle=(-0.09, 0.062, -0.745), elbow=(-0.5, 0.2, -1)))
+    return stretch((0, start), (0.2, half), (0.4, up), resting=True)
+
+
+def camel_pose():
+    kneel = dict(UPRIGHT, hips=(0, KNEELING + L_THIGH - 0.003, 0), **mirrored_sides(ankle=(-0.10, 0.055, -0.372), knee=(-0.02, 0, 1), toe=(0, 0, -1), sole=(0, 1, 0), on=(-0.215, 0.415, 0.03)))
+    back = dict(kneel, hips=(0, KNEELING + L_THIGH - 0.006, 0.03), pelvis=(-6, 0, 0), trunk=(-28, 0, 0), neck=(-34, 0, 0), head=(-34, 0, 0), **mirrored_sides(on=(-0.25, 0.32, -0.24), press=(0.6, -0.2, -0.3), into=(0.05, -1, -0.25), elbow=(-0.6, 0.2, -1)))
+    held = dict(kneel, hips=(0, KNEELING + L_THIGH - 0.014, 0.075), pelvis=(-16, 0, 0), trunk=(-62, 0, 0), neck=(-84, 0, 0), head=(-104, 0, 0), **mirrored_sides(on=(-0.150, 0.105, -0.355), press=(0.9, -0.25, -0.2), into=(0.1, -0.95, -0.25), elbow=(-0.6, 0, -1)))
+    return stretch((0, kneel), (0.2, back), (0.4, held))
+
+
+def bow_pose():
+    bent = dict(FACE_DOWN, trunk=(84, 0, 0), neck=(76, 0, 0), head=(68, 0, 0), **mirrored_sides(ankle=(-0.13, 0.43, -0.42), knee=(-0.1, -1, -0.3), toe=(0, 0.95, 0.2), sole=(0, -0.2, 1), on=(-0.24, 0.30, -0.12), press=(0.8, 0.2, 0), into=(0.1, 0.4, -1), elbow=(-0.8, 0.3, 0.2)))
+    held = dict(FACE_DOWN, hips=(0, 0.128, 0), pelvis=(80, 0, 0), trunk=(50, 0, 0), neck=(34, 0, 0), head=(16, 0, 0), **mirrored_sides(ankle=(-0.13, 0.555, -0.265), knee=(-0.25, -0.5, -1), toe=(0, 0.9, 0.35), sole=(0, -0.35, 0.9), on=(-0.168, 0.545, -0.235), press=(0.85, 0, -0.3), into=(0.35, 0.30, -0.9), elbow=(-0.7, 0.6, 0)))
+    return stretch((0, FACE_DOWN), (0.18, bent), (0.4, held))
+
+
+def eagle_pose():
+    legs = lambda **k: dict(UPRIGHT, **k)
+    lift = legs(hips=(0.055, 0.80, -0.04), ankleR=(-0.02, 0.45, 0.10), kneeR=(0.1, 0.3, 1), toeR=(0.1, -0.5, 0.9), soleR=(0, -0.9, -0.5), onR=(-0.42, 1.20, 0.34), pressR=(0.8, 0, 0.5), intoR=(-0.3, 0.6, 0.6), elbowR=(-0.8, -1, 0),
+                onL=(0.42, 1.20, 0.34), pressL=(-0.8, 0, 0.5), intoL=(0.3, 0.6, 0.6), elbowL=(0.8, -1, 0))
+    over = legs(hips=(0.055, 0.72, -0.10), pelvis=(8, 0, 0), trunk=(8, 0, 0), neck=(4, 0, 0), ankleR=(0.21, 0.40, 0.13), kneeR=(0.15, 0.4, 1), toeR=(0.35, -0.7, 0.4), soleR=(-0.5, -0.6, -0.7))
+    held = dict(over, hips=(0.055, 0.70, -0.115), ankleR=(0.185, 0.285, -0.015), kneeR=(0.2, 0.5, 1), toeR=(-0.1, -0.8, -0.35), soleR=(-0.7, -0.1, -0.8),
+                onR=(0.035, 1.40, 0.335), pressR=(1, 0, -0.1), intoR=(-0.05, 1, 0.15), elbowR=(0.7, -1, 0.35), onL=(0.105, 1.40, 0.33), pressL=(-1, 0, -0.1), intoL=(0.0, 1, 0.15), elbowL=(-0.7, -0.9, 0.5))
+    mid = dict(over, onR=held["onR"], pressR=held["pressR"], intoR=held["intoR"], elbowR=(0.2, -1, 0.35), onL=(0.12, 1.36, 0.40), pressL=held["pressL"], intoL=held["intoL"], elbowL=(-0.2, -1, 0.5))
+    return stretch((0, UPRIGHT), (0.12, lift), (0.25, mid), (0.4, held))
+
+
+def dancer_pose():
+    shift = dict(UPRIGHT, hips=(0.045, 0.846, -0.01))
+    heel = dict(shift, pelvis=(4, 0, 0), trunk=(2, 0, 0), ankleR=(-0.115, 0.765, -0.235), kneeR=(-0.05, -0.8, 0.3), toeR=(0, 0.75, -0.65), soleR=(0, 0.65, 0.75), onR=(-0.150, 0.80, -0.245), pressR=(0.95, 0, -0.1), intoR=(0.1, -0.7, -0.7), elbowR=(-0.5, 0, -1),
+                onL=(0.24, 1.20, 0.42), pressL=(0, -0.8, 0.3), intoL=(0, 0.3, 1), elbowL=(0.5, -1, 0))
+    held = dict(shift, hips=(0.045, 0.838, -0.05), pelvis=(34, 0, 0), trunk=(38, 0, 0), neck=(24, 0, 0), head=(8, 0, 0), ankleR=(-0.125, 1.06, -0.40), kneeR=(-0.15, -0.6, -1), toeR=(0, 0.95, -0.05), soleR=(0, 0.05, 1),
+                onR=(-0.165, 1.075, -0.375), pressR=(0.95, 0, -0.1), intoR=(0.15, 0.1, -0.98), elbowR=(-0.5, 1, 0), onL=(0.20, 1.45, 0.83), pressL=(0, -1, 0.1), intoL=(0, 0.1, 1), elbowL=(0.6, -1, 0))
+    return stretch((0, UPRIGHT), (0.18, heel), (0.4, held))
+
+
+def happy_baby():
+    up = dict(LIES, pelvis=(-92, 0, 0), **mirrored_sides(ankle=(-0.17, 0.52, 0.04), knee=(-0.3, 1, -0.3), toe=(0, 0.7, 0.4), sole=(0, 0.1, 1), on=(-0.26, 0.34, -0.10), press=(0.5, 0, 0.5), into=(0, 0.9, 0.5), elbow=(-1, 0.1, 0)))
+    held = dict(LIES, hips=(0, 0.125, 0), pelvis=(-100, 0, 0), **mirrored_sides(ankle=(-0.275, 0.565, -0.215), knee=(-0.75, 0.3, -1), toe=(-0.1, 0.15, -1), sole=(0, 1, 0.1), on=(-0.325, 0.60, -0.275), press=(1, 0.05, 0), into=(0.1, 0.9, 0.35), elbow=(-1, 0.1, 0.1)))
+    return stretch((0, LIES), (0.18, up), (0.4, held))
+
+
+STRETCHES.update({"upward-dog": upward_dog, "camel-pose": camel_pose, "bow-pose": bow_pose, "eagle-pose": eagle_pose, "dancer-pose": dancer_pose, "happy-baby": happy_baby})
+
+
+# ---------- the Hyrox stations (owner, 2026-12-26: "also adding the rest of the hyrox exercises"); running, the rowing machine and the farmer's carry are among the thirty above ----------
+
+
+SKI_PULLEY = (2.02, 0.50)  # where the cords come out, up and along; src/lib/exercises/hyrox.ts draws the machine there
+
+
+def ski_erg_sample(t):
+    """SkiErg: from tall with the arms up, the trunk folded over the hips and the handles drawn down past the thighs together; then up again, the arms coming up in front."""
+    k = lambda *v: splined(list(zip((0, 0.10, 0.20, 0.31, 0.40, 0.55, 0.72, 0.88, 1), v)), t)
+    trunk = k(1, 13, 31, 46, 46, 28, 8, 1, 1)
+    hips = (0.0, k(0.880, 0.845, 0.785, 0.735, 0.742, 0.80, 0.845, 0.870, 0.880), k(0.015, -0.04, -0.12, -0.185, -0.185, -0.11, -0.03, 0.008, 0.015))
+    a, b = k(148, 112, 62, -2, -20, 24, 88, 134, 148), k(166, 156, 118, 38, -8, 40, 106, 150, 166)
+    pitch = k(12, 4, 0, 0, 0, 0, 0, 5, 12)
+    out = k(-0.18, -0.18, -0.24, -0.34, -0.37, -0.28, -0.18, -0.18, -0.18)  # the hands clear of the thighs
+    arm = dict(up=(out, -math.cos(a * DEG), math.sin(a * DEG)), fo=(-0.02, -math.cos(b * DEG), math.sin(b * DEG)), thumb=(0.75, 0.66 * math.sin(b * DEG), 0.66 * math.cos(b * DEG)))
+    return gym(hips, trunk, {"R": toe_foot(-0.12, 0.0, GYM_FEET[2] + TOE_JOINTS[2], pitch, knee=(-0.06, 0, 1))}, {"R": arm}, pelvis=trunk * 0.75, neck=trunk * 0.5, head=trunk * 0.3)
+
+
+SLED_POLE = (0.20, 0.98, 0.94)  # where each hand has its pole
+
+
+def sled_push_sample(t):
+    """Sled push on the spot, the ground going by: the body leaned far into the sled's poles, driven by short strong steps off the balls of the feet."""
+    bob = math.cos(4 * math.pi * (t - 0.06))
+    hips, trunk = (0.0, 0.715 + 0.010 * bob, -0.055), 52
+    def foot(m, u):
+        u %= 1.0
+        if u < 0.60:
+            v = u / 0.60
+            return toe_foot(m * 0.11, 0.0, 0.02 - 0.58 * v, splined([(0, 14), (0.5, 28), (1, 58)], v), knee=(m * 0.05, -0.2, 1))
+        v = (u - 0.60) / 0.40
+        z = -0.56 + 0.58 * loop_spline([(0, 0.0), (0.2, 0.06), (0.55, 0.62), (0.85, 1.04), (1, 1.0)], v)
+        return toe_foot(m * 0.11, 0.15 * math.sin(math.pi * v) ** 1.5, z, splined([(0, 58), (0.35, 66), (0.8, 20), (1, 14)], v), knee=(m * 0.05, -0.2, 1))
+    arm = dict(point=(-SLED_POLE[0], SLED_POLE[1], SLED_POLE[2]), axis=(0, 1, 0), elbow=(-0.7, -0.8, -0.2))
+    return gym(hips, trunk, {"R": foot(-1, t), "L": foot(1, t + 0.5)}, {"R": arm}, pelvis=leaning(trunk, 0, 5 * math.cos(2 * math.pi * t)), neck=trunk * 0.7, head=trunk * 0.35)
+
+
+def sled_pull_sample(t):
+    """Sled pull: standing low and leaning back, the sled drawn in by its rope, hand over hand."""
+    s = math.cos(2 * math.pi * t)  # 1 as the right hand is furthest ahead
+    trunk, twist = 6, 15 * s  # the right shoulder ahead with its hand
+    hips = (0.0, 0.70 + 0.008 * math.cos(4 * math.pi * t), -0.13)
+    def hand(m, u):
+        u %= 1.0  # drawn in from ahead to the hip until a half, then back out over the rope
+        pull = 0.5 + 0.5 * math.cos(2 * math.pi * u)
+        over = math.sin(2 * math.pi * (u - 0.5)) if u > 0.5 else 0.0
+        at = np.array([m * 0.20, 0.93, 0.13]) * (1 - pull) + np.array([m * 0.045, 0.94, 0.50]) * pull + np.array([m * 0.05, 0.09, 0.0]) * over
+        return dict(point=tuple(at), axis=(0, 1, 1), elbow=(m * 0.75, -0.6, -0.7))
+    return gym(hips, trunk, squat_feet(0.20, 16), {"R": hand(-1, t), "L": hand(1, t + 0.5)}, pelvis=leaning(4, 0, 4 * s), neck=2, head=0, twist=twist)
+
+
+LUNGE_STEP = 0.74  # from one foot to the next
+
+
+def sandbag_lunge_sample(t):
+    """Walking lunges on the spot, the ground going by, a sandbag across the shoulders: a long step ahead, the back knee lowered to just off the floor, and up over the front foot into the next."""
+    gone = lambda u: LUNGE_STEP * (math.floor(u) + splined([(0, 0), (0.20, 0.27), (0.38, 0.46), (0.52, 0.52), (0.66, 0.60), (0.84, 0.82), (1, 1)], u % 1.0))
+    half = 2 * t  # in steps: the right foot is swung ahead in the first, the left in the second
+    k = lambda *v: splined(list(zip((0, 0.16, 0.32, 0.47, 0.53, 0.68, 0.84, 1), v)), half % 1.0)
+    y = k(0.842, 0.80, 0.655, 0.475, 0.475, 0.62, 0.785, 0.842)
+    def foot(m, u):
+        """u in steps from when this foot, already passing under the hips, swings ahead; it lands a step on and is stood on until it swings again two later."""
+        u %= 2.0
+        if u < 0.34:
+            v = u / 0.34
+            z, up, pitch = LUNGE_STEP * smooth(0.12 + 0.88 * v) if v < 1 else LUNGE_STEP, 0.12 * (1 - v) ** 0.8 + 0.05 * math.sin(math.pi * v), splined([(0, 14), (0.5, -4), (1, -6)], v)
+        elif u < 1.62:
+            z, up, pitch = LUNGE_STEP, 0.0, splined([(0.34, -6), (0.42, 0), (0.98, 0), (1.14, 14), (1.34, 44), (1.46, 58), (1.62, 60)], u)
+        else:
+            v = (u - 1.62) / 0.38
+            z, up, pitch = LUNGE_STEP * (1 + (1 + smooth(0.12)) * smooth(v) * 1.0), 0.12 * smooth(v), splined([(0, 60), (0.5, 48), (1, 14)], v)
+            z = LUNGE_STEP + (LUNGE_STEP + LUNGE_STEP * smooth(0.12)) * smooth(v)
+        return toe_foot(m * 0.10, up, TOE_JOINTS[2] - 0.045 + z - gone(u), pitch, knee=(m * 0.04, -0.1, 1))
+    trunk = k(5, 7, 9, 9, 9, 13, 10, 5)
+    hips = (0.0, y, 0.0)
+    bag = gym_on_trunk(hips, trunk, (0.070, 0.030))  # its front, either side of the neck
+    arm = dict(point=(-0.34, bag[1], bag[2]), axis=(1, 0, 0), elbow=(-0.8, -1, 0))
+    return gym(hips, trunk, {"R": foot(-1, half), "L": foot(1, half + 1)}, {"R": arm}, pelvis=trunk * 0.7, neck=trunk * 0.4, head=0)
+
+
+BALL_ROUND = 0.15  # the wall ball; the sloper's hand is shaped to one of 0.115
+
+
+def wall_ball_sample(t):
+    """Wall ball: caught overhead, taken down into a squat at the chest, and thrown up again out of it; the arms wait up for it (hyrox.ts has the ball's flight)."""
+    k = lambda *v: splined(list(zip((0, 0.08, 0.20, 0.33, 0.40, 0.50, 0.58, 0.635, 0.70, 0.82, 0.93, 1), v)), t)
+    f = k(0.02, 0.10, 0.55, 1, 1, 0.52, 0.06, 0, 0, 0, 0.02, 0.02)
+    trunk = 1 + 20 * f
+    pitch = k(0, 0, 0, 0, 0, 0, 14, 26, 8, 0, 0, 0)
+    hips = (0.0, GYM_HIP - 0.012 - 0.42 * f + k(0, 0, 0, 0, 0, 0, 0.02, 0.046, 0.012, 0, 0, 0), -0.02 - 0.16 * math.sin(f * math.pi / 2) + k(0, 0, 0, 0, 0, 0, 0.02, 0.03, 0.01, 0, 0, 0))
+    chest = gym_on_trunk(hips, trunk, (0, 0))
+    up, ahead = k(0.46, 0.27, 0.03, -0.04, -0.04, -0.01, 0.24, 0.535, 0.52, 0.47, 0.46, 0.46), k(0.26, 0.31, 0.285, 0.27, 0.27, 0.28, 0.32, 0.25, 0.24, 0.24, 0.25, 0.26)
+    high = min(max((up - 0.05) / 0.45, 0), 1)
+    ball = chest + np.array([0.0, up, ahead])
+    arm = dict(on=tuple(ball - np.array([BALL_ROUND - 0.115, 0, 0])), grip="sloper", press=(0.9, 0.15 + 0.10 * high, 0.15 + 0.30 * high), into=(0.0, 0.8 + 0.2 * high, 0.55 - 0.45 * high), elbow=(-0.6 - 0.3 * high, -1.0, -0.3 + 0.4 * high))
+    feet = dict(squat_feet(0.17, 18)["R"])
+    if pitch > 0.1:
+        turn = qmul(q_axis([0, 1, 0], -18 * DEG), rx(pitch * DEG))
+        joints = np.array(feet["ankle"]) + q_rot(q_axis([0, 1, 0], -18 * DEG), TOE_JOINTS)
+        feet = dict(ankle=tuple(joints - q_rot(turn, TOE_JOINTS)), knee=(-0.35, 0, 1), turn=turn)
+    return gym(hips, trunk, {"R": feet}, {"R": arm}, pelvis=trunk * 0.9, neck=trunk * 0.4 - 6 * high, head=-14 * high)
+
+
+def broad_foot(x, up, z, pitch, knee):
+    """Both feet, their balls over z, tipped `pitch` degrees, as stretch_pose has them."""
+    a = pitch * DEG
+    return mirrored_sides(ankle=toe_foot(-x, up, z, pitch)["ankle"], knee=knee, toe=(-0.04, -math.sin(a), math.cos(a)), sole=(0, -math.cos(a), -math.sin(a)))
+
+
+BROAD_JUMP = (0.665, 0.775)  # in the air; the ground goes by then (hyrox.ts)
+
+
+def burpee_broad_jump():
+    """Burpee broad jump: down onto the hands, the feet back, the chest to the floor and up, the feet in again, and a long jump off both feet."""
+    lean = lambda a, b=None, n=None: dict(pelvis=(a if b is None else b, 0, 0), trunk=(a, 0, 0), neck=((a * 0.6 if n is None else n), 0, 0), head=(a * 0.35, 0, 0))
+    ball = GYM_FEET[2] + TOE_JOINTS[2]
+    planted = mirrored_sides(on=(-0.255, 0.040, 0.40), press=(0, -1, 0), into=(0.05, 0, 1), elbow=(-0.6, 0.2, -1))
+    away = lambda on, press, into, elbow: mirrored_sides(on=on, press=press, into=into, elbow=elbow)
+    out, crouched = (0, -1, 0.3), (-0.35, 0.3, 1)
+    back = -0.83  # the balls of the feet in the plank
+    stand = dict(UPRIGHT)
+    crouch = dict(hips=(0, 0.475, -0.15), **lean(80, 66), **planted, **broad_foot(0.12, 0.0, ball - 0.01, 42, crouched))
+    hop = dict(hips=(0, 0.545, -0.12), **lean(74, 72), **planted, **broad_foot(0.11, 0.13, -0.38, 72, (-0.1, -0.4, 1)))
+    plank = dict(hips=(0, 0.458, -0.085), **lean(66), **planted, **broad_foot(0.10, 0.032, back, 80, out))
+    floor = dict(hips=(0, 0.150, -0.022), **lean(89, 89, 80), **planted, **broad_foot(0.10, 0.032, back, 80, out))
+    load = dict(hips=(0, 0.555, -0.19), **lean(50, 44), **away((-0.25, 0.72, -0.46), (0.8, -0.3, 0.5), (0, -0.6, -0.8), (-0.4, 0.3, -1)), **broad_foot(0.12, 0.0, ball, 6, (-0.15, 0, 1)))
+    leave = dict(hips=(0, 0.900, 0.185), **lean(20, 16), **away((-0.23, 1.70, 0.74), (0.8, -0.3, 0.3), (0.1, 0.8, 0.6), (-0.7, -0.8, 0)), **broad_foot(0.12, 0.0, ball, 50, (-0.08, 0, 1)))
+    fly = dict(hips=(0, 0.99, 0.0), **lean(30, 24), **away((-0.25, 1.42, 0.62), (0.8, -0.5, 0.1), (0.1, 0.3, 0.9), (-0.7, -0.8, -0.1)), **broad_foot(0.12, 0.33, 0.02, 24, (-0.1, 0.3, 1)))
+    land = dict(hips=(0, 0.665, -0.27), **lean(40, 32), **away((-0.24, 0.98, 0.42), (0.8, -0.5, 0), (0.1, 0, 1), (-0.7, -0.8, -0.3)), **broad_foot(0.12, 0.008, ball, -4, (-0.12, 0.1, 1)))
+    sink = dict(hips=(0, 0.545, -0.20), **lean(48, 42), **away((-0.26, 0.74, 0.22), (0.8, -0.4, 0), (0, -0.4, 0.9), (-0.7, -0.6, -0.6)), **broad_foot(0.12, 0.0, ball, 0, (-0.15, 0, 1)))
+    return keyed([(0, stand), (0.11, crouch), (0.155, hop), (0.20, plank), (0.30, floor), (0.42, plank), (0.465, hop), (0.51, crouch), (0.60, load), (BROAD_JUMP[0], leave), (0.72, fly), (BROAD_JUMP[1], land), (0.84, sink), (1, stand)], (0.11, 0.51))
+
+
+GYM.update({"ski-erg": ski_erg_sample, "sled-push": sled_push_sample, "sled-pull": sled_pull_sample, "sandbag-lunge": sandbag_lunge_sample, "wall-ball": wall_ball_sample})
+STRETCHES.update({"burpee-broad-jump": burpee_broad_jump})
+
+
+# ---------- up a rope, along the bars, over a beam (owner, 2026-12-26: "add rope climb, monkey bar, balancing beam, jacob ladder") ----------
+ROPE_PULL = 0.42  # how far one pull goes up the rope
+
+
+def rope_climb_sample(t):
+    """Rope climb, kept in view as the rope goes down past: hanging on straight arms with the rope between the feet, the knees
+    drawn up; the feet clamp it, the legs straighten and the arms pull; then each hand reaches up in turn while the feet hold."""
+    up = splined([(0, 0), (0.27, 0), (0.32, 0.06), (0.56, 0.97), (0.61, 1), (1, 1)], t)  # the pull
+    knees = loop_spline([(0, 0.0), (0.03, 0.0), (0.14, 0.55), (0.24, 1.0), (0.29, 1.0), (0.33, 0.93), (0.56, 0.03), (0.61, 0.0), (0.8, 0.0), (1, 0.0)], t, monotone=False)
+    knees = min(max(knees, 0.0), 1.0)
+    trunk = -9 + 7 * math.sin(math.pi * min(max((t - 0.1) / 0.5, 0), 1)) * (1 - up) + 6 * up * splined([(0, 1), (0.61, 1), (0.95, 0), (1, 0)], t)
+    hips = (0.0, 1.32, splined([(0, -0.10), (0.10, -0.12), (0.26, -0.235), (0.56, -0.135), (0.64, -0.12), (1, -0.10)], t))
+    sh = gym_on_trunk(hips, trunk, (0, 0))[1]
+    top, low = hips[1] + L_TRUNK + 0.50, hips[1] + L_TRUNK + 0.38
+    def hand(m, high, a, b):
+        reach = smooth(min(max((t - a) / (b - a), 0.0), 1.0))
+        y = high - ROPE_PULL * (up - reach)
+        off = math.sin(math.pi * reach)
+        return dict(point=(m * (0.012 + 0.05 * off), y, 0.0 - 0.05 * off), axis=(0, 1, 0), elbow=(m * 0.45, -1.0, 0.1 - 0.2 * up))
+    open_ = 0.03 * math.sin(math.pi * min(max((t - 0.02) / 0.24, 0), 1))
+    foot = hips[1] - 0.768 + ROPE_PULL * knees
+    leg = lambda m: dict(ankle=(m * (0.040 + open_), foot, -0.050), knee=(m * 0.55, 0.25, 1), pitch=24 - 6 * knees, yaw=-m * 3)
+    return gym(hips, trunk, {"R": leg(-1), "L": leg(1)}, {"R": hand(-1, top, 0.62, 0.78), "L": hand(1, low, 0.80, 0.96)}, neck=trunk - 10, head=trunk - 18)
+
+
+RUNG_GAP, RUNGS_UP, MONKEY_HOLD = 0.32, 2.35, 0.58  # the monkey bars' rungs; how much of a cycle each hand holds one
+
+
+def monkey_bars_sample(t):
+    """Monkey bars, kept in view as the rungs go by: hand over hand, each hand passing the other to the rung after, the body swinging under the one that holds."""
+    c, s = math.cos(2 * math.pi * t), math.sin(2 * math.pi * t)  # the right hand takes its rung at 0
+    far = RUNG_GAP * 2 * MONKEY_HOLD / 2
+    def hand(m, u):
+        u %= 1.0
+        if u <= MONKEY_HOLD:
+            z, y = far - RUNG_GAP * 2 * u, 0.0
+        else:
+            v = (u - MONKEY_HOLD) / (1 - MONKEY_HOLD)
+            z = -far + 2 * far * loop_spline([(0, 0), (0.12, -0.05), (0.45, 0.42), (0.8, 0.98), (1, 1.0)], v)
+            y = loop_spline([(0, 0), (0.15, -0.09), (0.45, -0.21), (0.75, -0.10), (0.9, -0.02), (1, 0)], v)
+        return dict(point=(m * 0.185, RUNGS_UP + y, z), axis=(-m, 0, 0) if m > 0 else (1, 0, 0), elbow=(m * 0.6, -0.3, 1.0), grip="bar")
+    hips = (0.030 * math.sin(2 * math.pi * (t - 0.52)) , RUNGS_UP - 0.602 - L_TRUNK - 0.008 * math.cos(4 * math.pi * (t - 0.04)), -0.015 + 0.02 * math.cos(4 * math.pi * (t - 0.2)))
+    kick = 7 * math.sin(4 * math.pi * (t - 0.1))
+    leg = lambda m: dict(angles=(-14 + kick + m * 9 * c, 34 + kick * 1.4 + m * 9 * c, 64 + kick * 1.4 + m * 9 * c))
+    return gym(hips, 4, {"R": leg(1), "L": leg(-1)}, {"R": hand(-1, t), "L": hand(1, t + 0.5)}, pelvis=leaning(4, 0, -6 * c), twist=20 * c, neck=-4, head=-6)
+
+
+BEAM = 0.30  # its top over the floor
+BEAM_STEP = 0.29  # heel to toe
+ON_BEAM = gait_foot(2 * BEAM_STEP, 0.66, 0.135, [(0, -7), (0.08, 0), (0.44, 0), (0.55, 14), (0.66, 40), (0.73, 40), (0.82, 16), (0.90, -2), (0.96, -8), (1, -7)],
+                    [(0.74, 0.165, -0.17), (0.83, 0.150, -0.02), (0.91, 0.115, 0.10), (0.96, 0.088, 0.15)])
+
+
+def balance_beam_sample(t):
+    """Walking a balance beam, kept in view as it goes by under: heel to toe on one line, each foot passing round the other, the arms out to the sides and tipping a little to keep the balance."""
+    c, s = math.cos(2 * math.pi * t), math.sin(2 * math.pi * t)
+    legs = {}
+    for S, m, d in (("R", -1, 0.0), ("L", 1, 0.5)):
+        u = (t + d) % 1.0
+        y, z, p = ON_BEAM(u)
+        round_ = 0.085 * math.sin(math.pi * min(max((u - 0.64) / 0.33, 0), 1)) ** 1.3
+        legs[S] = dict(ankle=(m * (0.012 + round_), y + BEAM, z), knee=(m * (0.10 + round_), 0, 1), pitch=p, yaw=m * 3)
+    tip = 3.0 * math.sin(2 * math.pi * (t - 0.08)) + 1.6 * math.sin(4 * math.pi * t + 0.8)
+    hips = (-0.010 * math.sin(2 * math.pi * (t - 0.05)), BEAM + 0.848 - 0.006 * math.cos(4 * math.pi * (t - 0.05)), 0.0)
+    def arm(m):
+        a = (84 + m * tip * 2.6) * DEG
+        return dict(up=(m * math.sin(a), -math.cos(a), 0.10), fo=(m * math.sin(a - 0.10), -math.cos(a - 0.10), 0.26), thumb=(0, 0.1, 1))
+    return gym(hips, leaning(2, -0.5 * tip, 0), legs, {"R": arm(-1), "L": arm(1)}, pelvis=leaning(2, 0.8 * tip, 4 * c), neck=9, head=14)
+
+
+JACOB_TILT, JACOB_RUNG, JACOB_FOOT, JACOB_HOLD = 40.0, 0.28, 0.40, 0.58  # degrees from level; the rungs' spacing; how high the feet's rung is; how much of a cycle a limb holds one
+
+
+def jacobs_ladder_sample(t):
+    """Jacob's ladder: climbing on hands and feet a sloping ladder whose rungs run down as fast as they are climbed, the opposite hand and foot moving together."""
+    a = JACOB_TILT * DEG
+    along, off = np.array([0.0, math.sin(a), math.cos(a)]), np.array([0.0, math.cos(a), -math.sin(a)])
+    foot0 = np.array([0.0, JACOB_FOOT, 0.0])
+    c = math.cos(2 * math.pi * t)
+    def limb(u, lift):
+        """How far up the ladder from its middle, and how far off it."""
+        u %= 1.0
+        half = JACOB_RUNG * JACOB_HOLD
+        if u <= JACOB_HOLD:
+            return half - 2 * JACOB_RUNG * u, 0.0
+        v = (u - JACOB_HOLD) / (1 - JACOB_HOLD)
+        return -half + 2 * half * loop_spline([(0, 0), (0.1, -0.03), (0.5, 0.55), (0.85, 1.02), (1, 1.0)], v), lift * math.sin(math.pi * v) ** 1.2
+    def foot(m, u):
+        s, o = limb(u, 0.085)
+        p = foot0 + along * s + off * o
+        u %= 1.0
+        return toe_foot(m * 0.095, p[1] + 0.02, p[2], loop_spline([(0, 8), (0.25, 14), (0.58, 34), (0.72, 40), (0.9, 14), (1, 8)], u), knee=(m * 0.12, 0.2, 1))
+    def hand(m, u):
+        s, o = limb(u, 0.09)
+        p = foot0 + along * (4 * JACOB_RUNG + s) + off * o
+        return dict(point=(m * 0.19, p[1], p[2]), axis=(-m, 0, 0), elbow=(m * 0.6, -0.7, -0.5), grip="bar")
+    hips = (0.0, JACOB_FOOT + 0.672 + 0.006 * math.cos(4 * math.pi * (t - 0.05)), 0.072)
+    trunk = 47
+    return gym(hips, trunk, {"R": foot(-1, t), "L": foot(1, t + 0.5)}, {"R": hand(-1, t + 0.5), "L": hand(1, t)}, pelvis=leaning(trunk, 0, 5 * c), twist=-9 * c, neck=trunk * 0.6, head=trunk * 0.25)
+
+
+GYM.update({"rope-climb": rope_climb_sample, "monkey-bars": monkey_bars_sample, "balance-beam": balance_beam_sample, "jacobs-ladder": jacobs_ladder_sample})
 
 # ---------- water sports ----------
 # (owner, 2026-12-26: "SUP, surfing, wakeboard, what other common single movement ones?"; "how about back paddle?".) The

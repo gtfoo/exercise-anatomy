@@ -25,6 +25,8 @@ COMP = {5120: "i1", 5121: "u1", 5122: "<i2", 5123: "<u2", 5125: "<u4", 5126: "<f
 WIDTH = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 LIMBS = {S + part: tuple(MX(S + b) for b in bones) for S in ("Left", "Right")
          for part, bones in (("Hand", ("Arm", "ForeArm", "Hand")), ("Foot", ("UpLeg", "Leg", "Foot")))}
+# what each elbow and knee bends about, in its upper bone's own frame (measured over the captures, where they are well bent)
+HINGE = {"LeftHand": np.array([0.0, 0.0, 1.0]), "RightHand": np.array([0.0, 0.0, -1.0]), "LeftFoot": np.array([-1.0, 0.0, 0.0]), "RightFoot": np.array([-1.0, 0.0, 0.0])}
 BACK = math.radians(78)  # as far as a palm bends back under the arm; past it the heel of the hand comes up instead
 THIN = 8  # one skin vertex in this many
 
@@ -175,13 +177,30 @@ class Clip:
         inner = lambda x: math.acos(np.clip((l1 * l1 + l2 * l2 - x * x) / (2 * l1 * l2), -1, 1))
         hinge = np.cross(e - s, f - e)
         if np.linalg.norm(hinge) < 1e-3 * l1 * l2:  # straight: an elbow bends toward its crease, a knee back
-            hinge = w[0][at[0]] @ np.array([0.0, 0.0, 1.0]) if limb.endswith("Hand") else w[0][at[0]] @ np.array([1.0, 0.0, 0.0])
-        if axis is not None:
+            hinge = w[0][at[0]] @ (HINGE[limb] if axis is None else axis)
+        elif axis is not None:
             own = min(1.0, max(0.0, np.linalg.norm(hinge) / (l1 * l2) - sure[0]) / (sure[1] - sure[0]))
             hinge = unit(hinge) * own + w[0][at[0]] @ axis * (1 - own)
+        elif limb.endswith("Foot") and hinge @ (w[0][at[0]] @ HINGE[limb]) < 0:  # a hair past straight: a knee does not bend that way
+            hinge = w[0][at[0]] @ HINGE[limb]
         w = self.turn(k, w, LIMBS[limb][1], Rotation.from_rotvec(unit(hinge) * (inner(np.linalg.norm(f - s)) - inner(d))))
         w = self.turn(k, w, LIMBS[limb][0], between(w[1][at[2]] - s, goal - s))
         return self.turn(k, w, LIMBS[limb][2], end * Rotation.from_matrix(w[0][at[2]]).inv())
+
+    def knees(self):
+        """Any knee bent backwards bent as far forwards instead, the hip and the foot staying where they are."""
+        for limb in ("LeftFoot", "RightFoot"):
+            at = [self.fig.at[b] for b in LIMBS[limb]]
+            for k in range(self.n):
+                w = self.frame(k)
+                s, e, f = (w[1][i] for i in at)
+                own = unit(w[0][at[0]] @ HINGE[limb])
+                bend = math.atan2(np.cross(e - s, f - e) @ own, (e - s) @ (f - e))
+                if bend < 0:
+                    end = Rotation.from_matrix(w[0][at[2]])
+                    w = self.turn(k, w, LIMBS[limb][1], Rotation.from_rotvec(own * -2 * bend))
+                    w = self.turn(k, w, LIMBS[limb][0], between(w[1][at[2]] - s, f - s))
+                    self.turn(k, w, LIMBS[limb][2], end * Rotation.from_matrix(w[0][at[2]]).inv())
 
     def settle(self, last=False):
         fig, n = self.fig, self.n

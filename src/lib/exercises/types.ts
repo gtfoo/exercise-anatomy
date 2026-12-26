@@ -69,8 +69,8 @@ export type Exercise = {
   barHeight?: number;
   /** Half the distance between parallel bars, metres: where the hands rest. */
   barSpacing?: number;
-  /** Equipment the viewer attaches to bones: to the hands (`dumbbell`: the right hand's only), pedals to the feet, or a barbell drawn between the hands each frame (`overhead-dumbbell`: one dumbbell held upright on both palms; `goblet`: one held upright by its upper end, in both hands; `ball`: a ball between them). */
-  props?: "dumbbells" | "kettlebell" | "pedals" | "barbell" | "band" | "wheel" | "racket" | "paddle" | "kayak-paddle" | "skis" | "xc-skis" | "snowboard" | "dumbbell" | "overhead-dumbbell" | "goblet" | "ball" | "sup-paddle" | "canoe-paddle" | "oars" | "water-skis" | "wakeboard" | "surfboard" | "sail";
+  /** Equipment the viewer attaches to bones: to the hands (`dumbbell`: the right hand's only), pedals to the feet, or a barbell drawn between the hands each frame (`overhead-dumbbell`: one dumbbell held upright on both palms; `goblet`: one held upright by its upper end, in both hands; `ball`: a ball between them; `rope`: a skipping rope, swung round by the time in the cycle; `sandbag`: across the back of the shoulders; `wall-ball`: a ball thrown as `flight` says). */
+  props?: "dumbbells" | "kettlebell" | "pedals" | "barbell" | "band" | "wheel" | "racket" | "paddle" | "kayak-paddle" | "skis" | "xc-skis" | "snowboard" | "dumbbell" | "overhead-dumbbell" | "goblet" | "ball" | "sup-paddle" | "canoe-paddle" | "oars" | "water-skis" | "wakeboard" | "surfboard" | "sail" | "rope" | "sandbag" | "wall-ball";
   /** A bar on the front of the shoulders, the arms crossed and the hands laid over it. */
   crossed?: boolean;
   /** How far the racket is turned about its handle in the hand, degrees, so that its face meets the ball square. */
@@ -103,6 +103,20 @@ export type Exercise = {
      * `along`, and what the legs move: a padded lever in front of the shins or behind them, or a sled at 45 degrees.
      */
     | { kind: "leg-machine"; moves: "extension" | "curl" | "press"; hips: readonly [y: number, z: number]; tilt: number; grip: readonly [number, number, number]; along: readonly [number, number, number] }
+    /**
+     * The gym machines of src/components/gym-machine.ts: a seat fitted to hips at (y, z), its back pad `tilt` degrees from
+     * level, and what the exercise moves. `at` is, up and along, the top of a calf machine's step and its middle, where a
+     * rowing machine's chain goes in, or the upper edge of a preacher bench's pad, which slopes `tilt` degrees from plumb.
+     * A ski machine's cords come out at `at`, and a sled's rope is tied there; the sled pushed has its poles at `grip`.
+     * A back extension bench has its `hips` at the ankles, the legs leaning ahead `tilt` degrees. `grip` and `along` as a leg machine's.
+     */
+    | { kind: "gym-machine"; moves: "pec" | "abduct" | "adduct" | "calf" | "row" | "preacher" | "back-extension" | "ski" | "sled-push" | "sled-pull"; hips: readonly [y: number, z: number]; tilt: number; at?: readonly [y: number, z: number]; grip?: readonly [number, number, number]; along?: readonly [number, number, number] }
+    /**
+     * What goes by a figure that climbs or walks along it but is kept in view (src/components/track-gear.ts), to
+     * designed_clip.py's measures: a hanging rope, monkey bars, a balance beam or a Jacob's ladder; the marks or rungs on
+     * it are `every` metres apart, and `travel` is how far it has gone by at each time, in all a whole number of them.
+     */
+    | { kind: "track"; gear: "rope" | "rungs" | "beam" | "ladder"; every: number; travel: readonly (readonly [t: number, gone: number])[] }
     /** Two yoga blocks on edge under the hands, `height` tall (designed_clip.py's BLOCK_H), at x = +-spacing and z. */
     | { kind: "blocks"; height: number; spacing: number; z: number }
     /** A wall behind the figure, its face at z (designed_clip.py's wall_angel_geometry), the slab behind it. */
@@ -135,6 +149,12 @@ export type Exercise = {
         /** A grab bar across the column at (y, z), `half` its half width, for the hands to hold. */
         handlebar?: { y: number; z: number; half: number };
       };
+  /** When each hand lets go of what it holds and takes hold again, as shares of the cycle (past 1 it runs on through the loop). */
+  lets?: Partial<Record<"Left" | "Right", readonly [from: number, to: number]>>;
+  /** When a thrown ball leaves the hands and is caught, and how high it touches the wall. */
+  flight?: { from: number; to: number; top: number };
+  /** Lines on the floor `every` metres, going by under a figure that travels but is kept in view: how far it has come at each time of the cycle, in all a whole number of them. */
+  lane?: { every: number; travel: readonly (readonly [t: number, z: number])[] };
   /** Where the switcher lists it. */
   category: ExerciseCategory;
   /** Who captured the movement, when the clip came straight from a source file rather than through `motion`/`motion3d`. */

@@ -266,6 +266,9 @@ function heldBy(exercise: Exercise): { hands: Side[]; shape?: Shapes; line?: "be
   if (props === "sup-paddle" || props === "canoe-paddle") return { hands: both, shape: PADDLE_GRIPS }; // and these: the clip puts them on it
   if (props === "oars" || props === "water-skis" || props === "wakeboard" || props === "sail") return { hands: both }; // the clip puts them on it
   if (props === "kettlebell") return { hands: both, line: "shared" };
+  if (props === "rope") return { hands: both };
+  if (props === "sandbag") return { hands: both, shape: "bar" };
+  if (props === "wall-ball") return { hands: both, shape: "sloper" };
   if (props === "goblet") return { hands: both, shape: "cup" };
   if (props === "ball") return { hands: both, shape: "sloper" };
   if (scenery?.kind === "cable") {
@@ -275,7 +278,14 @@ function heldBy(exercise: Exercise): { hands: Side[]; shape?: Shapes; line?: "be
     if (scenery.attachment === "handle") return { hands: both, line: "shared" };
     if (scenery.attachment === "rope") return { hands: both, line: "rope" };
   }
-  if (scenery?.kind === "leg-machine" || (scenery?.kind === "bench" && scenery.handlebar) || scenery?.kind === "bike" || anchor === "hands" || anchor === "bars") return { hands: both, line: "fixed" };
+  if (scenery?.kind === "track") return { hands: scenery.gear === "beam" ? [] : both, shape: scenery.gear === "rope" ? "handle" : "bar" }; // the clip takes the hands to it
+  if (scenery?.kind === "gym-machine") {
+    if (scenery.moves === "pec" || scenery.moves === "ski" || scenery.moves === "sled-pull") return { hands: both }; // what they hold goes where the hands do
+    if (scenery.moves === "calf" || scenery.moves === "row") return { hands: both, shape: "bar", line: "between" };
+    return scenery.grip ? { hands: both, line: "fixed" } : { hands: [] };
+  }
+  if (anchor === "bars") return { hands: both, shape: "bar", line: "fixed" }; // square across the palm: laid aslant, it bent the wrists 38 degrees sideways
+  if (scenery?.kind === "leg-machine" || (scenery?.kind === "bench" && scenery.handlebar) || scenery?.kind === "bike" || anchor === "hands") return { hands: both, line: "fixed" };
   return { hands: [] };
 }
 
@@ -333,8 +343,9 @@ export function holdEquipment(scene: THREE.Object3D, exercise: Exercise): Hold {
       const x = (side === "Left" ? 1 : -1) * (exercise.barSpacing ?? 0.27);
       return { dir: new THREE.Vector3(0, 0, 1), point: new THREE.Vector3(x, exercise.barHeight ?? 1.0, 0) };
     }
-    if (exercise.scenery?.kind === "leg-machine") {
-      const { grip, along } = exercise.scenery;
+    const machine = exercise.scenery;
+    if ((machine?.kind === "leg-machine" || machine?.kind === "gym-machine") && machine.grip && machine.along) {
+      const { grip, along } = machine;
       return { dir: new THREE.Vector3(...along).normalize(), point: new THREE.Vector3(side === "Left" ? grip[0] : -grip[0], grip[1], grip[2]) };
     }
     const [y, z] = exercise.anchor === "hands" ? [exercise.barHeight ?? 2.3, 0] : grabBar ? [grabBar.y, grabBar.z] : [HANDLEBAR.y, HANDLEBAR.z];
@@ -392,6 +403,12 @@ export function holdEquipment(scene: THREE.Object3D, exercise: Exercise): Hold {
           const at = near.reduce((a, b) => (b.by > a.by ? b : a));
           open.close(side, THREE.MathUtils.smoothstep(at.by, -CLOSING, 0), at.shape);
         }
+      for (const side of hands) {
+        const free = exercise.lets?.[side];
+        if (!free) continue;
+        const into = Math.max(...[0, 1].map((k) => Math.min(t + k - free[0], free[1] - t - k))); // how long since it let go, or until it takes hold
+        open.close(side, 1 - 0.7 * THREE.MathUtils.smoothstep(into, 0, CLOSING));
+      }
       if (!arms.length) return;
       scene.updateMatrixWorld(true);
       arms.forEach((a) => a.save());

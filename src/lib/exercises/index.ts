@@ -59,6 +59,9 @@ import { pikePushUp } from "./push-more";
 import { treePose, chairPose, trianglePose, bridgePose, seatedTwist, lowLunge } from "./yoga-more";
 import { hammerCurl, dumbbellShrug, calfRaise, dumbbellFly, inclineDumbbellPress, rearDeltFly, oneArmDumbbellRow, backSquat, frontSquat, bulgarianSplitSquat, chinUp, legExtension, legCurl, legPress } from "./gym";
 import { crunch, russianTwist, deadBug, birdDog, superman, mountainClimber, sideLunge, reverseLunge, stepUp, gobletSquat, jumpSquat, sumoDeadlift, goodMorning, wallSit, skullCrusher, dumbbellShoulderPress, frontRaise, benchDip, invertedRow, highKnees } from "./staples";
+import { dumbbellBenchPress, closeGripBenchPress, arnoldPress, uprightRow, preacherCurl, pecDeck, hipAbduction, hipAdduction, seatedCalfRaise, backExtension, donkeyKick, reverseCrunch, thruster, diamondPushUp, widePushUp, inclinePushUp, declinePushUp, clappingPushUp, walking, running, farmersCarry, bearCrawl, skippingRope, boxJump, rowingMachine, upwardDog, camelPose, bowPose, eaglePose, dancerPose, happyBaby } from "./thirty";
+import { skiErg, sledPush, sledPull, burpeeBroadJump, sandbagLunge, wallBall } from "./hyrox";
+import { ropeClimb, monkeyBars, balanceBeam, jacobsLadder } from "./obstacles";
 import { CATEGORIES } from "./types";
 
 /** Display order within a category. Routes are `/` for the atlas and `/<slug>` for the rest. */
@@ -261,6 +264,47 @@ export const exercises: readonly Exercise[] = [
   benchDip,
   invertedRow,
   highKnees,
+  dumbbellBenchPress,
+  closeGripBenchPress,
+  arnoldPress,
+  uprightRow,
+  preacherCurl,
+  pecDeck,
+  hipAbduction,
+  hipAdduction,
+  seatedCalfRaise,
+  backExtension,
+  donkeyKick,
+  reverseCrunch,
+  thruster,
+  diamondPushUp,
+  widePushUp,
+  inclinePushUp,
+  declinePushUp,
+  clappingPushUp,
+  walking,
+  running,
+  farmersCarry,
+  bearCrawl,
+  skippingRope,
+  boxJump,
+  rowingMachine,
+  upwardDog,
+  camelPose,
+  bowPose,
+  eaglePose,
+  dancerPose,
+  happyBaby,
+  skiErg,
+  sledPush,
+  sledPull,
+  burpeeBroadJump,
+  sandbagLunge,
+  wallBall,
+  ropeClimb,
+  monkeyBars,
+  balanceBeam,
+  jacobsLadder,
 ];
 
 /** The switcher's groups, categories and exercises both in alphabetical order (owner, 2026-09-13). */

@@ -76,7 +76,7 @@ function ParallelBars({ height, spacing }: { height: number; spacing: number }) 
       {[-spacing, spacing].map((x) => (
         <group key={x}>
           <mesh material={steel} position={[x, height, 0]} rotation-x={Math.PI / 2}>
-            <cylinderGeometry args={[0.02, 0.02, length, 24]} />
+            <cylinderGeometry args={[0.017, 0.017, length, 24]} />
           </mesh>
           {[-length / 2 + 0.1, length / 2 - 0.1].map((z) => (
             <mesh key={z} material={steel} position={[x, height / 2, z]}>
@@ -382,7 +382,7 @@ function Scenery({ scenery }: { scenery: NonNullable<Exercise["scenery"]> }) {
       </group>
     );
   }
-  if (scenery.kind === "leg-machine") return null; // moved by the legs: NativeFigure draws it
+  if (scenery.kind === "leg-machine" || scenery.kind === "gym-machine" || scenery.kind === "track") return null; // moved by the legs: NativeFigure draws it
   if (scenery.kind === "step")
     return (
       <mesh material={plaster} position={[0, scenery.height / 2, scenery.back + scenery.depth / 2]}>

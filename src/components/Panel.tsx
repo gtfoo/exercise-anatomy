@@ -34,7 +34,7 @@ export default function Panel({ exercise }: { exercise: Exercise }) {
   const togglePlaying = useViewer((s) => s.togglePlaying);
   const speed = useViewer((s) => s.speed);
   const setSpeed = useViewer((s) => s.setSpeed);
-  const setHovered = useViewer((s) => s.setHovered);
+  const setPreviewed = useViewer((s) => s.setPreviewed);
   const tab = useViewer((s) => s.tab);
   const setTab = useViewer((s) => s.setTab);
   const boneTab = !!exercise.bones && tab === "bones";
@@ -265,8 +265,8 @@ export default function Panel({ exercise }: { exercise: Exercise }) {
                 <li key={m.id}>
                   <button
                     type="button"
-                    onMouseEnter={() => setHovered(m.id)}
-                    onMouseLeave={() => setHovered(null)}
+                    onPointerEnter={(e) => e.pointerType !== "touch" && setPreviewed(m.id)}
+                    onPointerLeave={() => setPreviewed(null)}
                     onClick={() => setSelected(m.id)}
                     className={`flex w-full items-center gap-3 rounded-md px-2 py-1 text-left text-sm transition-colors ${
                       active ? "bg-zinc-100" : "hover:bg-zinc-50"
@@ -303,8 +303,8 @@ export default function Panel({ exercise }: { exercise: Exercise }) {
                 <li key={b.id}>
                   <button
                     type="button"
-                    onMouseEnter={() => setHovered(b.id)}
-                    onMouseLeave={() => setHovered(null)}
+                    onPointerEnter={(e) => e.pointerType !== "touch" && setPreviewed(b.id)}
+                    onPointerLeave={() => setPreviewed(null)}
                     onClick={() => setSelected(b.id)}
                     className={`flex w-full items-center gap-3 rounded-md px-2 py-1 text-left text-sm transition-colors ${active ? "bg-zinc-100" : "hover:bg-zinc-50"}`}
                   >

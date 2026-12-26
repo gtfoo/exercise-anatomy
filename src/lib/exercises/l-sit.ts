@@ -20,7 +20,7 @@ export const lSit: Exercise = {
   name: "L-sit",
   durationMs: 4000,
   anchor: "bars",
-  barHeight: 0.985, // the rest wrist height plus the 0.15 m the support lifts the body, minus the palm
+  barHeight: 0.985, // designed_clip.py's LSIT_BAR
   barSpacing: 0.27, // the rest wrist x
   native: { clip: "/models/clips/l-sit.glb" },
   camera: { position: [2.9, 1.3, 2.3], target: [0, 0.85, 0.25] },

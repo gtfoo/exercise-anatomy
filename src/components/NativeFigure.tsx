@@ -13,6 +13,9 @@ import hashes from "@/lib/model-hashes.json";
 import grips from "@/lib/grips.json";
 import { gripPoints, held, handleApex, holdEquipment, placeInHand, type Hold as Grip } from "./grip";
 import { attachOars, attachPaddle, attachSail, attachTow, boardGeometry } from "./water-gear";
+import { attachGymMachine, attachRope } from "./gym-machine";
+import { attachLane, attachSandbag, attachWallBall } from "./hyrox-gear";
+import { attachTrack } from "./track-gear";
 import { attachLegMachine } from "./leg-machine";
 import { kneecaps } from "./kneecap";
 import { veil } from "./veil";
@@ -42,6 +45,8 @@ type Live = {
   action: THREE.AnimationAction;
   duration: number;
   barbell?: Barbell;
+  machine?: Barbell;
+  lane?: Barbell;
   grip: Grip;
   patellae: () => void;
 };
@@ -733,7 +738,7 @@ function attachWaterGear(scene: THREE.Group, { props, scenery }: Exercise): Barb
  * its handle where the closed hand holds one (grip.ts). Returns the function that removes it again.
  */
 function attachProps(scene: THREE.Group, props: Exercise["props"], racketRoll = 0): () => void {
-  if (!props || props === "barbell" || props === "kettlebell" || props === "band" || props === "wheel" || props === "kayak-paddle" || props === "snowboard" || props === "overhead-dumbbell" || props === "goblet" || props === "ball" || WATER_GEAR.has(props)) return () => {}; // placed per frame, see attachBarbell, attachKettlebell, attachBand, attachWheel, attachKayakPaddle, attachSnowboard, attachOverheadDumbbell and attachBall
+  if (!props || props === "barbell" || props === "kettlebell" || props === "band" || props === "wheel" || props === "kayak-paddle" || props === "snowboard" || props === "overhead-dumbbell" || props === "goblet" || props === "ball" || props === "rope" || props === "sandbag" || props === "wall-ball" || WATER_GEAR.has(props)) return () => {}; // placed per frame, see attachBarbell, attachKettlebell, attachBand, attachWheel, attachKayakPaddle, attachSnowboard, attachOverheadDumbbell, attachBall, attachRope, attachSandbag and attachWallBall
   const steel = new THREE.MeshStandardMaterial({
     color: "#4a4744",
     roughness: 0.5,
@@ -926,6 +931,11 @@ export default function NativeFigure({ exercise }: { exercise: Exercise }) {
       action.time = u * clip.duration;
       mixer.update(0);
     });
+    const now = () => useViewer.getState().t;
+    const pose = (u: number) => {
+      action.time = u * clip.duration;
+      mixer.update(0);
+    };
     const barbell =
       exercise.props && WATER_GEAR.has(exercise.props)
         ? attachWaterGear(scene, exercise)
@@ -945,11 +955,19 @@ export default function NativeFigure({ exercise }: { exercise: Exercise }) {
                   ? attachOverheadDumbbell(scene, exercise.props === "goblet")
                 : exercise.props === "ball"
                   ? attachBall(scene)
+                : exercise.props === "rope"
+                  ? attachRope(scene, now)
+                : exercise.props === "sandbag"
+                  ? attachSandbag(scene)
+                : exercise.props === "wall-ball"
+                  ? attachWallBall(scene, exercise, pose, now)
                 : cable
                   ? attachCable(scene, cable, action, mixer, clip.duration)
                   : exercise.scenery?.kind === "leg-machine"
                     ? attachLegMachine(scene, exercise.scenery)
                     : undefined;
+    const machine = exercise.scenery?.kind === "gym-machine" ? attachGymMachine(scene, exercise.scenery, now) : exercise.scenery?.kind === "track" ? attachTrack(scene, exercise.scenery, now) : undefined; // beside a barbell, on a preacher bench
+    const lane = exercise.lane && attachLane(scene, exercise.lane, now);
     const holds = wall?.holds && holdsGroup.current ? placeHolds(holdsGroup.current, wall.holds, wall.front) : () => {};
     live.current = {
       materials,
@@ -957,6 +975,8 @@ export default function NativeFigure({ exercise }: { exercise: Exercise }) {
       action,
       duration: clip.duration,
       barbell,
+      machine,
+      lane,
       grip,
       patellae: kneecaps(scene),
     };
@@ -966,6 +986,8 @@ export default function NativeFigure({ exercise }: { exercise: Exercise }) {
       props();
       grip.dispose();
       barbell?.dispose();
+      machine?.dispose();
+      lane?.dispose();
       holds();
       for (const m of Object.values(materials)) m.dispose();
       live.current = null;
@@ -985,8 +1007,8 @@ export default function NativeFigure({ exercise }: { exercise: Exercise }) {
     if (wall && holdsGroup.current) veil(holdsGroup.current, camera, wall.front, 0.4);
     const l = live.current;
     if (!l) return;
-    const { t, hovered, selected, tab } = useViewer.getState();
-    paintMaterials(l.materials, exercise, t, hovered, selected, viewFor(exercise, tab));
+    const { t, hovered, previewed, selected, tab } = useViewer.getState();
+    paintMaterials(l.materials, exercise, t, hovered, selected, viewFor(exercise, tab), previewed);
     // Scrub: the clip's last frame equals its first for a loop, so t = 1 wraps to 0.
     l.action.time = (t % 1) * l.duration;
     l.grip.release();
@@ -994,6 +1016,8 @@ export default function NativeFigure({ exercise }: { exercise: Exercise }) {
     l.patellae();
     l.grip.hold(t);
     l.barbell?.update();
+    l.machine?.update();
+    l.lane?.update();
     (window as unknown as { __figure?: THREE.Group }).__figure = scene; // for probing bone positions from the console
   });
 

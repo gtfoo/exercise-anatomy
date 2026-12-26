@@ -6,6 +6,49 @@ letter and a one-line task strands the *why*.
 
 ## Open
 
+- [x] **Rope climb, monkey bars, balance beam, Jacob's ladder.** Done
+      2026-12-26 (`obstacles.ts`, gear in `track-gear.ts`): the figure stays in
+      view and the rope, rungs or beam go by; a hand opens as it lets go
+      (`lets`). The iliopsoas and tibialis posterior are not in the model, so
+      these pages cannot name them.
+      `from: owner, 2026-12-26 · "add rope climb, monkey bar, balancing beam, jacob ladder"`
+- [x] **The rest of Hyrox, and hovering a name shows the muscle.** Done
+      2026-12-26. Six stations: SkiErg, sled push, sled pull, burpee broad
+      jump, sandbag lunge, wall ball (`hyrox.ts`, gear in `gym-machine.ts` and
+      `hyrox-gear.ts`); running, the rowing machine and the farmer's carry were
+      in the thirty. Search "hyrox" lists all nine. Where the figure travels,
+      lines on the floor go by under it (`lane`). Pointing at a name in the
+      panel fades whatever covers that part, as selecting it does
+      (`previewed` in `store.ts`); pointing at the figure still only tints.
+      `from: owner, 2026-12-26 · "also adding the rest of the hyrox exercises" · "just hovering over erector spinae should hide the muscles covering it"`
+- [x] **Thirty-one common exercises.** Done 2026-12-26 (`thirty.ts`): walking,
+      running, farmer's carry, bear crawl, skipping rope, box jump, the pec
+      deck, hip machines, seated calf raise, rowing machine, preacher curl,
+      back extension, presses, more push-ups (the clapping one too) and yoga
+      poses. All designed, none captured. Named but not made: butt kicks,
+      incline barbell press, push press, T-bar row, barbell shrug,
+      concentration, reverse and wrist curls, hack squat, curtsy lunge, fire
+      hydrant, Nordic curl, toe touches, cable crunch, Turkish get-up, ball
+      slam, battle ropes; golf swing, boxing, football kick, basketball shot,
+      badminton smash; more climbing.
+      `from: owner, 2026-12-26 · "yes go ahead with the 20" · "add the push-up variations too, and the yoga ones too" · "can we add clapping push up?"`
+- [x] **Soft elbows in the front lever and planche.** Done 2026-12-26. Both are
+      locked, and the hanging leg raise's too. Left: the tennis backhand's left
+      wrist bends 11 degrees too far sideways for a moment in the follow-through.
+      `from: owner, 2026-12-26 · "Lock soft elbows in front lever and planche"`
+- [x] **What those left: dips, the bar overhead, the serve.** Done 2026-12-26.
+      Dips and the L-sit are redesigned on `gym()`: arms locked in the support
+      (they were bent 45 to 53 degrees on the page), the bars square across the
+      palms, the body balanced over the hands, a dip's upper arms level at the
+      bottom and 48 degrees behind the trunk, not 61. In the snatch, overhead
+      squat and clean and jerk the bar is level overhead and both elbows lock
+      (`upright_clip.py`; the overhead squat's were bent 40 degrees). The
+      serve's arm turns out to about 106, not 129, and stays in line with the
+      shoulders; the pull-up's elbows go a little wider. A knee caught a hair
+      past straight was bent backwards for a frame (overhead squat, burpee):
+      `floor_clip.py` had each knee's and the right elbow's hinge the wrong
+      way round (`HINGE`).
+      `from: owner, 2026-12-26 · "yes and then fix the ones still there"`
 - [x] **The small flaws those left.** Done 2026-12-26. The back squat and good
       morning hold the bar 2 cm further in, so it lies square in the fists; a
       paddle's shaft, the kayak's too, is held square across the palm like a
@@ -13,9 +56,7 @@ letter and a one-line task strands the *why*.
       fingers; the arms of the kayak, SUP, water-ski, wakeboard and surfing
       pages stay within their ranges; a nearly straight elbow bends about its
       own hinge (`grip.ts`, `fold`), where the snatch's had gone 15 degrees
-      backwards; the supine twist's leg crosses higher. Left: a dip's shoulders
-      go far back at the bottom, a tennis serve's arm far out, as captured or
-      designed long ago.
+      backwards; the supine twist's leg crosses higher.
       `from: owner, 2026-12-26 · "work on the small flaws"`
 - [x] **Water sports, twelve stretches, and the flaws after the flaws.** Done
       2026-12-26. "Paddle sports" is Water sports: the kayak, and new pages for

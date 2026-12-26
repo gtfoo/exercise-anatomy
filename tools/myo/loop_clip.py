@@ -24,7 +24,7 @@ from settle_clip import MX, save
 
 LOOPS = {
     # the squat alone: the pick-up, the press and the setting down were nine of its eleven seconds, the bar askew
-    "overhead-squat": {"keep": (173, 227), "close": 7, "both": True},
+    "overhead-squat": {"keep": (173, 227), "close": 7, "both": True, "calm": {b: (174, 6) for b in ("Neck", "Head", "LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand")}},
     # ends as the bar is set down, not on the way back up; the split jerk had carried the lifter 14 cm back
     "clean-and-jerk": {"keep": (0, 382), "step": (262, 304), "close": 16},
     # up again the way it went down
@@ -105,6 +105,8 @@ def loop(c, keep=None, back=None, quick=1.0, step=None, stay=None, close=0, both
     c.hips, c.rot, c.n = h, out, len(ks)
     c.times = np.arange(len(ks)) * dt
     c.changed = set(out)
+    if close:
+        c.knees()  # an almost straight one can be averaged past straight
 
 
 def main():
