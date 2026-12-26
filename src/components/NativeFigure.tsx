@@ -109,7 +109,7 @@ function attachKayakPaddle(scene: THREE.Group): Barbell {
     g.add(blade);
   }
   scene.add(g);
-  const grips = gripPoints(scene);
+  const grips = gripPoints(scene, "bar");
   const L = new THREE.Vector3();
   const R = new THREE.Vector3();
   const x = new THREE.Vector3();

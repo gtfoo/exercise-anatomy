@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { gripPoints } from "./grip";
+import { gripPoints, PADDLE_GRIPS } from "./grip";
 
 /**
  * What the water sports hold and ride (tools/myo/designed_clip.py's water sports section, whose numbers these are):
@@ -44,14 +44,17 @@ const rod = () => new THREE.CylinderGeometry(1, 1, 1, 12);
 export function attachPaddle(scene: THREE.Group, length: number): Gear {
   const { g, paint, add, dispose } = kit(scene);
   const dark = paint("#2b2b2b", { metalness: 0.2 });
-  const shaft = add(new THREE.CylinderGeometry(0.015, 0.015, length - 0.35, 12), dark);
-  shaft.position.y = -(length - 0.35) / 2;
+  const NECK = 0.09; // narrow where it comes out between the upper hand's fingers
+  const neck = add(new THREE.CylinderGeometry(0.006, 0.015, NECK, 12), dark);
+  neck.position.y = -NECK / 2;
+  const shaft = add(new THREE.CylinderGeometry(0.015, 0.015, length - 0.35 - NECK, 12), dark);
+  shaft.position.y = -NECK - (length - 0.35 - NECK) / 2;
   const cross = add(new THREE.CylinderGeometry(0.016, 0.016, 0.11, 12), dark);
   cross.rotation.set(0, -0.7, Math.PI / 2); // the grip across its top, the way the hand is turned on it (PADDLE_HANDS)
   const blade = add(new THREE.CircleGeometry(1, 32), paint("#e0a030", { side: THREE.DoubleSide }));
   blade.scale.set(0.095, 0.22, 1);
   blade.position.y = -length + 0.22;
-  const grips = gripPoints(scene);
+  const grips = gripPoints(scene, PADDLE_GRIPS);
   const [L, R, x, y, z] = [0, 1, 2, 3, 4].map(() => new THREE.Vector3());
   const basis = new THREE.Matrix4();
   return {

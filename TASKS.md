@@ -6,6 +6,17 @@ letter and a one-line task strands the *why*.
 
 ## Open
 
+- [x] **The small flaws those left.** Done 2026-12-26. The back squat and good
+      morning hold the bar 2 cm further in, so it lies square in the fists; a
+      paddle's shaft, the kayak's too, is held square across the palm like a
+      barbell (`fit_grip.py`'s `bar`), its neck narrow between the upper hand's
+      fingers; the arms of the kayak, SUP, water-ski, wakeboard and surfing
+      pages stay within their ranges; a nearly straight elbow bends about its
+      own hinge (`grip.ts`, `fold`), where the snatch's had gone 15 degrees
+      backwards; the supine twist's leg crosses higher. Left: a dip's shoulders
+      go far back at the bottom, a tennis serve's arm far out, as captured or
+      designed long ago.
+      `from: owner, 2026-12-26 · "work on the small flaws"`
 - [x] **Water sports, twelve stretches, and the flaws after the flaws.** Done
       2026-12-26. "Paddle sports" is Water sports: the kayak, and new pages for
       its back paddle (the forward clip run back), stand-up paddling, canoeing,
@@ -18,9 +29,7 @@ letter and a one-line task strands the *why*.
       the thigh. The figure's collarbones and shoulder blades now move with
       the shoulders (`blade_bones.py`), so the shrug lifts them; the atlas had
       the trapezius's upper and lower parts named the wrong way round, and
-      every page had coloured the wrong one. Left: the bar still presses 1.3 cm
-      into the palm in the back squat and good morning, a wrist or forearm goes
-      up to 13 degrees over for a moment in the kayak, the snatch and surfing.
+      every page had coloured the wrong one.
       `from: owner, 2026-12-26 · "work on the not fixed" · "add more stretches" · "change to water sports and add more" · "how about back paddle?" · "Goblet squat - hands aren't gripping the weight" · "at raised position, the shoulders look dislocated"`
 - [x] **The flaws left over.** Done 2026-12-26. The stepping foot of the side
       and reverse lunge and of the mountain climber goes up before it goes

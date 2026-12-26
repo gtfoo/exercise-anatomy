@@ -1617,6 +1617,7 @@ def _cyc_smooth(a, sigma, w=None):
 # the upper arm, forearm and hand were each rolled by a rule of their own: elbows bent sideways and backwards,
 # forearms turned half round, and the left hand held a two-handed grip as the right's copy, not its mirror.
 TURN, WRIST_FLEX, WRIST_DEV, HUMERUS_IN, HUMERUS_OUT, ELBOW_MAX = 80.0, 65.0, 25.0, 90.0, 95.0, 145.0
+SHAFT_TURN = 56.0  # palm down on a kayak paddle: drawn, the hand is turned further still to lie along the shaft
 SERVE_HUMERUS_OUT = 130.0  # a serve's racket drop turns the arm well past 90 degrees outward (the shoulder blade and
 # trunk taking their part); a stroke asks for it with hum_out on its stages. Allowed to every stroke, it let the
 # forehand and backhand turn their arms out further than they need, and their armpits creased into the chest.
@@ -1701,7 +1702,7 @@ def _fk_arm(S, f, plane, elev, turn, elbow, pron, wflex, wdev):
 # little finger's side on the right hand, the thumb's on the left (the rig's hands are not mirrored).
 def arm_bounds(S, hum_out=HUMERUS_OUT):
     """An arm's joint ranges in _fk_arm's order, the upper arm turning out as far as hum_out."""
-    arm = [(-60.0, 150.0), (0.0, 170.0), (-HUMERUS_IN, hum_out), (5.0, ELBOW_MAX), (-TURN, TURN), (-WRIST_FLEX, WRIST_FLEX)]
+    arm = [(-60.0, 150.0), (0.0, 170.0), (-HUMERUS_IN, hum_out), (5.0, ELBOW_MAX), (-TURN, TURN if HELD == "handle" else SHAFT_TURN), (-WRIST_FLEX, WRIST_FLEX)]
     return arm + [(-WRIST_RADIAL, WRIST_ULNAR) if S == "R" else (-WRIST_ULNAR, WRIST_RADIAL)]
 ARM_SCALE = np.array([40.0, 40.0, 40.0, 40.0, 40.0, 30.0, 15.0])  # how far each joint moves before it is "a lot"
 
@@ -1711,9 +1712,12 @@ PROPS = {"racket": {"along": (0.2, 0.3, 0.42, 0.52, 0.58), "head": 0.42, "half":
          "paddle": {"along": (0.12, 0.2, 0.28, 0.36), "head": 0.25, "half": 0.10}}
 
 
+HELD = "handle"  # how the strokes' solver has a hand hold: fit_grip.py's grip, a kayak paddle's shaft as squarely as a barbell
+
+
 def _grip_point(S, q, wr):
     """Where hand S holds the middle of its handle, from its wrist (grips.json)."""
-    p = np.array(GRIP["handle"]["design"]["point"]) * ([1, 1, 1] if S == "R" else [-1, 1, 1])
+    p = np.array(GRIP[HELD]["design"]["point"]) * ([1, 1, 1] if S == "R" else [-1, 1, 1])
     return wr + _qmat(q["hand." + S]) @ p
 
 
@@ -1890,6 +1894,8 @@ def _racket_solve(keys, body=None, params=None, prop=None):
     hum_out = keys[0][1].get("hum_out", HUMERUS_OUT)  # how far out this stroke turns the upper arm
     pinned = base is not _racket_body  # both hands on a prop that has its own path (a paddle, a two-hander's racket)
     kayak = base is _kayak_body  # and the second half cycle the mirror of the first
+    global HELD
+    HELD = "bar" if kayak else "handle"
 
     def body(**kw):
         f = base(**kw)
@@ -1969,6 +1975,7 @@ def _racket_solve(keys, body=None, params=None, prop=None):
         q.update(qL)
         out.append({"root": [round(float(v), 4) for v in f["root"]], "q": q})
     RACKET_DEBUG[repr(keys)] = {"keys": fitted}
+    HELD = "handle"
     return out
 
 
@@ -1978,7 +1985,7 @@ RACKET_DEBUG = {}  # the last solve's working, for probes
 def _racket_local(S):
     """The handle's way in a hand's own (design) frame, as the closed hand holds it and NativeFigure draws it: out
     of the thumb side, diagonally across the palm (grips.json; the left hand's the mirror)."""
-    a = np.array(GRIP["handle"]["design"]["axis"])
+    a = np.array(GRIP[HELD]["design"]["axis"])
     return a if S == "R" else a * [-1, 1, 1]
 
 
@@ -3081,7 +3088,7 @@ KAYAK_RIGHT = [
     # t, trunk's yaw and lean, the shaft's middle, and the way it points from the right hand to the left
     (0.0, 40, 14, (-0.03, 0.93, 0.50), (0.70, 0.68, -0.22)),  # catch by the right foot
     (0.14, 15, 10, (-0.07, 0.90, 0.37), (0.68, 0.69, 0.25)),  # the pull
-    (0.27, -12, 8, (-0.05, 0.88, 0.25), (0.83, 0.34, 0.43)),  # the exit at the hip
+    (0.27, -12, 8, (-0.05, 0.90, 0.33), (0.83, 0.34, 0.43)),  # the exit at the hip
     (0.38, -28, 12, (0.03, 0.91, 0.36), (0.90, -0.22, 0.38)),  # over
 ]
 
@@ -4523,7 +4530,7 @@ def gym(hips, trunk, feet, arms, pelvis=None, neck=None, head=0.0, twist=0.0, bl
     """feet, arms: {"R": ..., "L": ...}, or "R" alone for both sides. A foot is dict(ankle, knee=way, yaw, pitch) or
     dict(angles=(thigh, shin, foot)). An arm is dict(up, fo, thumb), the ways of its bones and of the held handle; or
     dict(point, axis, elbow[, hand]), a handle's place and way, the elbow's way and, if the wrist is bent, the hand's, with
-    `slant` how far from square across the palm it lies, the hand's end nearer the little finger's side; or
+    `slant` how far from the way its `grip` (fit_grip.py) holds it, the hand's end nearer the little finger's side; or
     dict(palm=wrist, yaw, elbow), pressed on something level; or dict(on=point, press, into, elbow, grip): the palm on a
     point, pressing one way and the fingers another. `twist` turns the shoulders about the trunk's length, the head with them.
     pelvis, trunk, neck and head are degrees forward, or a turn. A foot's `turn` is its own; a palm's `at`, what of it is on the point.
@@ -4574,9 +4581,10 @@ def gym(hips, trunk, feet, arms, pelvis=None, neck=None, head=0.0, twist=0.0, bl
             wrist = shoulder + (wrist - shoulder) / far * min(far, L_UPPER + L_FORE - 0.002)
         else:
             point, axis, way = given(a["point"]), given(a["axis"]), given(a["elbow"])
-            held, fore = np.array(GRIP["handle"]["design"]["point"]), unit(point - shoulder)
+            grip = a.get("grip", "handle")
+            held, fore = np.array(GRIP[grip]["design"]["point"]), unit(point - shoulder)
             for _ in range(12):
-                H = handle_hand(axis, given(a["hand"]) if "hand" in a else fore) @ _qmat(q_axis([0, 0, 1], a.get("slant", 0.0) * DEG))
+                H = handle_hand(axis, given(a["hand"]) if "hand" in a else fore, grip) @ _qmat(q_axis([0, 0, 1], a.get("slant", 0.0) * DEG))
                 wrist = point - H @ held
                 far = np.linalg.norm(wrist - shoulder)
                 if far > L_UPPER + L_FORE - 0.002:
@@ -4719,10 +4727,11 @@ def back_squat_sample(t):
     trunk = 4 + 34 * f
     hips = (0.0, GYM_HIP - 0.012 - 0.43 * f, -0.02 - 0.20 * math.sin(f * math.pi / 2))
     bar = gym_on_trunk(hips, trunk, BACK_BAR)
-    arm = dict(point=(-0.44, bar[1], bar[2]), axis=(1, 0, 0), elbow=q_rot(rx(trunk * DEG), np.array([-0.1, -1.0, -0.6])))
+    arm = dict(point=(-ON_BACK, bar[1], bar[2]), axis=(1, 0, 0), elbow=q_rot(rx(trunk * DEG), np.array([-0.6, -1.0, -0.5])))
     return gym(hips, trunk, squat_feet(), {"R": arm}, neck=trunk * 0.5, head=trunk * 0.25, blades=1.0)
 
 
+ON_BACK = 0.42  # each hand on it from the middle: any wider and the forearms lean out so far that the bar lay askew in the fists (grip.ts, BARBELL_LIE)
 BACK_BAR, FRONT_BAR = (0.067, -0.115), (0.06, 0.10)  # the bar from the shoulders' middle, up and ahead of the trunk
 
 
@@ -5022,7 +5031,7 @@ def good_morning_sample(t):
     trunk = 4 + 64 * f
     hips = (0.0, GYM_HIP - 0.012 - 0.035 * f, -0.01 - 0.20 * f)
     bar = gym_on_trunk(hips, trunk, BACK_BAR)
-    arm = dict(point=(-0.44, bar[1], bar[2]), axis=(1, 0, 0), elbow=q_rot(rx(trunk * DEG), np.array([-0.1, -1.0, -0.6])))
+    arm = dict(point=(-ON_BACK, bar[1], bar[2]), axis=(1, 0, 0), elbow=q_rot(rx(trunk * DEG), np.array([-0.6, -1.0, -0.5])))
     return gym(hips, trunk, {"R": dict(ankle=(-0.12, *GYM_FEET[1:]), knee=(-0.05, 0, 1))}, {"R": arm}, neck=trunk * 0.75, head=trunk * 0.6, blades=1.0)
 
 
@@ -5355,7 +5364,7 @@ def knee_to_chest():
 def supine_twist():
     arms = {n + S: v for S, m in (("R", -1), ("L", 1)) for n, v in dict(on=(m * 0.72, 0.02, -0.50), press=(0, 1, 0), into=(m, 0, -0.09), elbow=(m * 0.1, -0.4, 1)).items()}
     start = dict(LIES, **FLAT_LEG("L"), **FLAT_LEG("R"), **arms)
-    up = dict(start, ankleR=(-0.09, 0.34, 0.36), kneeR=(0, 1, -0.2), toeR=(0, 0.3, 1), soleR=(0, -1, 0.3))
+    up = dict(start, ankleR=(-0.05, 0.42, 0.40), kneeR=(0, 1, -0.2), toeR=(0, 0.3, 1), soleR=(0, -1, 0.3))
     over = dict(start, hips=(0.02, 0.145, 0), pelvis=(-90, 0, 48), trunk=(-90, 0, 4), ankleR=(0.30, 0.075, 0.52), kneeR=(1, 0.0, -0.6), toeR=(0.75, 0.1, 0.65), soleR=(-0.4, -0.6, 0.7),
                 neck=(-90, 0, -20), head=(-90, 0, -40), ankleL=(0.06, 0.066, 0.775), toeL=(0.6, 0.7, 0.3))
     return stretch((0, start), (0.17, up), (0.4, over))
@@ -5454,7 +5463,7 @@ def paddle_arms(between, turned, slant):
     def arms(k):
         way = unit3(k["way"])
         across = q_rot(q_axis(way, turned * DEG), np.array([-1.0, 0, 0]) + way[0] * way)
-        return {"L": dict(point=k["top"], axis=tuple(across), elbow=(1, 0.1, 0)), "R": dict(point=tuple(np.array(k["top"]) + between * way), axis=tuple(-way), elbow=(-0.8, -0.8, -0.4), slant=slant)}
+        return {"L": dict(point=k["top"], axis=tuple(across), elbow=(1, 0.1, 0)), "R": dict(point=tuple(np.array(k["top"]) + between * way), axis=tuple(-way), elbow=(-0.8, -0.8, -0.4), grip="bar", slant=slant)}
     return arms
 
 
@@ -5489,8 +5498,8 @@ def on_board(mid, edge=0.0, nose=0.0, stance=0.26, duck=(15.0, -6.0)):
 SUP_BETWEEN, SUP_PADDLE = 0.47, 1.95
 CANOE_BETWEEN, CANOE_PADDLE = 0.38, 1.40
 # The forearms run close to a paddle's own line: square across the palm it bent the wrists 60 degrees sideways, so it lies
-# aslant in the lower hand, and the upper one is turned on the grip.
-PADDLE_HANDS = dict(turned=40.0, slant=25.0)
+# as squarely as a barbell in the lower hand, a little turned toward the forearm, and the upper one is turned on the grip.
+PADDLE_HANDS = dict(turned=40.0, slant=7.0)
 
 
 def sup_paddling():
@@ -5502,7 +5511,7 @@ def sup_paddling():
         (0.17, stage((0, 0.78, -0.12), (22, 0, 2), (40, 0, 4), (-0.10, 1.86, 0.53), (-0.14, -0.99, 0.02))),
         (0.32, stage((0, 0.79, -0.08), (16, 0, -4), (33, 0, -12), (-0.09, 1.84, 0.54), (-0.14, -0.95, -0.28))),
         (0.48, stage((0, 0.81, -0.06), (10, 0, -4), (22, 0, -10), (0.04, 1.82, 0.44), (-0.74, -0.55, -0.15))),
-        (0.72, stage((0, 0.81, -0.08), (12, 0, 4), (26, 0, 10), (0.0, 1.84, 0.46), (-0.68, -0.56, 0.42))),
+        (0.72, stage((0, 0.81, -0.08), (12, 0, 4), (26, 0, 10), (0.0, 1.86, 0.40), (-0.68, -0.62, 0.20))),
         (1, catch)], paddle_arms(SUP_BETWEEN, **PADDLE_HANDS))
 
 
@@ -5553,17 +5562,17 @@ def tow_start():
     rise = stage((0, 1.02, -0.24), 6, 8, (0.10, 0.57, 0.12), (0, 0.16, 0.99), (0, 1.14, 0.30))
     ride = stage((0, 1.22, -0.27), 2, -6, (0.11, WATER + 0.075, 0.04), (0, 0.05, 1), (0, 1.27, 0.08))
     give = stage((0, 1.17, -0.27), 4, -4, (0.11, WATER + 0.075, 0.04), (0, 0.05, 1), (0, 1.24, 0.10))
-    return afloat([(0, low), (0.08, low), (0.22, up), (0.34, rise), (0.46, ride), (0.56, give), (0.66, ride), (0.78, rise), (0.88, up), (1, low)], handle_arms(0.24))
+    return afloat([(0, low), (0.08, low), (0.22, up), (0.34, rise), (0.46, ride), (0.56, give), (0.66, ride), (0.78, rise), (0.88, up), (1, low)], handle_arms(0.24, (1, -0.8, -0.2)))
 
 
 def wake_edge():
     """Wakeboarding: from riding flat, sinking onto the heel edge against the rope, then standing tall off it."""
     def stage(hips, pelvis, trunk, edge, bar, nose=0.0, y=WATER):
-        return dict(on_board((0, y, 0), edge, nose), hips=(hips[0], y + hips[1], hips[2]), pelvis=pelvis, trunk=trunk, neck=(trunk[0] * 0.4, 0, 52), head=(0, 0, 78), bar=(bar[0], y + bar[1], bar[2]), along=(0.5, 0, -1))
+        return dict(on_board((0, y, 0), edge, nose), hips=(hips[0], y + hips[1], hips[2]), pelvis=pelvis, trunk=trunk, neck=(trunk[0] * 0.4, 0, 52), head=(0, 0, 78), bar=(bar[0], y + bar[1], bar[2]), along=(0.5, 0.12, -1))
     flat = stage((-0.03, 0.74, -0.04), (10, 0, 22), (12, -4, 42), 0, (0.42, 0.86, 0.16))
     deep = stage((-0.09, 0.60, -0.24), (6, 0, 22), (2, -12, 42), -24, (0.36, 0.74, 0.02), 4)
     tall = stage((-0.05, 0.80, -0.11), (2, 0, 22), (2, -6, 42), -10, (0.40, 0.90, 0.10), 6)
-    return afloat([(0, flat), (0.36, deep), (0.50, deep), (0.68, tall), (1, flat)], handle_arms(0.16, (0.3, -1, 0.1)))
+    return afloat([(0, flat), (0.36, deep), (0.50, deep), (0.68, tall), (1, flat)], handle_arms(0.16, (1, -0.9, 0.1)))
 
 
 def windsurf_pump():
@@ -5580,7 +5589,7 @@ def surf_turns():
     def stage(hips, pelvis, trunk, head, edge, handL, handR, nose=0.0, intoR=(-1, 0.05, 0.4)):
         return dict(on_board((0, WATER, 0), edge, nose, 0.25, (30.0, 4.0)), hips=(hips[0], WATER + hips[1], hips[2]), pelvis=pelvis, trunk=trunk, neck=(trunk[0] * 0.4, 0, (trunk[2] + head[2]) / 2), head=head,
                     onL=(handL[0], WATER + handL[1], handL[2]), pressL=(0, -1, 0.1), intoL=(1, 0.05, 0.4), elbowL=(0.3, -0.7, -0.8), onR=(handR[0], WATER + handR[1], handR[2]), pressR=(0, -1, 0.1), intoR=intoR, elbowR=(-0.3, -0.7, -0.8))
-    flat = stage((0, 0.72, 0.0), (16, 0, 16), (24, 0, 28), (0, 0, 62), 0, (0.62, 1.02, 0.22), (-0.60, 0.98, 0.10))
+    flat = stage((0, 0.72, 0.0), (16, 0, 16), (24, 0, 28), (0, 0, 62), 0, (0.62, 1.02, 0.22), (-0.58, 0.92, 0.22))
     low = stage((0.02, 0.58, 0.13), (28, 0, 22), (42, 0, 44), (-4, 0, 74), 26, (0.62, 0.92, 0.42), (-0.30, 0.62, 0.66), 4, (-0.45, -0.2, 0.9))
     round_ = stage((-0.02, 0.66, -0.15), (6, 0, 8), (12, -4, 4), (0, 0, 36), -24, (0.62, 1.16, 0.10), (-0.64, 1.10, -0.02), 8)
     return afloat([(0, flat), (0.24, low), (0.34, low), (0.54, flat), (0.76, round_), (0.84, round_), (1, flat)], open_arms)
@@ -5596,7 +5605,7 @@ def surf_paddling():
         (0.18, (0.36, WATER - 0.26, 0.70), (0, -0.2, -1), (0, -1, 0.2), (0.9, 0.4, 0.2)),  # caught
         (0.34, (0.37, WATER - 0.30, 0.40), (0, 0.1, -1), (0, -1, -0.1), (1, 0.4, 0)),  # past the shoulder
         (0.50, (0.40, WATER - 0.02, 0.12), (0, 0.4, -0.9), (0, -0.9, -0.4), (0.9, 0.7, 0)),  # out by the hip
-        (0.68, (0.60, WATER + 0.28, 0.40), (0.1, -0.7, -0.6), (0.3, -0.6, 0.5), (0.7, 1.0, -0.2)),  # over
+        (0.68, (0.60, WATER + 0.20, 0.52), (0.1, -0.7, -0.6), (0.3, -0.6, 0.5), (0.7, 1.0, -0.2)),  # over
         (0.86, (0.50, WATER + 0.30, 0.72), (0, -0.9, -0.4), (0, -0.4, 0.9), (0.9, 0.8, 0)),
         (1.0, (0.28, WATER + 0.03, 0.90), (0, -0.8, -0.6), (0, -0.45, 0.9), (0.9, 0.5, 0))]
 

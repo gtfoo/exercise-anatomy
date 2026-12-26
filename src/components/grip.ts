@@ -7,6 +7,12 @@ export type Side = "Left" | "Right";
 /** The hands fit_grip.py shapes. */
 type Shape = keyof typeof grips;
 const SHAPES = Object.keys(grips) as Shape[];
+/** One for both hands, or each its own. */
+type Shapes = Shape | Record<Side, Shape>;
+const shapeOf = (shapes: Shapes, side: Side): Shape => (typeof shapes === "string" ? shapes : shapes[side]);
+
+/** A single-bladed paddle: the upper hand over the grip across its top, the lower on the shaft, square across the palm. */
+export const PADDLE_GRIPS: Record<Side, Shape> = { Left: "handle", Right: "bar" };
 
 /** The bones of a hand's fingers and thumb, which a grip holds still. */
 const DIGIT = /^mixamorig(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)[123]\./;
@@ -17,14 +23,14 @@ const DIGIT = /^mixamorig(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)[123]\./
  * the arm does. `close` sets how far one hand is closed, from the pose it
  * was found in (0) to the grip (1), one of a climber's if named; `restore` opens them all.
  */
-function closeHands(scene: THREE.Object3D, hands: readonly Side[], shape: Shape = "handle") {
+function closeHands(scene: THREE.Object3D, hands: readonly Side[], shapes: Shapes = "handle") {
   const digits: { side: Side; bone: THREE.Object3D; open: THREE.Quaternion; grip: Partial<Record<Shape, THREE.Quaternion>> }[] = [];
   for (const side of hands)
     for (const digit of Object.keys(grips.handle[side].fingers) as (keyof typeof grips.handle.Left.fingers)[]) {
       const bone = scene.getObjectByName(`mixamorig${side}Hand${digit}`);
       if (bone) digits.push({ side, bone, open: bone.quaternion.clone(), grip: Object.fromEntries(SHAPES.map((s) => [s, new THREE.Quaternion().fromArray(grips[s][side].fingers[digit])])) });
     }
-  const close = (side: Side, w: number, as: Shape = shape) => {
+  const close = (side: Side, w: number, as: Shape = shapeOf(shapes, side)) => {
     for (const d of digits) if (d.side === side) d.bone.quaternion.slerpQuaternions(d.open, d.grip[as]!, w);
   };
   for (const side of hands) close(side, 1);
@@ -57,12 +63,12 @@ export function placeInHand(g: THREE.Object3D, side: Side, roll = 0): void {
 }
 
 /** Both hands' grips in the world, for what is drawn from one hand to the other each frame. */
-export function gripPoints(scene: THREE.Object3D, shape?: Shape): ((left: THREE.Vector3, right: THREE.Vector3) => void) | null {
+export function gripPoints(scene: THREE.Object3D, shapes: Shapes = "handle"): ((left: THREE.Vector3, right: THREE.Vector3) => void) | null {
   const left = scene.getObjectByName("mixamorigLeftHand");
   const right = scene.getObjectByName("mixamorigRightHand");
   if (!left || !right) return null;
-  const inLeft = held("Left", shape).point;
-  const inRight = held("Right", shape).point;
+  const inLeft = held("Left", shapeOf(shapes, "Left")).point;
+  const inRight = held("Right", shapeOf(shapes, "Right")).point;
   return (l, r) => {
     scene.updateMatrixWorld(true);
     left.localToWorld(l.copy(inLeft));
@@ -102,6 +108,9 @@ const ROPE_LIE: Lie = { from: (42 * Math.PI) / 180, to: (88 * Math.PI) / 180, sl
 const BARBELL_LIE: Lie = { from: (70 * Math.PI) / 180, to: (118 * Math.PI) / 180, slack: (20 * Math.PI) / 180, bend: WRIST_BEND };
 const BAR_LIE: Lie = { from: (68 * Math.PI) / 180, to: (104 * Math.PI) / 180, slack: (20 * Math.PI) / 180, bend: WRIST_BEND };
 
+/** The sine of an elbow's bend below which the way it is bent is not to be trusted, and above which it is. */
+const ELBOW_SURE = [0.17, 0.4];
+
 /** One arm, moved to put its hand's grip on a line. */
 class Arm {
   readonly bones: THREE.Object3D[];
@@ -118,6 +127,17 @@ class Arm {
     this.bones = ["Arm", "ForeArm", "Hand"].map((b) => scene.getObjectByName(`mixamorig${side}${b}`)!);
     this.clip = this.bones.map((b) => b.quaternion.clone());
     ({ point: this.point, axis: this.axis } = held(side, shape));
+  }
+
+  /** The way this elbow folds, in the upper arm's own frame: summed over the clip where it is bent enough to tell. */
+  private readonly fold = new THREE.Vector3();
+
+  /** Add how the elbow is folded at one moment. */
+  learnFold(): void {
+    const [s, e, w] = this.bones.map((b) => b.getWorldPosition(new THREE.Vector3()));
+    const u = e.clone().sub(s).normalize();
+    const hinge = u.cross(w.sub(e).normalize());
+    if (hinge.length() > ELBOW_SURE[0]) this.fold.add(hinge.applyQuaternion(this.bones[0].getWorldQuaternion(new THREE.Quaternion()).invert()));
   }
 
   /** Which way round the hand takes its line, the thumb along it (1) or against it (-1): settled by `lean` over the whole movement. */
@@ -211,8 +231,16 @@ class Arm {
       const d = THREE.MathUtils.clamp(goal.distanceTo(s), Math.abs(l1 - l2) + 1e-3, l1 + l2 - 1e-4);
       const angle = (x: number) => Math.acos(THREE.MathUtils.clamp((l1 * l1 + l2 * l2 - x * x) / (2 * l1 * l2), -1, 1));
       const keep = hand.getWorldQuaternion(new THREE.Quaternion());
-      const hinge = e.clone().sub(s).cross(wr.clone().sub(e));
-      if (hinge.lengthSq() > 1e-8) this.turn(1, new THREE.Quaternion().setFromAxisAngle(hinge.normalize(), angle(wr.distanceTo(s)) - angle(d)));
+      // about its own hinge where it is all but straight: how it is bent there says little, and bending it further that way took a snatch's elbows backwards
+      const hinge = e.clone().sub(s).normalize().cross(wr.clone().sub(e).normalize());
+      const bent = Math.PI - angle(wr.distanceTo(s));
+      const more = Math.PI - angle(d);
+      if (this.fold.lengthSq() > 0) {
+        const own = this.fold.clone().normalize().applyQuaternion(upper.getWorldQuaternion(new THREE.Quaternion()));
+        const forward = hinge.dot(own);
+        hinge.normalize().lerpVectors(own, hinge, THREE.MathUtils.smoothstep(forward, ELBOW_SURE[0], ELBOW_SURE[1]));
+        this.turn(1, new THREE.Quaternion().setFromAxisAngle(hinge.normalize(), more - (forward < 0 ? -bent : bent)));
+      } else if (hinge.lengthSq() > 1e-8) this.turn(1, new THREE.Quaternion().setFromAxisAngle(hinge.normalize(), more - bent));
       const now = hand.getWorldPosition(new THREE.Vector3()).sub(s).normalize();
       this.turn(0, new THREE.Quaternion().setFromUnitVectors(now, goal.sub(s).normalize()));
       // the hand keeps its turn while the arm moves under it
@@ -224,7 +252,7 @@ class Arm {
 }
 
 /** The hands a page's equipment closes, and the line each of them holds, if it is not simply carried in the hand. */
-function heldBy(exercise: Exercise): { hands: Side[]; shape?: Shape; line?: "between" | "fixed" | "rope" | "shared" | "racket" | "holds" } {
+function heldBy(exercise: Exercise): { hands: Side[]; shape?: Shapes; line?: "between" | "fixed" | "rope" | "shared" | "racket" | "holds" } {
   const { props, scenery, anchor } = exercise;
   const both: Side[] = ["Left", "Right"];
   if (scenery?.kind === "wall" && scenery.holds) return { hands: scenery.holds.some((h) => h.part === "palm") ? [] : both, line: "holds" };
@@ -233,8 +261,10 @@ function heldBy(exercise: Exercise): { hands: Side[]; shape?: Shape; line?: "bet
   if (props === "dumbbells" || props === "skis" || props === "xc-skis") return { hands: both };
   if (props === "racket" || props === "paddle") return { hands: both, line: "racket" };
   if (props === "barbell") return { hands: both, shape: "bar", line: "between" };
-  if (props === "kayak-paddle" || props === "wheel") return { hands: both, line: "between" };
-  if (props === "sup-paddle" || props === "canoe-paddle" || props === "oars" || props === "water-skis" || props === "wakeboard" || props === "sail") return { hands: both }; // the clip puts them on it
+  if (props === "kayak-paddle") return { hands: both, shape: "bar", line: "between" };
+  if (props === "wheel") return { hands: both, line: "between" };
+  if (props === "sup-paddle" || props === "canoe-paddle") return { hands: both, shape: PADDLE_GRIPS }; // and these: the clip puts them on it
+  if (props === "oars" || props === "water-skis" || props === "wakeboard" || props === "sail") return { hands: both }; // the clip puts them on it
   if (props === "kettlebell") return { hands: both, line: "shared" };
   if (props === "goblet") return { hands: both, shape: "cup" };
   if (props === "ball") return { hands: both, shape: "sloper" };
@@ -288,7 +318,7 @@ export function holdEquipment(scene: THREE.Object3D, exercise: Exercise): Hold {
   const { hands, line, shape } = heldBy(exercise);
   const open = closeHands(scene, hands, shape);
   const climb = exercise.scenery?.kind === "wall" ? exercise.scenery.holds : undefined;
-  const arms = line && line !== "holds" ? hands.map((s) => new Arm(scene, s, shape)) : [];
+  const arms = line && line !== "holds" ? hands.map((s) => new Arm(scene, s, shape && shapeOf(shape, s))) : [];
   const [left, right] = arms;
   const L = new THREE.Vector3();
   const R = new THREE.Vector3();
@@ -347,6 +377,7 @@ export function holdEquipment(scene: THREE.Object3D, exercise: Exercise): Hold {
         at(k);
         left.grip(L);
         right.grip(R);
+        arms.forEach((a) => a.learnFold());
         const [l, r] = lines();
         left.lean(l);
         right.lean(r);
