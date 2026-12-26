@@ -183,6 +183,13 @@ collarbones, which a design cannot) and the one-arm row needs `palm_clip.py`. Th
 grips and slopes of the leg machines are written twice, there and in
 `src/lib/exercises/gym.ts`; keep them the same.
 
+The twenty of 2026-12-26 (`src/lib/exercises/staples.ts`) use it too. After
+`floor_clip.py`: the bird dog, mountain climber and bench dip need
+`palm_clip.py`; then the mountain climber, reverse lunge, jump squat and high
+knees `toe_clip.py`. A side-to-side one is designed for the right and mirrored
+(`both_ways`); `mirror_sample` alone turns arms over that move about more than
+the world's x.
+
 ## Kneecaps
 
 The figure's kneecap sits in the groove at the end of the thigh bone at every

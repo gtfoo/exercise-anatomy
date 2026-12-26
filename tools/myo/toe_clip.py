@@ -22,9 +22,9 @@ floor_clip.THIN = 2
 FLOOR = {"calf-raise": 0.12}  # what the feet stand on, where it is not the floor
 HANGS = {"calf-raise"}  # heels go below the toes, which stay on the step
 # in a plank the feet stand a little further in, by as much as leaves the legs as straight as they were
-PLANK = {"push-up", "shoulder-tap", "pike-push-up", "burpee", "plank", "pike-walk"}
+PLANK = {"push-up", "shoulder-tap", "pike-push-up", "burpee", "plank", "pike-walk", "mountain-climber"}
 # where a straight leg cannot bring the ball of the foot down, the body comes down for it: not where the foot is only leaving
-BEARS = {"jumping-jacks", "pike-push-up", "clean-and-jerk", "snatch", "burpee", "pike-walk", "plank", "push-up", "shoulder-tap", "sun-salutation", "sprint", "calf-stretch", "calf-raise"}
+BEARS = {"jumping-jacks", "pike-push-up", "clean-and-jerk", "snatch", "burpee", "pike-walk", "plank", "push-up", "shoulder-tap", "sun-salutation", "sprint", "calf-stretch", "calf-raise", "mountain-climber", "high-knees", "jump-squat"}
 MOST = math.radians(80)  # as far as toes bend up
 LEAST = math.radians(-35)  # and down
 STEEP = np.radians([62, 95])  # a foot steeper than this is let down to it, by MOST at the second

@@ -22,7 +22,7 @@ from settle_clip import MX, between
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FLAT = json.load(open(os.path.join(HERE, "..", "..", "src", "lib", "grips.json")))["flat"]
-TOP = {"scale-pose": 0.133, "one-arm-dumbbell-row": 0.405}  # what the hands press, if not the floor
+TOP = {"scale-pose": 0.133, "one-arm-dumbbell-row": 0.405, "bench-dip": 0.42}  # what the hands press, if not the floor
 AHEAD = {"shoulder-tap": 0.055}  # hands set down this much further ahead, under the shoulders: the wrists bent back past what they can
 NEAR = (0.02, 0.07)  # a hand this near it is down; this far, in the air
 BLADE = math.radians(16)  # as far as a shoulder blade is moved

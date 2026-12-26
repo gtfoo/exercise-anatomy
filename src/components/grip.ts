@@ -17,15 +17,15 @@ const DIGIT = /^mixamorig(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)[123]\./
  * the arm does. `close` sets how far one hand is closed, from the pose it
  * was found in (0) to the grip (1), one of a climber's if named; `restore` opens them all.
  */
-function closeHands(scene: THREE.Object3D, hands: readonly Side[]) {
+function closeHands(scene: THREE.Object3D, hands: readonly Side[], shape: Shape = "handle") {
   const digits: { side: Side; bone: THREE.Object3D; open: THREE.Quaternion; grip: Partial<Record<Shape, THREE.Quaternion>> }[] = [];
   for (const side of hands)
     for (const digit of Object.keys(grips.handle[side].fingers) as (keyof typeof grips.handle.Left.fingers)[]) {
       const bone = scene.getObjectByName(`mixamorig${side}Hand${digit}`);
       if (bone) digits.push({ side, bone, open: bone.quaternion.clone(), grip: Object.fromEntries(SHAPES.map((s) => [s, new THREE.Quaternion().fromArray(grips[s][side].fingers[digit])])) });
     }
-  const close = (side: Side, w: number, shape: Shape = "handle") => {
-    for (const d of digits) if (d.side === side) d.bone.quaternion.slerpQuaternions(d.open, d.grip[shape]!, w);
+  const close = (side: Side, w: number, as: Shape = shape) => {
+    for (const d of digits) if (d.side === side) d.bone.quaternion.slerpQuaternions(d.open, d.grip[as]!, w);
   };
   for (const side of hands) close(side, 1);
   return {
@@ -221,7 +221,7 @@ class Arm {
 }
 
 /** The hands a page's equipment closes, and the line each of them holds, if it is not simply carried in the hand. */
-function heldBy(exercise: Exercise): { hands: Side[]; line?: "between" | "fixed" | "rope" | "shared" | "racket" | "holds" } {
+function heldBy(exercise: Exercise): { hands: Side[]; shape?: Shape; line?: "between" | "fixed" | "rope" | "shared" | "racket" | "holds" } {
   const { props, scenery, anchor } = exercise;
   const both: Side[] = ["Left", "Right"];
   if (scenery?.kind === "wall" && scenery.holds) return { hands: scenery.holds.some((h) => h.part === "palm") ? [] : both, line: "holds" };
@@ -230,6 +230,7 @@ function heldBy(exercise: Exercise): { hands: Side[]; line?: "between" | "fixed"
   if (props === "racket" || props === "paddle") return { hands: both, line: "racket" };
   if (props === "barbell" || props === "kayak-paddle" || props === "wheel") return { hands: both, line: "between" };
   if (props === "kettlebell") return { hands: both, line: "shared" };
+  if (props === "ball") return { hands: both, shape: "sloper" };
   if (scenery?.kind === "cable") {
     if (scenery.handlebar) return { hands: both, line: "fixed" };
     if (scenery.attachment === "handles" || scenery.attachment === "v-handle") return { hands: both };
@@ -277,8 +278,8 @@ export type Hold = {
  * little it takes for the handle to lie in the fist (owner, 2026-12-23).
  */
 export function holdEquipment(scene: THREE.Object3D, exercise: Exercise): Hold {
-  const { hands, line } = heldBy(exercise);
-  const open = closeHands(scene, hands);
+  const { hands, line, shape } = heldBy(exercise);
+  const open = closeHands(scene, hands, shape);
   const climb = exercise.scenery?.kind === "wall" ? exercise.scenery.holds : undefined;
   const arms = line && line !== "holds" ? hands.map((s) => new Arm(scene, s)) : [];
   const [left, right] = arms;

@@ -57,6 +57,7 @@ import { windshieldWipers, straightLegSitUp, straightLegHold, vUp, shoulderTap, 
 import { pikePushUp } from "./push-more";
 import { treePose, chairPose, trianglePose, bridgePose, seatedTwist, lowLunge } from "./yoga-more";
 import { hammerCurl, dumbbellShrug, calfRaise, dumbbellFly, inclineDumbbellPress, rearDeltFly, oneArmDumbbellRow, backSquat, frontSquat, bulgarianSplitSquat, chinUp, legExtension, legCurl, legPress } from "./gym";
+import { crunch, russianTwist, deadBug, birdDog, superman, mountainClimber, sideLunge, reverseLunge, stepUp, gobletSquat, jumpSquat, sumoDeadlift, goodMorning, wallSit, skullCrusher, dumbbellShoulderPress, frontRaise, benchDip, invertedRow, highKnees } from "./staples";
 import { CATEGORIES } from "./types";
 
 /** Display order within a category. Routes are `/` for the atlas and `/<slug>` for the rest. */
@@ -217,6 +218,26 @@ export const exercises: readonly Exercise[] = [
   legExtension,
   legCurl,
   legPress,
+  crunch,
+  russianTwist,
+  deadBug,
+  birdDog,
+  superman,
+  mountainClimber,
+  sideLunge,
+  reverseLunge,
+  stepUp,
+  gobletSquat,
+  jumpSquat,
+  sumoDeadlift,
+  goodMorning,
+  wallSit,
+  skullCrusher,
+  dumbbellShoulderPress,
+  frontRaise,
+  benchDip,
+  invertedRow,
+  highKnees,
 ];
 
 /** The switcher's groups, categories and exercises both in alphabetical order (owner, 2026-09-13). */

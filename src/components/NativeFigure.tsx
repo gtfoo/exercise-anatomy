@@ -601,6 +601,31 @@ function attachOverheadDumbbell(scene: THREE.Group): Barbell {
   };
 }
 
+/** A ball held between the palms (a Russian twist), as big as the sloper's hand was fitted to (fit_grip.py). */
+function attachBall(scene: THREE.Group): Barbell {
+  const rubber = new THREE.MeshStandardMaterial({ color: "#5b4a42", roughness: 0.9 });
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(grips.sloper.radius, 32, 24), rubber);
+  scene.add(ball);
+  const left = scene.getObjectByName("mixamorigLeftHand");
+  const right = scene.getObjectByName("mixamorigRightHand");
+  const L = new THREE.Vector3();
+  const R = new THREE.Vector3();
+  return {
+    update() {
+      if (!left || !right) return;
+      scene.updateMatrixWorld(true);
+      left.localToWorld(L.fromArray(grips.sloper.Left.point));
+      right.localToWorld(R.fromArray(grips.sloper.Right.point));
+      ball.position.copy(L).add(R).multiplyScalar(0.5);
+    },
+    dispose() {
+      ball.removeFromParent();
+      ball.geometry.dispose();
+      rubber.dispose();
+    },
+  };
+}
+
 const HOLD_COLOURS = ["#c2603f", "#3f7fbf", "#6aa84f", "#d4a017", "#8e5fa8"];
 
 /**
@@ -683,7 +708,7 @@ function placeHolds(group: THREE.Group, holds: NonNullable<Extract<NonNullable<E
  * its handle where the closed hand holds one (grip.ts). Returns the function that removes it again.
  */
 function attachProps(scene: THREE.Group, props: Exercise["props"], racketRoll = 0): () => void {
-  if (!props || props === "barbell" || props === "kettlebell" || props === "band" || props === "wheel" || props === "kayak-paddle" || props === "snowboard" || props === "overhead-dumbbell") return () => {}; // placed per frame, see attachBarbell, attachKettlebell, attachBand, attachWheel, attachKayakPaddle, attachSnowboard and attachOverheadDumbbell
+  if (!props || props === "barbell" || props === "kettlebell" || props === "band" || props === "wheel" || props === "kayak-paddle" || props === "snowboard" || props === "overhead-dumbbell" || props === "ball") return () => {}; // placed per frame, see attachBarbell, attachKettlebell, attachBand, attachWheel, attachKayakPaddle, attachSnowboard, attachOverheadDumbbell and attachBall
   const steel = new THREE.MeshStandardMaterial({
     color: "#4a4744",
     roughness: 0.5,
@@ -891,6 +916,8 @@ export default function NativeFigure({ exercise }: { exercise: Exercise }) {
                 ? attachSnowboard(scene)
                 : exercise.props === "overhead-dumbbell"
                   ? attachOverheadDumbbell(scene)
+                : exercise.props === "ball"
+                  ? attachBall(scene)
                 : cable
                   ? attachCable(scene, cable, action, mixer, clip.duration)
                   : exercise.scenery?.kind === "leg-machine"

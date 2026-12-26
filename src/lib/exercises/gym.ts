@@ -5,12 +5,12 @@ import type { CurvePoint, Exercise, MuscleRole } from "./types";
 // gym, tools/myo/gym_clip.py) because no free capture exists. Each is one
 // rep. The load is not modelled. Activation is qualitative.
 
-const t = (...pts: [number, number][]): CurvePoint[] => pts;
-const scaled = (c: readonly CurvePoint[], k: number): CurvePoint[] => c.map(([x, y]) => [x, y * k] as CurvePoint);
+export const t = (...pts: [number, number][]): CurvePoint[] => pts;
+export const scaled = (c: readonly CurvePoint[], k: number): CurvePoint[] => c.map(([x, y]) => [x, y * k] as CurvePoint);
 const NAME = new Map(MUSCLES.map((m) => [m.id, m.name]));
-type Muscle = Exercise["muscles"][number];
-const m = (id: string, group: string, role: MuscleRole, curve: readonly CurvePoint[], note: string, extra: Partial<Muscle> = {}): Muscle => ({ id, name: NAME.get(id)!, group, role, note, curve, ...extra });
-const lift = (slug: string, name: string, category: Exercise["category"], durationMs: number, camera: Exercise["camera"], phases: Exercise["phases"], muscles: Exercise["muscles"], extra: Partial<Exercise> = {}): Exercise => ({
+export type Muscle = Exercise["muscles"][number];
+export const m = (id: string, group: string, role: MuscleRole, curve: readonly CurvePoint[], note: string, extra: Partial<Muscle> = {}): Muscle => ({ id, name: NAME.get(id)!, group, role, note, curve, ...extra });
+export const lift = (slug: string, name: string, category: Exercise["category"], durationMs: number, camera: Exercise["camera"], phases: Exercise["phases"], muscles: Exercise["muscles"], extra: Partial<Exercise> = {}): Exercise => ({
   slug,
   category,
   name,
@@ -24,18 +24,18 @@ const lift = (slug: string, name: string, category: Exercise["category"], durati
   muscles,
   ...extra,
 });
-const PRIME = "prime-mover";
-const HELP = "synergist";
-const HOLD = "stabiliser";
+export const PRIME = "prime-mover";
+export const HELP = "synergist";
+export const HOLD = "stabiliser";
 
 // A lift from the bottom (designed_clip.py's rep): up by 0.42, held to 0.5, then lowered more slowly.
-const RAISE = t([0, 0.2], [0.12, 0.7], [0.3, 0.95], [0.42, 1], [0.5, 0.95], [0.7, 0.65], [0.9, 0.35], [1, 0.2]);
-const EASY = scaled(RAISE, 0.6);
-const STEADY = t([0, 0.35], [0.45, 0.5], [1, 0.35]);
-const GRIP = t([0, 0.55], [0.45, 0.65], [1, 0.55]);
-const LONG_AT_START = t([0, 0.7], [0.2, 0.35], [0.42, 0.05], [0.5, 0.05], [0.75, 0.35], [1, 0.7]);
+export const RAISE = t([0, 0.2], [0.12, 0.7], [0.3, 0.95], [0.42, 1], [0.5, 0.95], [0.7, 0.65], [0.9, 0.35], [1, 0.2]);
+export const EASY = scaled(RAISE, 0.6);
+export const STEADY = t([0, 0.35], [0.45, 0.5], [1, 0.35]);
+export const GRIP = t([0, 0.55], [0.45, 0.65], [1, 0.55]);
+export const LONG_AT_START = t([0, 0.7], [0.2, 0.35], [0.42, 0.05], [0.5, 0.05], [0.75, 0.35], [1, 0.7]);
 const LONG_AT_HELD = t([0, 0.05], [0.2, 0.4], [0.42, 0.9], [0.5, 0.9], [0.75, 0.4], [1, 0.05]);
-const UP: Exercise["phases"] = [
+export const UP: Exercise["phases"] = [
   { name: "raise", t0: 0, t1: 0.42 },
   { name: "hold", t0: 0.42, t1: 0.5 },
   { name: "lower", t0: 0.5, t1: 1 },
@@ -43,16 +43,16 @@ const UP: Exercise["phases"] = [
 const PULL: Exercise["phases"] = [{ name: "pull", t0: 0, t1: 0.42 }, ...UP.slice(1)];
 
 // A squat from the top: lowered by 0.46, hardest driving out of the bottom.
-const DRIVE = t([0, 0.25], [0.25, 0.55], [0.46, 0.9], [0.58, 1], [0.78, 0.65], [1, 0.25]);
-const BRACE = t([0, 0.45], [0.46, 0.8], [0.62, 0.8], [1, 0.45]);
-const LONG_AT_BOTTOM = t([0, 0.05], [0.25, 0.4], [0.48, 0.85], [0.7, 0.4], [1, 0.05]);
-const DOWN: Exercise["phases"] = [
+export const DRIVE = t([0, 0.25], [0.25, 0.55], [0.46, 0.9], [0.58, 1], [0.78, 0.65], [1, 0.25]);
+export const BRACE = t([0, 0.45], [0.46, 0.8], [0.62, 0.8], [1, 0.45]);
+export const LONG_AT_BOTTOM = t([0, 0.05], [0.25, 0.4], [0.48, 0.85], [0.7, 0.4], [1, 0.05]);
+export const DOWN: Exercise["phases"] = [
   { name: "lower", t0: 0, t1: 0.46 },
   { name: "bottom", t0: 0.46, t1: 0.5 },
   { name: "drive up", t0: 0.5, t1: 1 },
 ];
 
-const gripping = [
+export const gripping = [
   m("forearm-flexors", "Grip", HOLD, GRIP, "Grip the dumbbells."),
   m("forearm-extensors", "Grip", HOLD, scaled(GRIP, 0.6), "Hold the wrists steady against the grip."),
 ];

@@ -6,6 +6,19 @@ letter and a one-line task strands the *why*.
 
 ## Open
 
+- [x] **The common exercises the site lacked.** Done 2026-12-26, twenty,
+      designed (`gym` in `tools/myo/designed_clip.py`, pages in
+      `src/lib/exercises/staples.ts`): crunch, Russian twist (with a ball, a new
+      prop), dead bug, bird dog, superman, mountain climber; goblet squat, jump
+      squat, side lunge, reverse lunge, step-up, wall sit; sumo deadlift, good
+      morning, lying triceps extension, seated dumbbell shoulder press, front
+      raise; bench dip, inverted row, high knees. Known limit: the good
+      morning's arms turn out as the back squat's do. Not done, next in line:
+      walking and running (better captured than designed), hip abduction and
+      adduction machines, seated calf raise, preacher curl, upright row,
+      farmer's carry, bear crawl, rowing machine, skipping rope, battle ropes,
+      Turkish get-up.
+      `from: owner, 2026-12-26 · "see what common exercises am i missing and add them"`
 - [x] **A search for the exercises, good on a phone too.** Done 2026-12-26
       (`src/lib/search.ts`, `src/components/ExerciseSearch.tsx`): by name, other
       names ("RDL", "press up"), category, or the muscle mainly worked; spaces
