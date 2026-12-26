@@ -6,15 +6,28 @@ letter and a one-line task strands the *why*.
 
 ## Open
 
+- [x] **A search for the exercises, good on a phone too.** Done 2026-12-26
+      (`src/lib/search.ts`, `src/components/ExerciseSearch.tsx`): by name, other
+      names ("RDL", "press up"), category, or the muscle mainly worked; spaces
+      and hyphens do not matter and a slip of spelling is forgiven. Wide
+      screens: a field over the list, "/" goes to it. Phones: a full-screen
+      sheet in place of the select. A new exercise is found by itself; give it
+      other names in `ALSO`.
+      `from: owner, 2026-12-26 · "can we also add a search bar"`
+- [x] **Toes that bend.** Done 2026-12-26: ten toe bones in the figure
+      (`tools/blender/toe_bones.py`) and `tools/myo/toe_clip.py`, which sets the
+      ball of the foot down and lays the toes on the floor in the twenty clips
+      that stand on them. Pages without toe tracks look as before. Not done:
+      climbing shoes and holds, where the toes stay as modelled.
+      `from: owner, 2026-12-24 · "start with the bending toes"`
 - [x] **The gym exercises the site lacked.** Done 2026-12-24, fourteen of them,
       designed (`gym` in `tools/myo/designed_clip.py`): hammer curl, dumbbell
       shrug, calf raise, dumbbell fly, incline dumbbell press, rear delt fly,
       one-arm row, back squat, front squat, Bulgarian split squat, chin-up, leg
       extension, seated leg curl, leg press. New scenery: a bench with a back, a
       step and the leg machines (`src/components/leg-machine.ts`). Known limits
-      of the figure: its toes are one piece with its feet, so a raised heel does
-      not bend them, and its shoulder blades do not draw back, so the back
-      squat's arms turn out about 6 degrees more than the check allows.
+      of the figure: its shoulder blades do not draw back, so the back squat's
+      arms turn out about 6 degrees more than the check allows.
       `from: owner, 2026-12-24 · "start with the missing gym exercises"`
 
 - [ ] **Climbing category.** The owner's list has about 36 techniques, no

@@ -18,7 +18,7 @@ const Scene = dynamic(() => import("./Scene"), {
  * Wide screens: the exercise panel on the left, the canvas in the middle, the
  * muscle panel on the right; either panel collapses to a tab on the canvas.
  * Narrow screens: the canvas takes the top of the viewport and the muscle
- * panel (with an exercise select) scrolls beneath it, so the figure stays in
+ * panel (with the exercise search) scrolls beneath it, so the figure stays in
  * view while the list is browsed. `dvh` follows the mobile browser chrome.
  */
 export default function ExerciseViewer({ exercise: given }: { exercise: Exercise }) {

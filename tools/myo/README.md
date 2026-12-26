@@ -163,6 +163,17 @@ on something in its `TOP`): the fingers flat, the hand level, the wrist down unt
 palm touches. Without it the fingers keep the droop they were modelled in and prop the
 hand up. A clip solved and converted again needs it again.
 
+## Toes
+
+`toe_clip.py <slug>` runs last of all on a clip that stands on its toes: burpee,
+calf-raise, calf-stretch, clean-and-jerk, crow-pose, downward-dog, handstand, headstand,
+jumping-jacks, low-lunge, lunge, pike-push-up, pike-walk, planche, plank, push-up,
+shoulder-tap, snatch, sprint and sun-salutation. It brings the ball of the foot to the
+floor (or the step, `FLOOR`) and turns each toe up until it lies there; a foot tipped past
+what toes allow is let down, and one leaning on an edge is levelled. A straight leg takes
+the body down with it (`BEARS`), and in a plank the feet stand a little further in
+(`PLANK`). A clip converted again needs it again; one that has it is left alone.
+
 ## Gym lifts
 
 `gym` in `designed_clip.py` poses the free weights and the leg machines: hips, trunk,

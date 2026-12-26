@@ -1,0 +1,153 @@
+import { exercises } from "./exercises";
+import type { Exercise } from "./exercises/types";
+import { MUSCLES } from "./muscles";
+
+// The exercise search: by name, by the other names people use, by category, and by the muscle an exercise mainly works.
+
+/** Other names, keyed by slug. Spaces and hyphens never matter: "pushup" already finds "Push-up". */
+const ALSO: Record<string, string> = {
+  "push-up": "press up",
+  "pike-push-up": "press up",
+  "bodyweight-squat": "air squat",
+  "pistol-squat": "single leg squat one leg",
+  "bulgarian-split-squat": "rear foot elevated",
+  "calf-raise": "heel raise",
+  "romanian-deadlift": "rdl",
+  "single-leg-rdl-knee-up": "romanian deadlift",
+  "overhead-press": "ohp shoulder press military press",
+  "bicep-curl": "biceps curl",
+  "one-arm-dumbbell-row": "single arm",
+  "rear-delt-fly": "reverse fly",
+  "lateral-raise": "side raise",
+  "lat-pulldown": "pull down",
+  "triceps-pushdown": "push down",
+  "overhead-triceps-extension": "french press",
+  "leg-curl": "hamstring curl",
+  "ab-roller": "ab wheel rollout",
+  "hollow-hold": "hollow body",
+  "sit-up": "crunch",
+  "v-up": "jackknife",
+  "windshield-wipers": "windscreen wipers",
+  "jumping-jacks": "star jumps",
+  sprint: "running run",
+  stairs: "step up",
+  cycling: "bike bicycle",
+  kayaking: "paddling",
+  freestyle: "front crawl",
+  dyno: "dynamic jump",
+  "downward-dog": "down dog",
+  "cobra-pose": "upward dog",
+  "sun-salutation": "surya namaskar",
+  "glute-kickback": "donkey kick",
+  snowplough: "snowplow pizza",
+  "parallel-turns": "carving",
+};
+
+/** What people call the muscles, and the ids (their beginnings) of the muscles meant. */
+const MUSCLE_WORDS: Record<string, readonly string[]> = {
+  glutes: ["gluteus"],
+  quads: ["rectus-femoris", "vastus"],
+  hamstrings: ["biceps-femoris", "semitendinosus", "semimembranosus"],
+  calves: ["gastrocnemius", "soleus"],
+  abs: ["rectus-abdominis", "transversus-abdominis"],
+  obliques: ["external-oblique", "internal-oblique"],
+  lats: ["latissimus"],
+  traps: ["trapezius"],
+  pecs: ["pectoralis"],
+  chest: ["pectoralis"],
+  delts: ["deltoid"],
+  shoulders: ["deltoid"],
+  "lower back": ["erector-spinae"],
+  "inner thigh": ["adductor", "gracilis", "pectineus"],
+  biceps: ["biceps-brachii"],
+  triceps: ["triceps"],
+  forearms: ["forearm"],
+};
+
+const words = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f'’]/g, "")
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+/** The words run together from each one on, so that "pushup" is found in "Pike push-up", and "row" not in "Crow pose". */
+const runs = (list: readonly string[]) => list.map((_, i) => list.slice(i).join(""));
+const ROMAN: Record<string, string> = { i: "1", ii: "2", iii: "3" };
+
+type Entry = { exercise: Exercise; name: string[]; runs: string[]; also: string[]; alsoRuns: string[]; category: string[]; muscles: { label: string; words: string[] }[] };
+
+const NAMES = new Map(MUSCLES.map((m) => [m.id, m.name]));
+const index: readonly Entry[] = exercises.map((exercise) => {
+  const prime = exercise.static ? [] : exercise.muscles.filter((m) => m.role === "prime-mover");
+  const name = words(exercise.name);
+  const also = [...words(ALSO[exercise.slug] ?? ""), ...name.flatMap((w) => ROMAN[w] ?? [])];
+  return {
+    exercise,
+    name,
+    runs: runs(name),
+    also,
+    alsoRuns: runs(also),
+    category: words(exercise.category),
+    muscles: prime.map((m) => {
+      const label = NAMES.get(m.id) ?? m.name;
+      const called = Object.entries(MUSCLE_WORDS).filter(([, ids]) => ids.some((id) => m.id.includes(id)));
+      return { label, words: [...words(label), ...called.flatMap(([w]) => words(w))] };
+    }),
+  };
+});
+
+const starts = (list: readonly string[], q: string) => list.some((w) => w.startsWith(q));
+
+/** One slip of the finger: a letter wrong, missing, extra, or two swapped. */
+function nearly(a: string, b: string): boolean {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  const rest = (x: string, n: number) => x.slice(i + n);
+  return rest(a, 1) === rest(b, 1) || rest(a, 1) === rest(b, 0) || rest(a, 0) === rest(b, 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && rest(a, 2) === rest(b, 2));
+}
+
+export type Found = {
+  exercise: Exercise;
+  /** The muscle that was matched, where nothing in the name was. */
+  works?: string;
+};
+
+function look(asked: readonly string[], loose: boolean): Found[] {
+  const run = asked.join("");
+  const found: { rank: number; item: Found }[] = [];
+  for (const e of index) {
+    let rank = -1;
+    let works: string | undefined;
+    if (e.runs[0].startsWith(run)) rank = 0;
+    else if (asked.every((q) => starts(e.name, q))) rank = 1;
+    else if (starts(e.runs, run)) rank = 2;
+    else if (starts(e.alsoRuns, run)) rank = 3;
+    else {
+      // each word somewhere: the name, another name, the category, a muscle it mainly works
+      const spots = asked.map((q) => {
+        if (starts(e.name, q)) return 1;
+        if (starts(e.also, q)) return 3;
+        if (starts(e.category, q)) return 4;
+        const m = q.length > 1 ? e.muscles.find((x) => starts(x.words, q)) : undefined;
+        if (m) {
+          works ??= m.label;
+          return 5;
+        }
+        return loose && q.length > 3 && [...e.name, ...e.also, ...e.category, ...e.muscles.flatMap((x) => x.words)].some((w) => nearly(q, w) || nearly(q, w.slice(0, q.length))) ? 6 : -1;
+      });
+      if (!spots.includes(-1)) rank = Math.max(...spots);
+    }
+    if (rank >= 0) found.push({ rank, item: { exercise: e.exercise, works } });
+  }
+  return found.sort((a, b) => a.rank - b.rank || a.item.exercise.name.localeCompare(b.item.exercise.name, "en", { sensitivity: "base" })).map((f) => f.item);
+}
+
+/** The exercises a query finds, best first; `null` for an empty query. Slips of spelling are forgiven only when nothing matches as typed. */
+export function findExercises(query: string): Found[] | null {
+  const asked = words(query);
+  if (!asked.length) return null;
+  const exact = look(asked, false);
+  return exact.length ? exact : look(asked, true);
+}

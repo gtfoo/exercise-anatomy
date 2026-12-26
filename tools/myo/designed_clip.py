@@ -4605,18 +4605,16 @@ def shrug_sample(t):
 
 STEP_TOP = 0.12  # the calf raise's step
 CALF = (-26.0, 32.0)  # the feet, heels hanging below the step and as high as they go
-
-
-CALF_ROLL = [(-26, 0.002), (-12, -0.005), (-2, -0.007), (10, 0.0), (20, 0.008), (32, 0.014)]  # as the sole rolls from its middle to the toes
+TOE_JOINTS = np.array([0.0, -0.0456, 0.1160])  # from the ankle, the foot flat: tools/blender/toe_bones.py
 
 
 def calf_raise_sample(t):
     """Standing calf raise with the balls of the feet on the edge of a step: the heels lowered below it and raised as high
-    as they go, the knees straight, the body going straight up. (The figure's toes are one piece with its feet.)"""
+    as they go, the knees straight, the body going straight up. toe_clip.py keeps the toes flat on the step."""
     f = rep(t)
     pitch = CALF[0] + (CALF[1] - CALF[0]) * f
-    toes = np.array([-GYM_FEET[0], STEP_TOP + GYM_FEET[1] + BALL[1] + splined(CALF_ROLL, pitch), 0.09])  # the joint the foot tips about
-    ankle = toes - q_rot(rx(pitch * DEG), np.array([0.0, BALL[1], BALL[2]]))
+    joints = np.array([-GYM_FEET[0], STEP_TOP + GYM_FEET[1] + TOE_JOINTS[1], 0.09])  # what the foot tips about
+    ankle = joints - q_rot(rx(pitch * DEG), TOE_JOINTS)
     lean = 3.0 - 2.0 * f
     leg = L_THIGH + L_SHIN - 0.004
     z = 0.045  # over the balls of the feet

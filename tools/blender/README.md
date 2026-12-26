@@ -82,6 +82,8 @@ tools/blender/optimise.sh tools/blender/out/figure-mixamo.glb public/models/figu
 
 # ... then the helper bones the kneecaps ride on (WSL, no Blender), before shipping the figure
 tools/myo/.venv/bin/python tools/blender/knee_bones.py
+# ... and the toe bones, which tools/myo/toe_clip.py bends
+tools/myo/.venv/bin/python tools/blender/toe_bones.py
 
 # per exercise: a Mixamo FBX, copied bone for bone ...
 blender --background --python convert_clip.py -- out/mixamo-rig.json out/clips/bodyweight-squat.glb --fbx "../mocap/in/Air Squat.fbx" --name "Air Squat"

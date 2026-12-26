@@ -1,14 +1,13 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
-import { useRouter } from "next/navigation";
 import type { Exercise, MuscleActivation } from "@/lib/exercises/types";
 import { ILLUSTRATION_NOTE, ROLE_LABEL, levelAt, phaseAt } from "@/lib/exercises/types";
-import { exercises, grouped, routeFor } from "@/lib/exercises";
 import { MUSCLES } from "@/lib/muscles";
 import { innervatedBy } from "@/lib/innervation";
 import { rampCss } from "@/lib/palette";
 import { useViewer } from "@/lib/store";
+import { ExercisePicker } from "./ExerciseSearch";
 
 type Named = { id: string; name: string; group: string; note: string };
 
@@ -26,7 +25,6 @@ function byGroup(items: readonly Named[]): [string, Named[]][] {
 }
 
 export default function Panel({ exercise }: { exercise: Exercise }) {
-  const router = useRouter();
   const t = useViewer((s) => s.t);
   const playing = useViewer((s) => s.playing);
   const hovered = useViewer((s) => s.hovered);
@@ -50,7 +48,7 @@ export default function Panel({ exercise }: { exercise: Exercise }) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.code === "Space" || e.key === " ") && !(e.target instanceof HTMLInputElement)) {
+      if ((e.code === "Space" || e.key === " ") && !(e.target instanceof Element && e.target.closest("input, dialog"))) {
         e.preventDefault();
         togglePlaying();
       }
@@ -115,29 +113,8 @@ export default function Panel({ exercise }: { exercise: Exercise }) {
         >
           ›
         </button>
-        {/* Narrow screens: one grouped select. Wide screens: the groups laid out with headings. */}
-        <label className="mb-2 block md:hidden">
-          <span className="sr-only">Exercise</span>
-          <select
-            value={exercise.slug}
-            onChange={(e) => {
-              const target = exercises.find((x) => x.slug === e.target.value);
-              if (target) router.push(routeFor(target));
-            }}
-            className="w-full rounded-md border border-zinc-300 bg-white px-2 py-1.5 text-sm"
-            aria-label="Exercise"
-          >
-            {grouped.map((g) => (
-              <optgroup key={g.category} label={g.category}>
-                {g.items.map((e) => (
-                  <option key={e.slug} value={e.slug}>
-                    {e.name}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
-        </label>
+        {/* Narrow screens: the search and the list, in a sheet. Wide screens have ExerciseNav. */}
+        <ExercisePicker exercise={exercise} />
         <h1 className="text-lg font-semibold tracking-tight text-zinc-900">{exercise.name}</h1>
         <p className="mt-1 line-clamp-3 text-xs leading-relaxed text-zinc-500 md:line-clamp-none">
           {exercise.static ? "" : ILLUSTRATION_NOTE}
