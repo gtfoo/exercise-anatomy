@@ -6,6 +6,22 @@ letter and a one-line task strands the *why*.
 
 ## Open
 
+- [x] **Water sports, twelve stretches, and the flaws after the flaws.** Done
+      2026-12-26. "Paddle sports" is Water sports: the kayak, and new pages for
+      its back paddle (the forward clip run back), stand-up paddling, canoeing,
+      rowing, a water-ski start, wakeboarding, windsurfing, and surfing's
+      paddling, pop-up and turns (`water-sports.ts`, `water-gear.ts`,
+      `WaterCraft.tsx`). Twelve stretches (`stretches.ts`); the kneeling hip
+      flexor one stays the yoga low lunge. The front squat's arms cross over
+      the bar, barbells lie aslant in the hand (`fit_grip.py`'s `bar`), the
+      goblet squat's hands cup the dumbbell's end, the pigeon's foot clears
+      the thigh. The figure's collarbones and shoulder blades now move with
+      the shoulders (`blade_bones.py`), so the shrug lifts them; the atlas had
+      the trapezius's upper and lower parts named the wrong way round, and
+      every page had coloured the wrong one. Left: the bar still presses 1.3 cm
+      into the palm in the back squat and good morning, a wrist or forearm goes
+      up to 13 degrees over for a moment in the kayak, the snatch and surfing.
+      `from: owner, 2026-12-26 · "work on the not fixed" · "add more stretches" · "change to water sports and add more" · "how about back paddle?" · "Goblet squat - hands aren't gripping the weight" · "at raised position, the shoulders look dislocated"`
 - [x] **The flaws left over.** Done 2026-12-26. The stepping foot of the side
       and reverse lunge and of the mountain climber goes up before it goes
       along; the snatch and the overhead squat no longer hold the bar further

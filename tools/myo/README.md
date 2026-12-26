@@ -162,6 +162,13 @@ direction must not run along the arm, or the arm spins.
 
 ## Palms
 
+The stretches (`STRETCHES`) and the water sports (`WATER_SPORTS`) are stages of the
+gym's poser. A stretch's arms swing from stage to stage by their joints, not by
+straight lines between the hands' places, which cut past the shoulder. A paddle, oar,
+tow handle or boom is given by its own place and way and the hands by theirs on it, so
+they never slide; `src/components/water-gear.ts` draws it from the hands, and its
+numbers are the design's (`WATER`, `DECK`, `SUP_PADDLE`, `CANOE_PADDLE`, `OAR_LOCK`).
+
 `palm_clip.py <slug>` runs last on a designed clip whose hands press on the floor (or
 on something in its `TOP`): the fingers flat, the hand level, the wrist down until the
 palm touches. Without it the fingers keep the droop they were modelled in and prop the

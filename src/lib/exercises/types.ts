@@ -36,7 +36,7 @@ export type MuscleActivation = {
 export type Phase = { name: string; t0: number; t1: number };
 
 /** Switcher groups, in display order. */
-export const CATEGORIES = ["Atlas", "Legs and hips", "Push and pull", "Climbing", "Weights", "Cable machine", "Core", "Cardio", "Racket sports", "Swimming", "Paddle sports", "Snow sports", "Yoga", "Stretches"] as const;
+export const CATEGORIES = ["Atlas", "Legs and hips", "Push and pull", "Climbing", "Weights", "Cable machine", "Core", "Cardio", "Racket sports", "Swimming", "Water sports", "Snow sports", "Yoga", "Stretches"] as const;
 export type ExerciseCategory = (typeof CATEGORIES)[number];
 
 import type { MotionClip, MotionClip3D } from "@/lib/kinematics/types";
@@ -69,8 +69,10 @@ export type Exercise = {
   barHeight?: number;
   /** Half the distance between parallel bars, metres: where the hands rest. */
   barSpacing?: number;
-  /** Equipment the viewer attaches to bones: to the hands (`dumbbell`: the right hand's only), pedals to the feet, or a barbell drawn between the hands each frame (`overhead-dumbbell`: one dumbbell held upright in both palms; `ball`: a ball between them). */
-  props?: "dumbbells" | "kettlebell" | "pedals" | "barbell" | "band" | "wheel" | "racket" | "paddle" | "kayak-paddle" | "skis" | "xc-skis" | "snowboard" | "dumbbell" | "overhead-dumbbell" | "ball";
+  /** Equipment the viewer attaches to bones: to the hands (`dumbbell`: the right hand's only), pedals to the feet, or a barbell drawn between the hands each frame (`overhead-dumbbell`: one dumbbell held upright on both palms; `goblet`: one held upright by its upper end, in both hands; `ball`: a ball between them). */
+  props?: "dumbbells" | "kettlebell" | "pedals" | "barbell" | "band" | "wheel" | "racket" | "paddle" | "kayak-paddle" | "skis" | "xc-skis" | "snowboard" | "dumbbell" | "overhead-dumbbell" | "goblet" | "ball" | "sup-paddle" | "canoe-paddle" | "oars" | "water-skis" | "wakeboard" | "surfboard" | "sail";
+  /** A bar on the front of the shoulders, the arms crossed and the hands laid over it. */
+  crossed?: boolean;
   /** How far the racket is turned about its handle in the hand, degrees, so that its face meets the ball square. */
   racketRoll?: number;
   /** The left hand stays on the racket the right one holds all through the stroke. */
@@ -107,6 +109,8 @@ export type Exercise = {
     | { kind: "backwall"; z: number; height: number }
     /** A sit-in kayak round the figure, its seat at `seat`, and the water's surface at `water` (designed_clip.py's KAYAK_SEAT, KAYAK_WATER). */
     | { kind: "kayak"; seat: number; water: number }
+    /** What a water sport floats on (src/components/WaterCraft.tsx): a board its deck at `deck`, or a hull its floor there; a scull's rowlocks at `lock` (the left's). */
+    | { kind: "craft"; craft: "sup" | "surfboard" | "windsurfer" | "canoe" | "scull"; deck: number; lock?: readonly [number, number, number] }
     /** Snow under the figure; with `tracks`, the two grooves of a classic cross-country track. */
     | { kind: "snow"; tracks?: boolean }
     /**

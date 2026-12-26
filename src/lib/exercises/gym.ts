@@ -202,7 +202,7 @@ export const frontSquat = lift("front-squat", "Front squat", "Weights", 3400, { 
   m("middle-trapezius", "Upper back and shoulders", HOLD, BRACE, "Keeps the shoulder blades from being drawn forward."),
   m("rhomboids", "Upper back and shoulders", HOLD, scaled(BRACE, 0.9), "Hold the upper back with the middle trapezius."),
   m("soleus", "Lower leg", HELP, scaled(DRIVE, 0.65), "Steadies the shin, which leans further forward here.", { stretch: scaled(LONG_AT_BOTTOM, 0.75) }),
-], { props: "barbell" });
+], { props: "barbell", crossed: true });
 
 const front = (id: string, group: string, role: MuscleRole, c: readonly CurvePoint[], other: number, note: string, extra: Partial<Muscle> = {}): Muscle => ({ ...m(id, group, role, c, note, extra), right: scaled(c, other) });
 export const bulgarianSplitSquat = lift("bulgarian-split-squat", "Bulgarian split squat", "Legs and hips", 3400, { position: [2.8, 1.2, 1.8], target: [0, 0.75, -0.05] }, DOWN, [

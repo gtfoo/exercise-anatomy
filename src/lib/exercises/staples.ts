@@ -223,7 +223,7 @@ export const gobletSquat = lift("goblet-squat", "Goblet squat", "Weights", 3200,
   m("biceps-brachii", "Arms", HOLD, scaled(BRACE, 0.8), "Holds the dumbbell up against the chest."),
   m("brachialis", "Arms", HOLD, scaled(BRACE, 0.75), "Keeps the elbows bent under the load."),
   m("anterior-deltoid", "Arms", HOLD, scaled(BRACE, 0.6), "Keeps the elbows from dropping back."),
-], { props: "overhead-dumbbell" });
+], { props: "goblet" });
 
 const JUMP = t([0, 0.15], [0.15, 0.3], [0.28, 0.75], [0.38, 1], [0.44, 0.6], [0.5, 0.15], [0.62, 0.2], [0.7, 0.75], [0.8, 0.85], [0.92, 0.4], [1, 0.15]);
 const TIP = t([0, 0.15], [0.28, 0.4], [0.38, 0.9], [0.43, 1], [0.48, 0.25], [0.62, 0.3], [0.69, 0.9], [0.78, 0.5], [1, 0.15]);

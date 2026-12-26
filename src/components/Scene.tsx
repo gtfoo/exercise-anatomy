@@ -8,6 +8,7 @@ import type { Exercise } from "@/lib/exercises/types";
 import { STUDIO } from "@/lib/palette";
 import { useViewer } from "@/lib/store";
 import AnatomyFigure from "./AnatomyFigure";
+import WaterCraft from "./WaterCraft";
 import NativeFigure from "./NativeFigure";
 import { veil } from "./veil";
 
@@ -389,6 +390,7 @@ function Scenery({ scenery }: { scenery: NonNullable<Exercise["scenery"]> }) {
       </mesh>
     );
   if (scenery.kind === "backwall") return <BackWall z={scenery.z} height={scenery.height} />;
+  if (scenery.kind === "craft") return <WaterCraft scenery={scenery} />;
   if (scenery.kind === "kayak") return <Kayak seat={scenery.seat} water={scenery.water} />;
   if (scenery.kind === "cable") return <CableMachine scenery={scenery} />;
   if (scenery.kind === "snow") return <Snow tracks={scenery.tracks} />;

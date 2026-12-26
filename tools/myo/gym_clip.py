@@ -4,7 +4,8 @@ dumbbell shrug, and drawn back and down under a bar on the upper back.
 usage: tools/myo/.venv/bin/python tools/myo/gym_clip.py [slug ...]   (dumbbell-shrug, back-squat, good-morning)
 
 Reads and rewrites tools/blender/out/clips/<slug>.glb, after convert_clip.py and floor_clip.py: each collarbone turns
-about the breastbone, and the arm under it goes on pointing as it did. The design starts the arms of a drawn-back pair
+about the breastbone and takes the shoulder blade along (tools/blender/blade_bones.py), and the arm under it goes on
+pointing as it did. The design starts the arms of a drawn-back pair
 from where this puts them (its BLADES; keep the two the same), so the hands stay on the bar.
 """
 import math, sys
@@ -16,6 +17,7 @@ from settle_clip import MX
 
 N = 96
 SHRUG = math.radians(25)  # as high as the shoulders go
+BLADE = 0.45  # in a shrug the blade mostly rises: this much of the collarbone's turn it does not make
 BACK, DOWN = 25, 8  # degrees
 
 
@@ -33,6 +35,16 @@ def turned(slug, sx, t, chest):
     return chest * q * chest.inv()
 
 
+def new_bone(c, name, parent):
+    """A track for a bone the clip does not have, at rest."""
+    c.rot[name] = np.tile([0.0, 0.0, 0.0, 1.0], (c.n, 1))
+    c.g["nodes"].append({"name": name, "translation": [float(v) for v in c.fig.T[c.fig.at[name]]]})
+    next(x for x in c.g["nodes"] if x.get("name") == parent).setdefault("children", []).append(len(c.g["nodes"]) - 1)
+    channel = {"sampler": 0, "target": {"node": len(c.g["nodes"]) - 1, "path": "rotation"}}
+    c.anim["channels"].append(channel)
+    c.ch[(name, "rotation")] = channel
+
+
 def shoulders(fig, slug):
     c = Clip(fig, slug)
     if c.g["asset"].get("extras", {}).get("shrugged"):
@@ -45,6 +57,9 @@ def shoulders(fig, slug):
     spine = fig.at[MX("Spine2")]
     rest = fig.world({}, fig.T[fig.at[MX("Hips")]])[0][spine]
     moved = []
+    if slug == "dumbbell-shrug":
+        for S in ("Left", "Right"):
+            new_bone(c, MX(S + "Blade"), MX(S + "Shoulder"))
     for k in range(c.n):
         w = c.frame(k)
         was, chest = w[1][fig.at[MX("RightArm")]], Rotation.from_matrix(w[0][spine] @ rest.T)
@@ -52,6 +67,8 @@ def shoulders(fig, slug):
             q = turned(slug, sx, k / (c.n - 1), chest)
             w = c.turn(k, c.frame(k), MX(S + "Shoulder"), q)
             w = c.turn(k, w, MX(S + "Arm"), q.inv())
+            if slug == "dumbbell-shrug":
+                w = c.turn(k, w, MX(S + "Blade"), Rotation.from_rotvec(-BLADE * q.as_rotvec()))
         moved.append(np.linalg.norm(w[1][fig.at[MX("RightArm")]] - was))
     print("%s: shoulders moved up to %.1f cm" % (slug, 100 * max(moved)))
     c.g["asset"].setdefault("extras", {})["shrugged"] = True

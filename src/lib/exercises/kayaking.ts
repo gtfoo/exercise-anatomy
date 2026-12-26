@@ -24,7 +24,7 @@ const BOTH = (v: number, dip: number) => t([0, v], [0.27, dip], [0.5, v], [0.77,
 
 export const kayaking: Exercise = {
   slug: "kayaking",
-  category: "Paddle sports",
+  category: "Water sports",
   name: "Kayaking",
   durationMs: 1800,
   anchor: "free",

@@ -12,6 +12,7 @@ import { nerveOf } from "@/lib/nerves";
 import hashes from "@/lib/model-hashes.json";
 import grips from "@/lib/grips.json";
 import { gripPoints, held, handleApex, holdEquipment, placeInHand, type Hold as Grip } from "./grip";
+import { attachOars, attachPaddle, attachSail, attachTow, boardGeometry } from "./water-gear";
 import { attachLegMachine } from "./leg-machine";
 import { kneecaps } from "./kneecap";
 import { veil } from "./veil";
@@ -52,7 +53,7 @@ type Barbell = { update: () => void; dispose: () => void };
  * clean or a snatch turns the hands over, but placed each frame at their
  * midpoint and pointed from one to the other, so it stays in both palms.
  */
-function attachBarbell(scene: THREE.Group): Barbell {
+function attachBarbell(scene: THREE.Group, crossed = false): Barbell {
   const steel = new THREE.MeshStandardMaterial({
     color: "#4a4744",
     roughness: 0.5,
@@ -69,7 +70,7 @@ function attachBarbell(scene: THREE.Group): Barbell {
     g.add(plate);
   }
   scene.add(g);
-  const grips = gripPoints(scene);
+  const grips = gripPoints(scene, crossed ? "draped" : "bar");
   const L = new THREE.Vector3();
   const R = new THREE.Vector3();
   const dir = new THREE.Vector3();
@@ -456,21 +457,26 @@ function attachCable(scene: THREE.Group, scenery: CableScenery, action: THREE.An
  * square to the feet's soles, so it rolls onto an edge and lifts its nose as the feet do. The point is the foot
  * bone's floor point under the boot (as the skis use; ~/.cache/ea-footframe.py) moved 2 cm on toward the toes.
  */
-function attachSnowboard(scene: THREE.Group): Barbell {
+function attachSnowboard(scene: THREE.Group, kind: "snowboard" | "wakeboard" | "surfboard" = "snowboard"): Barbell {
   const deck = new THREE.MeshStandardMaterial({ color: "#2a6f8f", roughness: 0.5, metalness: 0.1 });
   const black = new THREE.MeshStandardMaterial({ color: "#222222", roughness: 0.6 });
   const g = new THREE.Group();
   const LENGTH = 1.4;
-  const body = new THREE.Mesh(new THREE.BoxGeometry(LENGTH, 0.016, 0.26), deck);
+  if (kind !== "snowboard") deck.color.set(kind === "wakeboard" ? "#c8452f" : "#f0ead8");
+  const body = kind === "surfboard" ? new THREE.Mesh(boardGeometry(1.9, 0.5, 0.055, 0.1), deck) : new THREE.Mesh(new THREE.BoxGeometry(LENGTH, 0.016, kind === "wakeboard" ? 0.38 : 0.26), deck);
+  if (kind === "surfboard") {
+    body.rotation.y = Math.PI / 2; // the nose the way the front foot is, the back foot over the fins
+    body.position.set(0.3, 0, 0);
+  }
   g.add(body);
-  const kicks = [1, -1].map((sgn) => {
-    const k = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.016, 0.25), deck);
+  const kicks = (kind === "surfboard" ? [] : [1, -1]).map((sgn) => {
+    const k = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.016, kind === "wakeboard" ? 0.34 : 0.25), deck);
     k.position.set(sgn * (LENGTH / 2 + 0.06), 0.028, 0);
     k.rotation.z = sgn * 0.45; // nose and tail turned up
     return k;
   });
-  g.add(...kicks);
-  const bindings = [0, 1].map(() => {
+  if (kicks.length) g.add(...kicks);
+  const bindings = (kind === "surfboard" ? [] : [0, 1]).map(() => {
     const b = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.035, 0.27), black);
     g.add(b);
     return b;
@@ -503,8 +509,7 @@ function attachSnowboard(scene: THREE.Group): Barbell {
       z.crossVectors(x, y);
       g.quaternion.setFromRotationMatrix(basis.makeBasis(x, y, z));
       g.position.copy(L).add(R).multiplyScalar(0.5).addScaledVector(y, 0.01); // on the snow, sharing the soles' height
-      bindings[0].position.set(half, 0.02, 0);
-      bindings[1].position.set(-half, 0.02, 0);
+      bindings.forEach((b, i) => b.position.set(i ? -half : half, 0.02, 0));
     },
     dispose() {
       g.removeFromParent();
@@ -570,7 +575,7 @@ function attachKettlebell(scene: THREE.Group): Barbell {
  * One dumbbell held upright in both hands, the palms cupped under its top plate (an overhead triceps extension):
  * placed each frame at the palms' midpoint, hanging straight down from them whatever the arms do.
  */
-function attachOverheadDumbbell(scene: THREE.Group): Barbell {
+function attachOverheadDumbbell(scene: THREE.Group, cupped: boolean): Barbell {
   const steel = new THREE.MeshStandardMaterial({ color: "#4a4744", roughness: 0.5, metalness: 0.6 });
   const g = new THREE.Group();
   const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.235, 16), steel);
@@ -581,17 +586,22 @@ function attachOverheadDumbbell(scene: THREE.Group): Barbell {
   bottom.position.y = -0.2; // above the head with the arms straight
   g.add(handle, top, bottom);
   scene.add(g);
+  const end = gripPoints(scene, "cup"); // the middle of the end, both hands round it
   const left = scene.getObjectByName("mixamorigLeftHand");
   const right = scene.getObjectByName("mixamorigRightHand");
   const L = new THREE.Vector3();
   const R = new THREE.Vector3();
   return {
     update() {
-      if (!left || !right) return;
-      scene.updateMatrixWorld(true);
-      left.localToWorld(L.set(0, 0.07, 0.03)); // in the palm, as the barbell
-      right.localToWorld(R.set(0, 0.07, 0.03));
+      if (!end || !left || !right) return;
+      if (cupped) end(L, R);
+      else {
+        scene.updateMatrixWorld(true);
+        left.localToWorld(L.set(0, 0.07, 0.03)); // in the palm, as the barbell
+        right.localToWorld(R.set(0, 0.07, 0.03));
+      }
       g.position.copy(L).add(R).multiplyScalar(0.5);
+      if (cupped) g.position.y -= top.position.y;
     },
     dispose() {
       g.removeFromParent();
@@ -703,12 +713,27 @@ function placeHolds(group: THREE.Group, holds: NonNullable<Extract<NonNullable<E
   };
 }
 
+/** The water sports' equipment, placed per frame (water-gear.ts). */
+const WATER_GEAR: ReadonlySet<string> = new Set(["sup-paddle", "canoe-paddle", "oars", "water-skis", "wakeboard", "surfboard", "sail"]);
+
+function attachWaterGear(scene: THREE.Group, { props, scenery }: Exercise): Barbell | undefined {
+  if (props === "sup-paddle") return attachPaddle(scene, 1.95); // designed_clip.py's SUP_PADDLE and CANOE_PADDLE
+  if (props === "canoe-paddle") return attachPaddle(scene, 1.4);
+  if (props === "oars" && scenery?.kind === "craft" && scenery.lock) return attachOars(scene, scenery.lock);
+  if (props === "water-skis") return attachTow(scene, [0, 1.3, 9], true);
+  if (props === "sail") return attachSail(scene, [0.72, 0.56, 0.1]);
+  if (props === "surfboard") return attachSnowboard(scene, "surfboard");
+  const [board, tow] = [attachSnowboard(scene, "wakeboard"), attachTow(scene, [9, 1.7, 2.2], false)];
+  const each = (f: "update" | "dispose") => () => [board, tow].forEach((x) => x[f]());
+  return { update: each("update"), dispose: each("dispose") };
+}
+
 /**
  * Hand-held equipment, parented to the hand bones so it follows the clip,
  * its handle where the closed hand holds one (grip.ts). Returns the function that removes it again.
  */
 function attachProps(scene: THREE.Group, props: Exercise["props"], racketRoll = 0): () => void {
-  if (!props || props === "barbell" || props === "kettlebell" || props === "band" || props === "wheel" || props === "kayak-paddle" || props === "snowboard" || props === "overhead-dumbbell" || props === "ball") return () => {}; // placed per frame, see attachBarbell, attachKettlebell, attachBand, attachWheel, attachKayakPaddle, attachSnowboard, attachOverheadDumbbell and attachBall
+  if (!props || props === "barbell" || props === "kettlebell" || props === "band" || props === "wheel" || props === "kayak-paddle" || props === "snowboard" || props === "overhead-dumbbell" || props === "goblet" || props === "ball" || WATER_GEAR.has(props)) return () => {}; // placed per frame, see attachBarbell, attachKettlebell, attachBand, attachWheel, attachKayakPaddle, attachSnowboard, attachOverheadDumbbell and attachBall
   const steel = new THREE.MeshStandardMaterial({
     color: "#4a4744",
     roughness: 0.5,
@@ -902,8 +927,10 @@ export default function NativeFigure({ exercise }: { exercise: Exercise }) {
       mixer.update(0);
     });
     const barbell =
-      exercise.props === "barbell"
-        ? attachBarbell(scene)
+      exercise.props && WATER_GEAR.has(exercise.props)
+        ? attachWaterGear(scene, exercise)
+        : exercise.props === "barbell"
+        ? attachBarbell(scene, exercise.crossed)
         : exercise.props === "kettlebell"
           ? attachKettlebell(scene)
         : exercise.props === "band"
@@ -914,8 +941,8 @@ export default function NativeFigure({ exercise }: { exercise: Exercise }) {
               ? attachKayakPaddle(scene)
               : exercise.props === "snowboard"
                 ? attachSnowboard(scene)
-                : exercise.props === "overhead-dumbbell"
-                  ? attachOverheadDumbbell(scene)
+                : exercise.props === "overhead-dumbbell" || exercise.props === "goblet"
+                  ? attachOverheadDumbbell(scene, exercise.props === "goblet")
                 : exercise.props === "ball"
                   ? attachBall(scene)
                 : cable

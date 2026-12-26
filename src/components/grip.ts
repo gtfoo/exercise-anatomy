@@ -36,9 +36,9 @@ function closeHands(scene: THREE.Object3D, hands: readonly Side[], shape: Shape 
   };
 }
 
-/** Where a closed hand holds a handle, in its hand bone's frame: a point on the handle's axis, and the axis toward the thumb. */
-export function held(side: Side): { point: THREE.Vector3; axis: THREE.Vector3 } {
-  const { point, axis } = grips.handle[side];
+/** Where a closed hand holds a handle (or one shaped otherwise, what it holds), in its hand bone's frame: a point on the handle's axis, and the axis toward the thumb. */
+export function held(side: Side, shape: Shape = "handle"): { point: THREE.Vector3; axis: THREE.Vector3 } {
+  const { point, axis } = grips[shape][side];
   return { point: new THREE.Vector3().fromArray(point), axis: new THREE.Vector3().fromArray(axis).normalize() };
 }
 
@@ -57,12 +57,12 @@ export function placeInHand(g: THREE.Object3D, side: Side, roll = 0): void {
 }
 
 /** Both hands' grips in the world, for what is drawn from one hand to the other each frame. */
-export function gripPoints(scene: THREE.Object3D): ((left: THREE.Vector3, right: THREE.Vector3) => void) | null {
+export function gripPoints(scene: THREE.Object3D, shape?: Shape): ((left: THREE.Vector3, right: THREE.Vector3) => void) | null {
   const left = scene.getObjectByName("mixamorigLeftHand");
   const right = scene.getObjectByName("mixamorigRightHand");
   if (!left || !right) return null;
-  const inLeft = held("Left").point;
-  const inRight = held("Right").point;
+  const inLeft = held("Left", shape).point;
+  const inRight = held("Right", shape).point;
   return (l, r) => {
     scene.updateMatrixWorld(true);
     left.localToWorld(l.copy(inLeft));
@@ -98,6 +98,8 @@ const ROLL_FADE = [(8 * Math.PI) / 180, (35 * Math.PI) / 180];
  */
 type Lie = { from: number; to: number; slack: number; bend: number };
 const ROPE_LIE: Lie = { from: (42 * Math.PI) / 180, to: (88 * Math.PI) / 180, slack: Math.PI, bend: (25 * Math.PI) / 180 };
+/** A barbell, held squarer across the palm. */
+const BARBELL_LIE: Lie = { from: (70 * Math.PI) / 180, to: (118 * Math.PI) / 180, slack: (20 * Math.PI) / 180, bend: WRIST_BEND };
 const BAR_LIE: Lie = { from: (68 * Math.PI) / 180, to: (104 * Math.PI) / 180, slack: (20 * Math.PI) / 180, bend: WRIST_BEND };
 
 /** One arm, moved to put its hand's grip on a line. */
@@ -111,10 +113,11 @@ class Arm {
   constructor(
     scene: THREE.Object3D,
     readonly side: Side,
+    shape?: Shape,
   ) {
     this.bones = ["Arm", "ForeArm", "Hand"].map((b) => scene.getObjectByName(`mixamorig${side}${b}`)!);
     this.clip = this.bones.map((b) => b.quaternion.clone());
-    ({ point: this.point, axis: this.axis } = held(side));
+    ({ point: this.point, axis: this.axis } = held(side, shape));
   }
 
   /** Which way round the hand takes its line, the thumb along it (1) or against it (-1): settled by `lean` over the whole movement. */
@@ -225,11 +228,15 @@ function heldBy(exercise: Exercise): { hands: Side[]; shape?: Shape; line?: "bet
   const { props, scenery, anchor } = exercise;
   const both: Side[] = ["Left", "Right"];
   if (scenery?.kind === "wall" && scenery.holds) return { hands: scenery.holds.some((h) => h.part === "palm") ? [] : both, line: "holds" };
+  if (exercise.crossed) return { hands: both, shape: "draped" }; // the clip lays them on the bar
   if (props === "dumbbell") return { hands: ["Right"] };
   if (props === "dumbbells" || props === "skis" || props === "xc-skis") return { hands: both };
   if (props === "racket" || props === "paddle") return { hands: both, line: "racket" };
-  if (props === "barbell" || props === "kayak-paddle" || props === "wheel") return { hands: both, line: "between" };
+  if (props === "barbell") return { hands: both, shape: "bar", line: "between" };
+  if (props === "kayak-paddle" || props === "wheel") return { hands: both, line: "between" };
+  if (props === "sup-paddle" || props === "canoe-paddle" || props === "oars" || props === "water-skis" || props === "wakeboard" || props === "sail") return { hands: both }; // the clip puts them on it
   if (props === "kettlebell") return { hands: both, line: "shared" };
+  if (props === "goblet") return { hands: both, shape: "cup" };
   if (props === "ball") return { hands: both, shape: "sloper" };
   if (scenery?.kind === "cable") {
     if (scenery.handlebar) return { hands: both, line: "fixed" };
@@ -281,7 +288,7 @@ export function holdEquipment(scene: THREE.Object3D, exercise: Exercise): Hold {
   const { hands, line, shape } = heldBy(exercise);
   const open = closeHands(scene, hands, shape);
   const climb = exercise.scenery?.kind === "wall" ? exercise.scenery.holds : undefined;
-  const arms = line && line !== "holds" ? hands.map((s) => new Arm(scene, s)) : [];
+  const arms = line && line !== "holds" ? hands.map((s) => new Arm(scene, s, shape)) : [];
   const [left, right] = arms;
   const L = new THREE.Vector3();
   const R = new THREE.Vector3();
@@ -381,7 +388,7 @@ export function holdEquipment(scene: THREE.Object3D, exercise: Exercise): Hold {
         right.hold(l, mid.addScaledVector(l.dir, -half));
         return;
       }
-      const lie = line === "rope" ? ROPE_LIE : exercise.props === "barbell" || cable?.attachment === "bar" ? BAR_LIE : undefined;
+      const lie = line === "rope" ? ROPE_LIE : exercise.props === "barbell" ? BARBELL_LIE : cable?.attachment === "bar" ? BAR_LIE : undefined;
       left.hold(l, nearest(l, L), 1, lie);
       right.hold(r, nearest(r, R), 1, lie);
     },

@@ -84,6 +84,8 @@ tools/blender/optimise.sh tools/blender/out/figure-mixamo.glb public/models/figu
 tools/myo/.venv/bin/python tools/blender/knee_bones.py
 # ... and the toe bones, which tools/myo/toe_clip.py bends
 tools/myo/.venv/bin/python tools/blender/toe_bones.py
+# ... and the shoulder blades, which go with the shoulder bones (and tools/myo/gym_clip.py turns)
+tools/myo/.venv/bin/python tools/blender/blade_bones.py
 
 # per exercise: a Mixamo FBX, copied bone for bone ...
 blender --background --python convert_clip.py -- out/mixamo-rig.json out/clips/bodyweight-squat.glb --fbx "../mocap/in/Air Squat.fbx" --name "Air Squat"

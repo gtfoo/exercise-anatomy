@@ -38,7 +38,7 @@ import { frontLever } from "./front-lever";
 import { foamRolling } from "./foam-rolling";
 import { standingLegRaise } from "./standing-leg-raise";
 import { warrior1, warrior2, halfMoon, scalePose, headstand, pigeonPose, downwardDog, cobraPose, childsPose } from "./yoga-more";
-import { quadStretch, calfStretch, hamstringStretch } from "./stretches";
+import { quadStretch, calfStretch, hamstringStretch, butterflyStretch, figureFourStretch, kneeToChest, supineTwist, shoulderStretch, tricepsStretch, chestStretch, sideBendStretch, neckStretch, forwardFold, straddleStretch, wristStretch } from "./stretches";
 import { deadlift, romanianDeadlift, benchPress, overheadPress, barbellRow, hipThrust } from "./weights-more";
 import { gluteBridge, hangingLegRaise, hollowHold } from "./core-more";
 import { sunSalutation } from "./sun-salutation";
@@ -49,6 +49,7 @@ import { copenhagenPlank } from "./copenhagen-plank";
 import { catCow } from "./cat-cow";
 import { tennisForehand, tennisBackhand, tennisServe, pickleballForehand, pickleballBackhand, pickleballServe } from "./racket-sports";
 import { kayaking } from "./kayaking";
+import { sup, canoeing, rowing, waterSkiing, wakeboarding, windsurfing, surfTurns, surfPaddling, surfPopUp, kayakBackPaddle } from "./water-sports";
 import { parallelTurns, snowplough, crossCountryClassic, skiTuck } from "./skiing";
 import { snowboardTurns, ollie, heelsideSlip } from "./snowboarding";
 import { cableRow, latPulldown, tricepsPushdown, cableCrossover, facePull, pallofPress, cableCurl, straightArmPulldown, cableLateralRaise, gluteKickback, woodchop } from "./cable";
@@ -149,6 +150,18 @@ export const exercises: readonly Exercise[] = [
   quadStretch,
   calfStretch,
   hamstringStretch,
+  butterflyStretch,
+  figureFourStretch,
+  kneeToChest,
+  supineTwist,
+  shoulderStretch,
+  tricepsStretch,
+  chestStretch,
+  sideBendStretch,
+  neckStretch,
+  forwardFold,
+  straddleStretch,
+  wristStretch,
   // Later additions; the switcher sorts by name
   deadlift,
   romanianDeadlift,
@@ -177,6 +190,16 @@ export const exercises: readonly Exercise[] = [
   pickleballBackhand,
   pickleballServe,
   kayaking,
+  sup,
+  canoeing,
+  rowing,
+  waterSkiing,
+  wakeboarding,
+  windsurfing,
+  surfTurns,
+  surfPaddling,
+  surfPopUp,
+  kayakBackPaddle,
   cableRow,
   latPulldown,
   tricepsPushdown,

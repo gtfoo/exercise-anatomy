@@ -70,9 +70,10 @@ TARGETS = {
     "posterior-deltoid": ["Scapular spinal part of deltoid muscle"],
     "middle-deltoid": ["Acromial part of deltoid muscle"],
     "anterior-deltoid": ["Clavicular part of deltoid muscle"],
-    "upper-trapezius": ["Descending part of trapezius muscle"],
+    # the atlas has these two the wrong way round: what it calls ascending is the part up to the neck and skull
+    "upper-trapezius": ["Ascending part of trapezius muscle"],
     "supraspinatus": ["Supraspinatus muscle"],
-    "lower-trapezius": ["Ascending part of trapezius muscle"],
+    "lower-trapezius": ["Descending part of trapezius muscle"],
     "middle-trapezius": ["Transverse part of trapezius muscle"],
     "rhomboids": ["Rhomboid major muscle", "Rhomboid minor muscle"],
     # Named 2026-11-22 (owner: "do we have tensor fasciae latae?"): until then CONTEXT_EXCLUDE's "fascia" caught its

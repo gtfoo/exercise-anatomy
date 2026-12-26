@@ -14,7 +14,8 @@ The shapes in SHAPES hold no handle: a palm flat on a surface, and a climber's h
 edge is met by the pads of the fingers, all on one line, each finger's joints as near the shape's own angles as that
 allows. Theirs have in `design` and for each hand also `into`, the way the fingertips point, and `press`, the way the pads
 press; their `point` is where the pads press (on a flat hand the floor under the wrist, in a pinch the middle of the hold,
-on a sloper the middle of the ball).
+on a sloper the middle of the ball, on a hand draped over a bar the bar's axis,
+on a cupped one the middle of the dumbbell's end its lower edge lies in).
 
 A closed hand is one pose whatever the arm does, so no clip carries it: a captured clip's own fingers, which close
 on nothing in particular, are replaced too.
@@ -29,7 +30,8 @@ from measure_torso import HERE, RIG, read_skinned
 
 # handle radius (m), its slant across the palm (degrees, toward the fingers on the thumb's side) and its tilt out of
 # the palm there (the hand is cupped: held flat across it, a handle met the little finger too early to be wrapped)
-GRIPS = {"handle": (0.016, 26.0, 16.0)}
+# a barbell is held squarer: at a handle's slant even arms hanging straight bent the wrists 41 degrees to the side
+GRIPS = {"handle": (0.016, 26.0, 16.0), "bar": (0.016, 8.0, 12.0)}
 # knuckle, middle and end joint (degrees; below zero, bent back), and where the thumb goes
 SHAPES = {
     "flat": None,
@@ -39,10 +41,14 @@ SHAPES = {
     "undercling": ((12, 20, 12), "aside"),
     "pinch": ((48, 28, 14), "against"),
     "sloper": None,
+    "draped": None,
+    "cup": None,
 }
 PINCH = 0.045  # how thick
 LINE = 0.8  # how much of the fingertips' own slant an edge is met at
 BALL = 0.115  # a sloper's radius
+BAR = 0.014  # a barbell's, under a hand laid over it
+HEAD, TILT, ROLL = (0.075, 0.045), 35.0, 40.0  # a dumbbell's end, radius and height, held in two hands; how far each points out from upright, and then ahead
 OUT = os.path.join(HERE, "..", "..", "src", "lib", "grips.json")
 FINGERS = ("Index", "Middle", "Ring", "Pinky")
 FLEX_MAX = (90.0, 110.0, 75.0)  # knuckle, middle joint, end joint
@@ -322,7 +328,7 @@ def shape(hand, name):
         into = into if into[1] < 0 else -into
         point = press * off
         note = "wrist %.3f above it" % off
-    elif name == "sloper":
+    elif name in ("sloper", "draped"):  # a hand laid over a bar is as open as one on a ball
         front = palm[(palm[:, 1] < -0.06) & (palm[:, 1] > -0.09)]
         top = float(front[:, 2].max()) - PALM_GIVES
         point = np.array([float(J["Middle1"][0]), -0.07, top + BALL])
@@ -333,6 +339,29 @@ def shape(hand, name):
             return sum(min(g, 0) ** 2 / 0.0005 ** 2 for g in gaps) + (max(gaps[2] - GAP, 0) / 0.004) ** 2 + hand.clear(*t, segments(flex))
         th, fun = hand.fit_thumb(cost)
         into, press = np.array([0, -1.0, 0]), np.array([0, 0, 1.0])
+        if name == "draped":
+            point = np.array([point[0], -0.082, top + BAR + 0.007])  # clear of the nerves and tendons in the palm
+    elif name == "cup":
+        # the end's lower edge across the roots of the fingers, which go up its side and over the top
+        a = math.radians(TILT)
+        ahead = turn((0, 0, 1), -math.radians(ROLL))
+        up, inward = ahead @ np.array([0, -math.cos(a), math.sin(a)]), ahead @ np.array([0, math.sin(a), math.cos(a)])
+        front = palm[(palm[:, 1] < -0.06) & (palm[:, 1] > -0.085)]
+        edge = np.array([float(J["Middle1"][0]), -0.072, float(front[:, 2].max()) - PALM_GIVES])
+        r, h = HEAD
+        point = edge + inward * r + up * h / 2
+        def depth(P):
+            v = P - point
+            y = v @ up
+            out = np.stack([np.linalg.norm(v - np.outer(y, up), axis=1) - r, np.abs(y) - h / 2], 1)
+            return np.where(out.max(1) < 0, out.max(1), np.linalg.norm(np.maximum(out, 0), axis=1))
+        flex = rest_on(depth, np.array([25.0, 45.0, 35.0]))
+        def cost(t):
+            gaps = [float(depth(P).min()) for P in hand.skin(t[0], "Thumb")]
+            return sum(min(g, 0) ** 2 / 0.0005 ** 2 for g in gaps) + (max(gaps[2] - GAP, 0) / 0.004) ** 2 + hand.clear(*t, segments(flex))
+        th, fun = hand.fit_thumb(cost)
+        into, press = np.array([0, -1.0, 0]), np.array([0, 0, 1.0])
+        note = "gaps %s mm" % [round(1000 * float(depth(P).min())) for f in FINGERS for P in hand.skin(hand.finger(f, flex[f])[0], f)]
     else:
         (want, thumb) = SHAPES[name]
         want = np.array(want, float)
