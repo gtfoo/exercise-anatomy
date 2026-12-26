@@ -221,6 +221,9 @@ def tread(c, slug):
             if low[k] < NEAR[0] and p[k] > 0 and slug not in HANGS:  # coming down or leaving, never through the floor
                 rows[k] = np.maximum(rows[k], bend(foot, R, T, floor, p[k], slope[k][2], 0.0))
         rows = ease(rows, 0.5 * c.wide)
+        for k in range(n):  # what easing took off a foot that leaves or lands fast
+            if low[k] < NEAR[0] and p[k] > 0 and slug not in HANGS:
+                rows[k] = np.maximum(rows[k], bend(foot, after[k][0][foot.i], after[k][1][foot.i], floor, p[k], slope[k][2], 0.0))
         for i, t in enumerate(foot.toes):
             name = fig.names[t]
             q = np.empty((n, 4))

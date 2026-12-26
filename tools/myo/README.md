@@ -178,8 +178,9 @@ the body down with it (`BEARS`), and in a plank the feet stand a little further 
 
 `gym` in `designed_clip.py` poses the free weights and the leg machines: hips, trunk,
 feet, and each arm by the way its bones point or by the handle it holds. After
-`convert_clip.py` and `floor_clip.py`, the shrug needs `gym_clip.py` (it lifts the
-collarbones, which a design cannot) and the one-arm row needs `palm_clip.py`. The seats,
+`convert_clip.py` and `floor_clip.py`, the shrug, back squat and good morning need
+`gym_clip.py <slug>` (it lifts the collarbones or draws them back, which a design cannot;
+its angles and `BLADES` in the design are the same) and the one-arm row needs `palm_clip.py`. The seats,
 grips and slopes of the leg machines are written twice, there and in
 `src/lib/exercises/gym.ts`; keep them the same.
 

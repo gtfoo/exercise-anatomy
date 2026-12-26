@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { exercises, grouped, routeFor } from "@/lib/exercises";
 import type { Exercise } from "@/lib/exercises/types";
 import { findExercises, type Found } from "@/lib/search";
@@ -136,6 +136,30 @@ function Row({ id, found, marked, here, link, onOpened, large }: { id: string; f
   );
 }
 
+/** Where each exercise list was left. Every page draws its own, which would start from the top again. */
+const left: Record<string, number> = {};
+
+/**
+ * An exercise list that stays where it was from one page to the next (owner, 2026-12-26: "it's always jumping to the
+ * top"). Only when the exercise shown is out of sight there (come to by the search, a link or the back button) does it
+ * move, to have it in the middle. `shown` is false while the list itself is not on the screen.
+ */
+export function useKeptPlace(id: string, shown: boolean) {
+  const list = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = list.current;
+    if (!shown || !el?.clientHeight) return;
+    el.scrollTop = left[id] ?? 0;
+    const here = el.querySelector('[aria-current="page"]')?.getBoundingClientRect();
+    const box = el.getBoundingClientRect();
+    if (here && (here.bottom <= box.top || here.top >= box.bottom)) el.scrollTop += here.top - box.top - (box.height - here.height) / 2;
+  }, [id, shown]);
+  const onScroll = () => {
+    if (shown && list.current) left[id] = list.current.scrollTop;
+  };
+  return { list, onScroll };
+}
+
 /**
  * Phones: a button that looks like the field, and behind it a full-screen sheet with the field at the top, where the
  * keyboard cannot cover it, and every exercise under its category until something is typed. A <dialog>, so the focus stays
@@ -144,14 +168,14 @@ function Row({ id, found, marked, here, link, onOpened, large }: { id: string; f
 export function ExercisePicker({ exercise }: { exercise: Exercise }) {
   const sheet = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  const list = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const search = useExerciseSearch();
+  const { list, onScroll } = useKeptPlace("sheet", open && !search.found);
   const close = () => sheet.current?.close();
   useEffect(() => {
     if (!search.query) return;
     list.current?.scrollTo({ top: 0 });
-  }, [search.query]);
+  }, [search.query, list]);
   // turned to a wide screen, or the window drawn wider: the list beside the figure takes over
   useEffect(() => {
     const wide = window.matchMedia("(min-width: 48rem)");
@@ -189,7 +213,7 @@ export function ExercisePicker({ exercise }: { exercise: Exercise }) {
             Close
           </button>
         </div>
-        <div ref={list} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <div ref={list} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-[max(1rem,env(safe-area-inset-bottom))]">
           {search.found ? (
             <div className="pt-1">
               <SearchResults search={search} id="sheet" current={exercise} onOpened={close} large />

@@ -6,14 +6,24 @@ letter and a one-line task strands the *why*.
 
 ## Open
 
+- [x] **The small flaws, the muscle-up, and a list that keeps its place.** Done
+      2026-12-26. The shoulder blades are drawn back under the bar in the back
+      squat and the good morning (`gym_clip.py`), so the arms and wrists stay in
+      range; the skull-crusher's elbows open a little; the jump squat's feet no
+      longer dip into the floor and the lunging foot lifts before it travels.
+      The muscle-up is redesigned from where the bar lies against the body: the
+      legs come forward and the chest rolls over the bar, where the body had
+      swung out behind it. The exercise list, beside the figure and on a phone,
+      stays where it was left from one page to the next. Left: the bar presses
+      1.4 cm into the soft of the palm under a back bar, not seen from outside.
+      `from: owner, 2026-12-26 · "fix the small flaws" · "muscle up seems quite unnatural during the lean over phase" · "can i remain on the same spot at the left panel?"`
 - [x] **The common exercises the site lacked.** Done 2026-12-26, twenty,
       designed (`gym` in `tools/myo/designed_clip.py`, pages in
       `src/lib/exercises/staples.ts`): crunch, Russian twist (with a ball, a new
       prop), dead bug, bird dog, superman, mountain climber; goblet squat, jump
       squat, side lunge, reverse lunge, step-up, wall sit; sumo deadlift, good
       morning, lying triceps extension, seated dumbbell shoulder press, front
-      raise; bench dip, inverted row, high knees. Known limit: the good
-      morning's arms turn out as the back squat's do. Not done, next in line:
+      raise; bench dip, inverted row, high knees. Not done, next in line:
       walking and running (better captured than designed), hip abduction and
       adduction machines, seated calf raise, preacher curl, upright row,
       farmer's carry, bear crawl, rowing machine, skipping rope, battle ropes,
@@ -38,9 +48,7 @@ letter and a one-line task strands the *why*.
       shrug, calf raise, dumbbell fly, incline dumbbell press, rear delt fly,
       one-arm row, back squat, front squat, Bulgarian split squat, chin-up, leg
       extension, seated leg curl, leg press. New scenery: a bench with a back, a
-      step and the leg machines (`src/components/leg-machine.ts`). Known limits
-      of the figure: its shoulder blades do not draw back, so the back squat's
-      arms turn out about 6 degrees more than the check allows.
+      step and the leg machines (`src/components/leg-machine.ts`).
       `from: owner, 2026-12-24 · "start with the missing gym exercises"`
 
 - [ ] **Climbing category.** The owner's list has about 36 techniques, no
