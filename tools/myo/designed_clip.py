@@ -420,13 +420,14 @@ def front_lever_sample(t):
 # back and forth over the roller; the roller stays, the left leg does the
 # pushing. Scene.tsx draws the roller from these constants.
 ROLLER_R = 0.075
-ROLL_TRAVEL = 0.08
+ROLL_TRAVEL = 0.065
+ROLL_LEAN = 46
 
 
 def foam_roll_sample(t):
     q = all_ident()
     shift = ROLL_TRAVEL * math.sin(2 * math.pi * t)  # back and forth over the roller
-    lean = rx(-51 * DEG)  # leant back on the hands, until straight arms reach the floor
+    lean = rx(-ROLL_LEAN * DEG)  # leant back on the hands, no further than shoulders go
     tip = q_axis([0, 0, 1], 5 * DEG)  # tipped onto the right buttock
     trunk = qmul(tip, lean)
     hip_mid = np.array([0.0, 2 * ROLLER_R + 0.06, shift])
@@ -448,7 +449,7 @@ def foam_roll_sample(t):
     q["foot.R"] = q["shin.R"]
     for S, side in (("L", "l"), ("R", "r")):
         shoulder = shoulder_from(pelvis_pos, trunk, side)
-        hand = np.array([shoulder[0] * 1.15, 0.055, shoulder[2] - shift + 0.02])  # planted on the floor behind: the body rolls, they stay
+        hand = np.array([shoulder[0] * 1.1, 0.055, shoulder[2] - shift + (0.03 if S == "L" else 0.10)])  # planted on the floor behind: the body rolls, they stay
         q["upper_arm." + S], q["forearm." + S] = reach(shoulder, hand, [0.8 if S == "L" else -0.8, 0.0, -0.6], S)
         q["hand." + S] = q["fingers." + S] = flat_palm(50 if S == "L" else -50)  # flat, the fingers ahead and out
     return {"root": [round(float(v), 4) for v in root], "q": q}
@@ -558,28 +559,33 @@ def headstand_arms(out):
 
 
 HEADSTAND_ELBOW, HEADSTAND_WRIST, HEADSTAND_CLASP = (0.213, 0.06, -0.065), (0.06, 0.055, 0.13), 50  # the left arm's; the hand turned in
-HEADSTAND_TOES = (-1.10, -0.76)  # the balls of the feet, kneeling and walked in
+HEADSTAND_TOES = (-1.10, -0.70)  # the balls of the feet, kneeling and walked in
+
+
+def headstand_feet(out, at):
+    """The legs on their toes while the feet walk in, `at` 0 kneeling to 1 walked in: the left foot first."""
+    q = out["q"]
+    hip = rig["hip.l"] * [0, 1, 1] + out["root"] + (q_rot(q["pelvis"], (rig["hip.l"] - rig["pelvis"]) * [0, 1, 1]) - (rig["hip.l"] - rig["pelvis"]) * [0, 1, 1])
+    for S, a, b in (("L", 0.08, 0.38), ("R", 0.38, 0.68)):
+        u = min(max((at - a) / (b - a), 0.0), 1.0)
+        pitch = (90 - 45 * smooth(u)) * DEG
+        ball = np.array([0.0, rig["toe.l"][1] + 0.07 * math.sin(math.pi * u), HEADSTAND_TOES[0] + (HEADSTAND_TOES[1] - HEADSTAND_TOES[0]) * smooth(u)])
+        thigh, shin, _ = two_link(hip, ball - rot_x(pitch, FOOT), L_THIGH, L_SHIN, bend_forward=True)
+        q["thigh." + S], q["shin." + S], q["foot." + S] = rx(thigh), rx(shin), rx(pitch)
+    return out
 
 
 def headstand_sample(t):
     kneel = headstand_stage(106, 24, 66, False)  # kneeling, head down, shins along the floor
-    pike = headstand_stage(150, 25, 20, False)  # hips up over the shoulders, on the toes
+    low = headstand_stage(119, 25, 50, False)  # the hips no higher than the legs reach until both feet are in
+    pike = headstand_feet(headstand_stage(142, 25, 20, False), 1.0)  # hips up over the shoulders, on the toes
     tuck = headstand_stage(172, 45, 125, True)  # knees drawn in, the hips bent 127 degrees (215 until 2026-12-24)
     full = headstand_stage(180, 180, 0, True)
-    out = sequence([(0, kneel), (0.01, kneel), (0.15, pike), (0.17, pike), (0.29, tuck), (0.4, full), (0.72, full), (0.81, tuck), (0.89, pike), (0.90, pike), (0.99, kneel), (1, kneel)], t)
+    out = sequence([(0, kneel), (0.01, kneel), (0.10, low), (0.16, pike), (0.17, pike), (0.28, tuck), (0.41, full), (0.69, full), (0.80, tuck), (0.875, pike), (0.885, pike), (0.925, low), (0.99, kneel), (1, kneel)], t)
     # The feet walk in, one after the other, while the hips come up over the shoulders; and walk out again.
-    at = t / 0.15 if t < 0.5 else (1 - t) / 0.10
+    at = t / 0.16 if t < 0.5 else (1 - t) / 0.115
     if at < 1:
-        q = out["q"]
-        hip = rig["hip.l"] * [0, 1, 1] + out["root"] + (q_rot(q["pelvis"], (rig["hip.l"] - rig["pelvis"]) * [0, 1, 1]) - (rig["hip.l"] - rig["pelvis"]) * [0, 1, 1])
-        for S, a, b in (("L", 0.12, 0.42), ("R", 0.42, 0.72)):
-            f = smooth(min(max((at - a) / (b - a), 0.0), 1.0))
-            pitch = (90 - 45 * f) * DEG
-            ball = np.array([0.0, rig["toe.l"][1] + 0.05 * math.sin(math.pi * f), HEADSTAND_TOES[0] + (HEADSTAND_TOES[1] - HEADSTAND_TOES[0]) * f])
-            thigh, shin, _ = two_link(hip, ball - rot_x(pitch, FOOT), L_THIGH, L_SHIN, bend_forward=True)
-            w = smooth(min((1 - at) / 0.12, 1.0))
-            for b_, v in (("thigh.", thigh), ("shin.", shin), ("foot.", pitch)):
-                q[b_ + S] = q_slerp(q[b_ + S], rx(v), w)
+        headstand_feet(out, at)
     return headstand_arms(out)
 
 
@@ -4890,14 +4896,14 @@ CLIMBER_HAND, CLIMBER_TOE = 0.60, -0.64  # the shoulders over the hands and the 
 
 def mountain_climber_side(u):
     """Mountain climber: from a high plank the right knee driven to the chest and the foot sent back."""
-    f = swell_over(u, 0.04, 0.96)
+    f = swell_over(u, 0.07, 0.93)
     sh = np.array([0.0, 0.575, CLIMBER_HAND])
     hip_y = 0.485 + 0.05 * f
     a = math.acos((sh[1] - hip_y) / L_TRUNK)
     hips = (0.0, hip_y, sh[2] - L_TRUNK * math.sin(a))
     back = toe_foot(-0.09, 0.032, CLIMBER_TOE, 78)
     drawn = np.array([-0.11, 0.21, hips[2] - 0.10])
-    ankle = np.array(back["ankle"]) + (drawn - np.array(back["ankle"])) * f + np.array([0, 0.08 * swell_over(u, 0.0, 0.5) + 0.08 * swell_over(u, 0.5, 1.0), 0])
+    ankle = np.array(back["ankle"]) + (drawn - np.array(back["ankle"])) * f + np.array([0, 0.08 * swell_over(u, 0.0, 0.5) ** 0.7 + 0.08 * swell_over(u, 0.5, 1.0) ** 0.7, 0])
     hand = lambda m: dict(palm=(m * 0.19, FLOOR_HAND - 0.01, CLIMBER_HAND), elbow=(m * 0.5, 0, -1))
     d = math.degrees(a)
     return gym(hips, d, {"R": dict(ankle=tuple(ankle), knee=(-0.12, -0.35, 1.0), pitch=78 + 32 * f), "L": dict(toe_foot(0.09, 0.032, CLIMBER_TOE, 78), knee=(0, -1, 0.3))},
@@ -4907,7 +4913,8 @@ def mountain_climber_side(u):
 def side_lunge_sample(t):
     """Side lunge: a long step out to the right, the hips sat back over that foot with the left leg straight, and pushed back up to standing."""
     k = lambda *v: splined(list(zip((0, 0.12, 0.25, 0.46, 0.52, 0.72, 0.87, 1), v)), t)
-    foot = (k(-0.11, -0.40, -0.78, -0.78, -0.78, -0.78, -0.42, -0.11), GYM_FEET[1] + 0.11 * swell_over(t, 0.0, 0.26) ** 0.6 + 0.10 * swell_over(t, 0.70, 1.0) ** 0.6, GYM_FEET[2])
+    out = smooth(min(max((t - 0.035) / 0.19, 0.0), 1.0)) - smooth(min(max((t - 0.735) / 0.23, 0.0), 1.0))  # up first, then across
+    foot = (-0.11 - 0.67 * out, GYM_FEET[1] + 0.11 * swell_over(t, 0.0, 0.26) ** 0.6 + 0.10 * swell_over(t, 0.70, 1.0) ** 0.6, GYM_FEET[2])
     f = k(0, 0.10, 0.45, 1, 1, 0.45, 0.10, 0)
     x = k(0, -0.12, -0.41, -0.585, -0.585, -0.41, -0.12, 0)
     hips = [x, 0.0, -0.01 - 0.13 * f]
@@ -4924,7 +4931,7 @@ def reverse_lunge_side(u):
     """Reverse lunge: the right foot stepped back onto its ball, the hips lowered until the left thigh is nearly level, and back up to standing."""
     k = lambda *v: splined(list(zip((0, 0.12, 0.26, 0.46, 0.52, 0.74, 0.88, 1), v)), u)
     ball = -0.03 + TOE_JOINTS[2]
-    z = k(ball, -0.25, -0.70, -0.70, -0.70, -0.70, -0.25, ball)
+    z = ball + (-0.70 - ball) * (smooth(min(max((u - 0.03) / 0.21, 0.0), 1.0)) - smooth(min(max((u - 0.76) / 0.21, 0.0), 1.0)))  # up first, then back
     up = 0.10 * swell_over(u, 0.0, 0.27) ** 0.6 + 0.10 * swell_over(u, 0.73, 1.0) ** 0.6
     pitch = k(0, 34, 52, 66, 66, 52, 34, 0)
     hips = (0.0, k(GYM_HIP - 0.008, 0.815, 0.70, 0.505, 0.505, 0.70, 0.815, GYM_HIP - 0.008), k(-0.01, -0.06, -0.25, -0.37, -0.37, -0.25, -0.06, -0.01))

@@ -6,6 +6,18 @@ letter and a one-line task strands the *why*.
 
 ## Open
 
+- [x] **The flaws left over.** Done 2026-12-26. The stepping foot of the side
+      and reverse lunge and of the mountain climber goes up before it goes
+      along; the snatch and the overhead squat no longer hold the bar further
+      behind the head than a shoulder allows (`upright_clip.py`); foam rolling
+      sits up more, the hands nearer the hips; the headstand's feet walk in
+      without skating or the knees snapping straight. Left: the front squat's
+      elbows are low, since a closed fist round the bar allows no more (it takes
+      a grip on the fingertips, or crossed arms); the snatch's wide grip bends
+      the wrists 14 degrees too far sideways in the pull; the pigeon's foot
+      touches the thigh for a moment on the way out; the undercling's elbow is 4
+      degrees out.
+      `from: owner, 2026-12-26 · "then work on the flaws"`
 - [x] **The small flaws, the muscle-up, and a list that keeps its place.** Done
       2026-12-26. The shoulder blades are drawn back under the bar in the back
       squat and the good morning (`gym_clip.py`), so the arms and wrists stay in
