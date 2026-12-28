@@ -196,6 +196,13 @@ its angles and `BLADES` in the design are the same) and the one-arm row needs `p
 grips and slopes of the leg machines are written twice, there and in
 `src/lib/exercises/gym.ts`; keep them the same.
 
+`SKILLS` there holds the calisthenics and gymnastics. `bar_pull` hangs a body from
+the shoulders down, `on_hands` stands it on its palms, `ring_at` says how high a ring
+hangs once it is drawn aside. A ring turns freely, so the ring muscle-up lays it
+square across the forearm each frame; keep the shoulders 14 cm or more from the ring
+as they pass it, or the elbow flips. `RINGS`, `FLAG_POLE` and `NORDIC_BAR` are also
+in `src/lib/exercises/skills.ts` and `bars.ts`: change both.
+
 The twenty of 2026-12-26 (`src/lib/exercises/staples.ts`) use it too. After
 `floor_clip.py`: the bird dog, mountain climber and bench dip need
 `palm_clip.py`; then the mountain climber, reverse lunge, jump squat and high

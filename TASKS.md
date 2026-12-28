@@ -6,6 +6,22 @@ letter and a one-line task strands the *why*.
 
 ## Open
 
+- [x] **Calisthenics, gymnastics, the rings and the bar.** Done 2026-12-28, 35
+      pages, all designed (`SKILLS` in `designed_clip.py`), all curves by role.
+      `skills.ts`: back lever, skin the cat, toes to bar, archer pull-up and
+      push-up, handstand push-up, pseudo planche and Hindu push-ups, Nordic
+      curl, shrimp squat, elbow lever, human flag, ring dip, iron cross, press
+      to handstand, cartwheel, forward roll, back tuck, giant swing, front
+      split. `bars.ts`: wide-grip, L-sit, commando and kipping pull-ups,
+      hanging knee raise, tuck front lever row, hanging windshield wipers,
+      straight-bar dip, back hip circle; on the rings the pull-up, muscle-up,
+      L-sit, push-up, fly and row. Rings, pole, ankle bar and end-on bar are in
+      `skill-gear.ts`. Two new categories; muscle-up, planche, front lever,
+      L-sit, handstand, dragon flag and pistol squat moved into Calisthenics.
+      The eagle pose's wrists are inside their range. Named but not made: sissy
+      squat, tuck jump, V-sit, typewriter pull-up, bridge kickover, back
+      handspring, kip.
+      `from: owner, 2026-12-28 · "fix the eagle pose, then more calisthenic and gymastic movements" · "let's add more rings and bar exercises"`
 - [x] **The review's small notes.** Done 2026-12-28. Every row not marked accurate
       was read again against the site's data. The iliopsoas joined the front
       lever and dragon flag; Warrior I shows its back rectus femoris on stretch;

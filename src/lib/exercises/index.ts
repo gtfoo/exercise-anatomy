@@ -62,6 +62,8 @@ import { crunch, russianTwist, deadBug, birdDog, superman, mountainClimber, side
 import { dumbbellBenchPress, closeGripBenchPress, arnoldPress, uprightRow, preacherCurl, pecDeck, hipAbduction, hipAdduction, seatedCalfRaise, backExtension, donkeyKick, reverseCrunch, thruster, diamondPushUp, widePushUp, inclinePushUp, declinePushUp, clappingPushUp, walking, running, farmersCarry, bearCrawl, skippingRope, boxJump, rowingMachine, upwardDog, camelPose, bowPose, eaglePose, dancerPose, happyBaby } from "./thirty";
 import { skiErg, sledPush, sledPull, burpeeBroadJump, sandbagLunge, wallBall } from "./hyrox";
 import { ropeClimb, monkeyBars, balanceBeam, jacobsLadder } from "./obstacles";
+import { backLever, skinTheCat, toesToBar, archerPullUp, ringDip, ironCross, giantSwing, handstandPushUp, pressToHandstand, elbowLever, humanFlag, archerPushUp, pseudoPlanchePushUp, hinduPushUp, nordicCurl, shrimpSquat, cartwheel, forwardRoll, backTuck, frontSplit } from "./skills";
+import { wideGripPullUp, lSitPullUp, commandoPullUp, kippingPullUp, frontLeverRow, ringPullUp, ringRow, ringMuscleUp, straightBarDip, backHipCircle, hangingKneeRaise, hangingWindshieldWipers, ringLSit, ringPushUp, ringFly } from "./bars";
 import { CATEGORIES } from "./types";
 
 /** Display order within a category. Routes are `/` for the atlas and `/<slug>` for the rest. */
@@ -305,6 +307,41 @@ export const exercises: readonly Exercise[] = [
   monkeyBars,
   balanceBeam,
   jacobsLadder,
+  backLever,
+  skinTheCat,
+  toesToBar,
+  archerPullUp,
+  ringDip,
+  ironCross,
+  giantSwing,
+  handstandPushUp,
+  pressToHandstand,
+  elbowLever,
+  humanFlag,
+  archerPushUp,
+  pseudoPlanchePushUp,
+  hinduPushUp,
+  nordicCurl,
+  shrimpSquat,
+  cartwheel,
+  forwardRoll,
+  backTuck,
+  frontSplit,
+  wideGripPullUp,
+  lSitPullUp,
+  commandoPullUp,
+  kippingPullUp,
+  frontLeverRow,
+  ringPullUp,
+  ringRow,
+  ringMuscleUp,
+  straightBarDip,
+  backHipCircle,
+  hangingKneeRaise,
+  hangingWindshieldWipers,
+  ringLSit,
+  ringPushUp,
+  ringFly,
 ];
 
 /** The switcher's groups, categories and exercises both in alphabetical order (owner, 2026-09-13). */

@@ -18,7 +18,7 @@ const FOLD_LONG = t([0, 0.05], [0.1, 0.5], [0.16, 0.9], [0.24, 0.6], [0.32, 0.2]
 
 export const handstand: Exercise = {
   slug: "handstand",
-  category: "Push and pull",
+  category: "Calisthenics",
   name: "Handstand",
   durationMs: 7000,
   anchor: "free",

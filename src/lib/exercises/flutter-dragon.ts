@@ -47,7 +47,7 @@ const LOWER = t([0, 0.45], [0.3, 0.75], [0.6, 1], [0.7, 1], [0.85, 0.85], [1, 0.
 
 export const dragonFlag: Exercise = {
   slug: "dragon-flag",
-  category: "Core",
+  category: "Calisthenics",
   name: "Dragon flag",
   durationMs: 4000,
   anchor: "free",

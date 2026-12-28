@@ -36,7 +36,7 @@ export type MuscleActivation = {
 export type Phase = { name: string; t0: number; t1: number };
 
 /** Switcher groups, in display order. */
-export const CATEGORIES = ["Atlas", "Legs and hips", "Push and pull", "Climbing", "Weights", "Cable machine", "Core", "Cardio", "Racket sports", "Swimming", "Water sports", "Snow sports", "Yoga", "Stretches"] as const;
+export const CATEGORIES = ["Atlas", "Legs and hips", "Push and pull", "Calisthenics", "Gymnastics", "Climbing", "Weights", "Cable machine", "Core", "Cardio", "Racket sports", "Swimming", "Water sports", "Snow sports", "Yoga", "Stretches"] as const;
 export type ExerciseCategory = (typeof CATEGORIES)[number];
 
 import type { MotionClip, MotionClip3D } from "@/lib/kinematics/types";
@@ -117,6 +117,13 @@ export type Exercise = {
      * it are `every` metres apart, and `travel` is how far it has gone by at each time, in all a whole number of them.
      */
     | { kind: "track"; gear: "rope" | "rungs" | "beam" | "ladder"; every: number; travel: readonly (readonly [t: number, gone: number])[] }
+    /**
+     * What a calisthenics or gymnastics skill is done on (src/components/skill-gear.ts), to designed_clip.py's measures:
+     * rings hung from `top`, wherever the hands have them; an upright pole at (x, z); or a padded bar over the ankles at (y, z).
+     */
+    | { kind: "apparatus"; gear: "rings"; top: number }
+    | { kind: "apparatus"; gear: "pole"; at: readonly [x: number, z: number]; height: number } | { kind: "apparatus"; gear: "bar"; height: number }
+    | { kind: "apparatus"; gear: "ankle-bar"; at: readonly [y: number, z: number] }
     /** Two yoga blocks on edge under the hands, `height` tall (designed_clip.py's BLOCK_H), at x = +-spacing and z. */
     | { kind: "blocks"; height: number; spacing: number; z: number }
     /** A wall behind the figure, its face at z (designed_clip.py's wall_angel_geometry), the slab behind it. */

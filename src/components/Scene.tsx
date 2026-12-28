@@ -382,7 +382,7 @@ function Scenery({ scenery }: { scenery: NonNullable<Exercise["scenery"]> }) {
       </group>
     );
   }
-  if (scenery.kind === "leg-machine" || scenery.kind === "gym-machine" || scenery.kind === "track") return null; // moved by the legs: NativeFigure draws it
+  if (scenery.kind === "leg-machine" || scenery.kind === "gym-machine" || scenery.kind === "track" || scenery.kind === "apparatus") return null; // moved by the legs: NativeFigure draws it
   if (scenery.kind === "step")
     return (
       <mesh material={plaster} position={[0, scenery.height / 2, scenery.back + scenery.depth / 2]}>

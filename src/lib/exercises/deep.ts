@@ -47,6 +47,17 @@ const DEEP: Record<string, readonly Add[]> = {
   "bicycle-crunch": [flexes(1, "prime-mover", LIFTS + " Holds both legs off the floor and draws each knee in.")],
   "dead-bug": [flexes(1, "prime-mover", "Holds the legs up from the floor, and slows each as it is lowered.")],
   "flutter-kicks": [flexes(1, "prime-mover", LIFTS + " Holds the legs off the floor and lifts each in turn.")],
+  "toes-to-bar": [flexes(1, "prime-mover", LIFTS)],
+  "skin-the-cat": [flexes(1, "synergist", "Draws the knees in to the chest to turn over.")],
+  "back-lever": [flexes(1, "synergist", "Draws the knees in to turn over under the rings.")],
+  "giant-swing": [flexes(1, "prime-mover", "Kicks the legs ahead through the bottom of the swing.")],
+  "forward-roll": [flexes(1, "prime-mover", "Keeps the thighs folded to the chest.")],
+  "back-tuck": [flexes(1, "prime-mover", "Pulls the knees up to the chest: the tuck that makes the body turn fast.")],
+  "hanging-knee-raise": [flexes(1.1, "prime-mover", "Lifts the thighs, most of all once they pass level.")],
+  "l-sit-pull-up": [flexes(1, "prime-mover", "Holds the straight legs level.")],
+  "ring-l-sit": [flexes(1, "prime-mover", "Holds the straight legs level.")],
+  "kipping-pull-up": [flexes(1, "synergist", "Swings the legs ahead into the hollow.")],
+  "hanging-windshield-wipers": [flexes(1, "synergist", "Holds the straight legs up.")],
   "hanging-leg-raise": [flexes(1, "prime-mover", LIFTS)],
   "hollow-hold": [flexes(1, "prime-mover", "Holds the legs up off the floor; it also pulls the lower back into an arch, which is what the abdominals hold down.")],
   "sit-up": [flexes(1, "prime-mover", "Once the abdominals have curled the trunk, tips it and the pelvis up over the thighs.")],
@@ -79,6 +90,8 @@ const DEEP: Record<string, readonly Add[]> = {
   ],
   running: [legs(PSOAS, "synergist", "Drives the thigh forward after the toe leaves the ground.", RUNS), arch("soleus", 0.7)],
   // the front of the hip opened
+  "front-split": [opened(1.1, "Right: the main stretch of the back leg, the thigh taken far behind the hip.")],
+  "hindu-push-up": [opened(1, "Lengthened as the hips open under the lifted chest.")],
   "low-lunge": [opened(1, "Right: the main stretch of the pose, the thigh taken behind the hip as the pelvis sinks.")],
   "pigeon-pose": [
     opened(1.1, "Right: lengthened over the leg stretched out behind."),
@@ -99,6 +112,8 @@ const DEEP: Record<string, readonly Add[]> = {
     () => inTree("tibialis-posterior", 0.55, 0.1, "stabiliser", "Left: holds up the arch of the standing foot and balances the ankle from the inside."),
   ],
   // the side of the waist
+  "human-flag": [like("quadratus-lumborum", "external-obliques", 0.9, "prime-mover", "Left: from the lowest rib to the pelvis beside the spine, on the upper side: holds the hips up level.")],
+  cartwheel: [like("quadratus-lumborum", "external-obliques", 0.75, "synergist", "Beside the spine from the lowest rib to the pelvis: helps tip the trunk to the side and bring it up.")],
   "side-plank": [like("quadratus-lumborum", "external-obliques", 0.85, "prime-mover", "Left: runs from the lowest rib to the pelvis beside the spine, and holds the hips up off the floor.", 0.8)],
   "copenhagen-plank": [like("quadratus-lumborum", "external-obliques", 0.8, "synergist", "Beside the spine from the lowest rib to the pelvis: holds the waist level on the lower side.")],
   "side-bend-stretch": [lengthened("quadratus-lumborum", "external-obliques", 1, "Right: from the lowest rib to the pelvis beside the spine; lengthened as the trunk leans away.")],
@@ -108,6 +123,7 @@ const DEEP: Record<string, readonly Add[]> = {
   // the arch of the foot
   "balance-beam": [arch("fibularis", 0.95, "prime-mover", "Corrects the tilt of the standing foot from the inside, turn about with the fibularis on the outside, and holds up the arch.")],
   "calf-raise": [arch("soleus", 0.6, "synergist", "Helps point the foot, and turns the heel in to lock the arch at the top.")],
+  "shrimp-squat": [arch("fibularis", 0.95)],
   "eagle-pose": [arch("fibularis", 0.95)],
   "half-moon": [arch("fibularis", 0.95)],
 };

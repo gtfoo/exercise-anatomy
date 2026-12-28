@@ -279,6 +279,7 @@ function heldBy(exercise: Exercise): { hands: Side[]; shape?: Shapes; line?: "be
     if (scenery.attachment === "rope") return { hands: both, line: "rope" };
   }
   if (scenery?.kind === "track") return { hands: scenery.gear === "beam" ? [] : both, shape: scenery.gear === "rope" ? "handle" : "bar" }; // the clip takes the hands to it
+  if (scenery?.kind === "apparatus") return { hands: scenery.gear === "ankle-bar" ? [] : both, shape: "bar" }; // and to these
   if (scenery?.kind === "gym-machine") {
     if (scenery.moves === "pec" || scenery.moves === "ski" || scenery.moves === "sled-pull") return { hands: both }; // what they hold goes where the hands do
     if (scenery.moves === "calf" || scenery.moves === "row") return { hands: both, shape: "bar", line: "between" };

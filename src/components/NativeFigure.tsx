@@ -16,6 +16,7 @@ import { attachOars, attachPaddle, attachSail, attachTow, boardGeometry } from "
 import { attachGymMachine, attachRope } from "./gym-machine";
 import { attachLane, attachSandbag, attachWallBall } from "./hyrox-gear";
 import { attachTrack } from "./track-gear";
+import { attachApparatus } from "./skill-gear";
 import { attachLegMachine } from "./leg-machine";
 import { kneecaps } from "./kneecap";
 import { veil } from "./veil";
@@ -966,7 +967,7 @@ export default function NativeFigure({ exercise }: { exercise: Exercise }) {
                   : exercise.scenery?.kind === "leg-machine"
                     ? attachLegMachine(scene, exercise.scenery)
                     : undefined;
-    const machine = exercise.scenery?.kind === "gym-machine" ? attachGymMachine(scene, exercise.scenery, now) : exercise.scenery?.kind === "track" ? attachTrack(scene, exercise.scenery, now) : undefined; // beside a barbell, on a preacher bench
+    const machine = exercise.scenery?.kind === "gym-machine" ? attachGymMachine(scene, exercise.scenery, now) : exercise.scenery?.kind === "track" ? attachTrack(scene, exercise.scenery, now) : exercise.scenery?.kind === "apparatus" ? attachApparatus(scene, exercise.scenery) : undefined; // beside a barbell, on a preacher bench
     const lane = exercise.lane && attachLane(scene, exercise.lane, now);
     const holds = wall?.holds && holdsGroup.current ? placeHolds(holdsGroup.current, wall.holds, wall.front) : () => {};
     live.current = {

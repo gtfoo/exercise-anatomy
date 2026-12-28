@@ -27,7 +27,7 @@ const side = (l: CurvePoint[], r: CurvePoint[]) => ({ curve: l, right: r });
 
 export const pistolSquat: Exercise = {
   slug: "pistol-squat",
-  category: "Legs and hips",
+  category: "Calisthenics",
   name: "Pistol squat",
   durationMs: 4030, // the captured pair of reps at their real tempo
   anchor: "free",

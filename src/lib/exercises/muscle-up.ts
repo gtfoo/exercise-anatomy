@@ -18,7 +18,7 @@ const LATS_LONG = t([0, 0.9], [0.15, 0.4], [0.24, 0.05], [0.82, 0.05], [0.92, 0.
 
 export const muscleUp: Exercise = {
   slug: "muscle-up",
-  category: "Push and pull",
+  category: "Calisthenics",
   name: "Muscle-up",
   durationMs: 5000,
   anchor: "hands",

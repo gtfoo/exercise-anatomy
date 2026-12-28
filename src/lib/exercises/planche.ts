@@ -17,7 +17,7 @@ const LATS_LONG = t([0, 0.05], [0.22, 0.4], [0.42, 0.7], [0.68, 0.7], [0.85, 0.4
 
 export const planche: Exercise = {
   slug: "planche",
-  category: "Push and pull",
+  category: "Calisthenics",
   name: "Planche",
   durationMs: 7000,
   anchor: "free",

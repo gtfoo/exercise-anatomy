@@ -16,7 +16,7 @@ const BRACE = t([0, 0.4], [0.42, 0.7], [0.62, 0.7], [1, 0.4]);
 
 export const lSit: Exercise = {
   slug: "l-sit",
-  category: "Core",
+  category: "Calisthenics",
   name: "L-sit",
   durationMs: 4000,
   anchor: "bars",
