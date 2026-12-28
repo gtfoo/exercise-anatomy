@@ -142,7 +142,7 @@ function connective(e: Exercise): Pick<Exercise, "ligaments" | "tendons"> {
 const scaled = (c: readonly CurvePoint[] | undefined, k: number): CurvePoint[] | undefined => c?.map(([x, v]) => [x, v * k] as CurvePoint);
 
 /** Where it helps lift the thigh rather than steady the hip: the hip-flexion moves without a gluteus medius. */
-const TFL_FLEXION = new Set(["cycling", "flutter-kicks", "hanging-leg-raise", "straight-leg-raise", "straight-leg-hold", "v-up", "bicycle-crunch", "l-sit", "boat-pose", "hollow-hold", "sprint", "toes-to-bar", "l-sit-pull-up", "ring-l-sit"]);
+const TFL_FLEXION = new Set(["cycling", "flutter-kicks", "hanging-leg-raise", "straight-leg-raise", "straight-leg-hold", "v-up", "bicycle-crunch", "l-sit", "boat-pose", "hollow-hold", "sprint", "toes-to-bar", "l-sit-pull-up", "ring-l-sit", "v-sit", "kip"]);
 
 /** Where the gluteus medius works at turning the thigh out or beside a hip driven straight, which this muscle works against. */
 const NO_TFL = new Set(["clamshell", "butterfly-stretch", "figure-four-stretch", "glute-bridge", "hip-thrust", "bridge-pose", "sumo-deadlift", "donkey-kick", "glute-kickback"]);

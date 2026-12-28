@@ -6,6 +6,16 @@ letter and a one-line task strands the *why*.
 
 ## Open
 
+- [x] **The seven left out, and the small flaws before them.** Done 2026-12-28.
+      `seven.ts`: sissy squat, V-sit, typewriter pull-up (Calisthenics); kip,
+      bridge kickover, back handspring (Gymnastics); tuck jump (Cardio). All
+      designed, all curves by role. The bridge kickover and back handspring
+      travel backward, so their floor moves the other way. Mended: the forward
+      roll's hands leave the floor by the outside with the forearm turning
+      evenly; the pseudo planche's hands point back toward the feet; wrists in
+      the cartwheel, human flag, archer push-up, Nordic curl, wide-grip and
+      kipping pull-ups.
+      `from: owner, 2026-12-28 · "then work on the small flaws still there then the exercises you mention"`
 - [x] **Calisthenics, gymnastics, the rings and the bar.** Done 2026-12-28, 35
       pages, all designed (`SKILLS` in `designed_clip.py`), all curves by role.
       `skills.ts`: back lever, skin the cat, toes to bar, archer pull-up and
@@ -18,9 +28,8 @@ letter and a one-line task strands the *why*.
       L-sit, push-up, fly and row. Rings, pole, ankle bar and end-on bar are in
       `skill-gear.ts`. Two new categories; muscle-up, planche, front lever,
       L-sit, handstand, dragon flag and pistol squat moved into Calisthenics.
-      The eagle pose's wrists are inside their range. Named but not made: sissy
-      squat, tuck jump, V-sit, typewriter pull-up, bridge kickover, back
-      handspring, kip.
+      The eagle pose's wrists are inside their range. Seven named and
+      not made then are the entry above.
       `from: owner, 2026-12-28 · "fix the eagle pose, then more calisthenic and gymastic movements" · "let's add more rings and bar exercises"`
 - [x] **The review's small notes.** Done 2026-12-28. Every row not marked accurate
       was read again against the site's data. The iliopsoas joined the front

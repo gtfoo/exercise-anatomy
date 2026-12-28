@@ -364,7 +364,7 @@ export const pseudoPlanchePushUp = lift("pseudo-planche-push-up", "Pseudo planch
   ...three("Arms", PRIME, scaled(PUSHES, 0.9), "Straightens the elbows."),
   m("serratus-anterior", "Shoulders", PRIME, scaled(PUSHES, 0.9), "Pushes the shoulder blades apart, and holds the lean at the top."),
   m("coracobrachialis", "Shoulders", HELP, scaled(PUSHES, 0.65), "Helps hold the arm against the lean."),
-  m("biceps-brachii", "Arms", HOLD, scaled(PUSHES, 0.5), "Guards the elbows, the hands turned out."),
+  m("biceps-brachii", "Arms", HOLD, scaled(PUSHES, 0.5), "Guards the elbows, the fingers pointing back toward the feet."),
   ...palms(scaled(PUSHES, 0.75)),
   ...planked(PLANKED),
 ], bare);

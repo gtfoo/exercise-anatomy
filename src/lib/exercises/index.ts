@@ -64,6 +64,7 @@ import { skiErg, sledPush, sledPull, burpeeBroadJump, sandbagLunge, wallBall } f
 import { ropeClimb, monkeyBars, balanceBeam, jacobsLadder } from "./obstacles";
 import { backLever, skinTheCat, toesToBar, archerPullUp, ringDip, ironCross, giantSwing, handstandPushUp, pressToHandstand, elbowLever, humanFlag, archerPushUp, pseudoPlanchePushUp, hinduPushUp, nordicCurl, shrimpSquat, cartwheel, forwardRoll, backTuck, frontSplit } from "./skills";
 import { wideGripPullUp, lSitPullUp, commandoPullUp, kippingPullUp, frontLeverRow, ringPullUp, ringRow, ringMuscleUp, straightBarDip, backHipCircle, hangingKneeRaise, hangingWindshieldWipers, ringLSit, ringPushUp, ringFly } from "./bars";
+import { sissySquat, tuckJump, vSit, typewriterPullUp, kip, bridgeKickover, backHandspring } from "./seven";
 import { CATEGORIES } from "./types";
 
 /** Display order within a category. Routes are `/` for the atlas and `/<slug>` for the rest. */
@@ -342,6 +343,13 @@ export const exercises: readonly Exercise[] = [
   ringLSit,
   ringPushUp,
   ringFly,
+  sissySquat,
+  tuckJump,
+  vSit,
+  typewriterPullUp,
+  kip,
+  bridgeKickover,
+  backHandspring,
 ];
 
 /** The switcher's groups, categories and exercises both in alphabetical order (owner, 2026-09-13). */

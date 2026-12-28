@@ -203,6 +203,13 @@ square across the forearm each frame; keep the shoulders 14 cm or more from the 
 as they pass it, or the elbow flips. `RINGS`, `FLAG_POLE` and `NORDIC_BAR` are also
 in `src/lib/exercises/skills.ts` and `bars.ts`: change both.
 
+`over_backward` there goes from the feet to the hands to the feet (bridge kickover, back
+handspring), and `thrown` is a body's flight (back tuck, tuck jump). How far the two
+backward ones have gone (`KICKOVER_GONE`, `SPRING_GONE`) is also in
+`src/lib/exercises/seven.ts`, sampled, and less than nothing: change both. A hand leaving
+the floor turns its forearm evenly; blending joints or hands from one pose to the next
+spins the wrist or drives the elbow through the floor.
+
 The twenty of 2026-12-26 (`src/lib/exercises/staples.ts`) use it too. After
 `floor_clip.py`: the bird dog, mountain climber and bench dip need
 `palm_clip.py`; then the mountain climber, reverse lunge, jump squat and high

@@ -6259,14 +6259,14 @@ def archer_push_up_side(u):
     ankle = np.array(toes(1)["ankle"])[1:]
     body = L_TRUNK + L_THIGH + L_SHIN - 0.012
     top = palm + math.sqrt(LOCKED_ARM ** 2 - (wide - 0.173) ** 2)
-    y = top + (0.225 - top) * f
+    y = top + (0.25 - top) * f
     x = -(math.sqrt(LOCKED_ARM ** 2 - (y - palm) ** 2) - (wide - 0.173)) * 0.985
     z = ankle[1] + math.sqrt(body ** 2 - (y - ankle[0]) ** 2 - x ** 2)
     hand_z = ankle[1] + math.sqrt(body ** 2 - (top - ankle[0]) ** 2) - 0.02
     a = math.atan2(math.hypot(z - ankle[1], x), y - ankle[0])
     T = qmul(q_axis([0, 1, 0], math.atan2(x, z - ankle[1])), rx(a))
     hips = np.array([x, y, z]) - q_rot(T, np.array([0.0, L_TRUNK, 0.0]))
-    hand = lambda m, way: dict(palm=(m * wide, palm, hand_z), yaw=m * 33, elbow=way)
+    hand = lambda m, way: dict(palm=(m * wide, palm, hand_z), yaw=m * 30, elbow=way)
     head = qmul(T, rx(-14 * DEG))
     return gym(tuple(hips), T, {"R": toes(-1), "L": toes(1)}, {"R": hand(-1, (-0.5, 0.2, -1.0)), "L": hand(1, (0.3, 0.3, -1.0))}, pelvis=T, neck=qmul(T, rx(-7 * DEG)), head=head)
 
@@ -6301,7 +6301,7 @@ def nordic_curl_sample(t):
     floor = np.array([-0.21, 0.018, 0.85])
     at = chest + (floor - chest) * down
     ahead, up = q_rot(T, np.array([0, 0, 1.0])), q_rot(T, np.array([0, 1.0, 0]))
-    arm = dict(on=tuple(at), press=tuple(ahead * (1 - down) + np.array([0, -1.0, 0]) * down), into=tuple(up * (1 - down) + np.array([0.35, 0, 1.0]) * down), elbow=(-0.55, -0.6, -0.5), at=PALM)
+    arm = dict(on=tuple(at), press=tuple(ahead * (1 - down) + np.array([0, -1.0, 0]) * down), into=tuple(up * (1 - down) + np.array([0.5, 0, 1.0]) * down), elbow=(-0.55, -0.6, -0.5), at=PALM)
     return gym(tuple(hips), a, {"R": dict(angles=(a, 88, 138))}, {"R": arm}, neck=a * 0.96, head=a * 0.86)
 
 
@@ -6352,7 +6352,7 @@ def human_flag_sample(t):
     shoulders = np.array([k(0.29, 0.30, 0.40, 0.49, 0.52), k(1.285, 1.29, 1.26, 1.25, 1.25), k(0.02, 0.0, 0.02, 0.05, 0.06)])
     hips = shoulders - q_rot(T, (rig["shoulder.l"] + rig["shoulder.r"]) / 2 - (rig["hip.l"] + rig["hip.r"]) / 2)
     legs = lambda m: dict(rel=(k(2, 26, 82, 48, 0), k(4, 46, 100, 62, 0), k(0, 10, 50, 58, 58)), spread=k(5, 5, 3, 2, 1))
-    hand = lambda S, y, way, way2: dict(point=(FLAG_POLE[0], y, FLAG_POLE[1]), axis=way2, elbow=way, grip="bar")
+    hand = lambda S, y, way, way2: dict(point=(FLAG_POLE[0], y, FLAG_POLE[1]), axis=way2, elbow=way, grip="bar", slant=12)
     arms = {"R": hand("R", FLAG_HANDS[0], (0.1, -0.9, -0.6), (0, 1, 0)), "L": hand("L", FLAG_HANDS[1], (0.3, 0.8, -0.6), (0, -1, 0))}
     return gym(tuple(hips), T, {"R": legs(-1), "L": legs(1)}, arms, pelvis=P, neck=leaning(0, side * 0.96), head=leaning(0, side * 0.9))
 
@@ -6426,7 +6426,7 @@ def cartwheel_side(u):
         legs[S]["turn"] = q_slerp(qmul(way, rx(POINT * DEG)), q_axis([0, 1, 0], m * 24 * DEG), smooth(planted))
         shoulder = hips + q_rot(T, np.array([m * 0.173, L_TRUNK, 0.0]))
         up = q_rot(T, np.array([m * 0.10, 1.0, 0.03]))
-        spot = np.array([(CART_HANDS if S == "R" else -CART_HANDS), 0.018, -0.05])
+        spot = np.array([(CART_HANDS if S == "R" else -CART_HANDS), 0.018, -0.12])  # the wrists under the shoulders
         hold = {"R": (0.36, 0.56), "L": (0.42, 0.62)}[S]
         press = smooth(min(max((u - hold[0] + 0.13) / 0.13, 0), 1)) * (1 - smooth(min(max((u - hold[1]) / 0.13, 0), 1)))
         free = shoulder + up * 0.61
@@ -6448,12 +6448,36 @@ ROLL_ON = 1.5  # how far a forward roll takes it
 ROLL_GONE = [(0, 0), (0.16, 0.05), (0.30, 0.42), (0.44, 0.86), (0.58, 1.22), (0.72, 1.40), (0.86, 1.49), (1, ROLL_ON)]
 
 
+ROLL_LOWER = [(0, 0), (0.36, 0), (0.38, 0.0), (0.4, 0.019), (0.42, 0.025), (0.44, 0.001), (0.46, 0.0), (0.48, 0.038), (0.5, 0.093), (0.52, 0.077), (0.54, 0.069), (0.56, 0.066), (0.6, 0.045), (0.65, 0), (1, 0)]  # what the back was off the floor by, measured on the figure's skin (floor_clip.py)
+ROLL_OUT = np.array([-0.30, 0.09, 0.0])  # how far round the hands and the elbows go
+ON_FLOOR = np.array([-0.4, 0.2, -1.0])  # the way the elbows are with the hands on the floor
+ROLL_LETS_GO = (0.285, 0.43)  # the shoulders on the floor, the hands come off it
+
+
+ROLL_ELBOW_OUT = np.array([-0.4, 0.6, 0.0])
+
+
+def forearm_turned(shoulder, wrist, way, turned):
+    """The right forearm turned this far from full supination (held_arm), as the turn of a hand in line with it."""
+    elbow = two_link_3d(shoulder, wrist, L_UPPER, L_FORE, np.asarray(way, float))
+    f = (wrist - elbow) / np.linalg.norm(wrist - elbow)
+    H = _qmat(aim(f, np.array([0.3, 0.5, 0.8])))
+    return qmul(q_axis(-f, (turned - held_arm(shoulder, wrist, H, way)[1]) * DEG), q_from_matrix(H))
+
+
+def turned_and_bent(shoulder, wrist, H, way):
+    """How far a hand turned H has its forearm turned, and how the wrist is bent."""
+    turned = held_arm(shoulder, wrist, H, way)[1]
+    q = forearm_turned(shoulder, wrist, way, turned)
+    return turned, qmul([-q[0], -q[1], -q[2], q[3]], q_from_matrix(H))
+
+
 def forward_roll_sample(t):
     """A forward roll, kept in view as the floor goes by: down to a crouch, the hands on the floor, the head tucked in and the
     back rolled along from the shoulders to the hips, up over the feet to a crouch, and standing."""
     k = by(t, 0, 0.14, 0.24, 0.32, 0.40, 0.48, 0.57, 0.68, 0.80, 1)
     turn = k(0, 50, 104, 160, 212, 262, 312, 402, 398, 360)
-    y = k(0.846, 0.42, 0.64, 0.67, 0.54, 0.21, 0.145, 0.33, 0.52, 0.846)
+    y = k(0.846, 0.42, 0.64, 0.67, 0.54, 0.21, 0.145, 0.33, 0.52, 0.846) - splined(ROLL_LOWER, t)
     z = k(-0.01, -0.12, 0.04, 0.30, 0.64, 0.93, 1.09, 1.30, 1.37, ROLL_ON - 0.01)
     legs = {}
     hip = np.array([0.0, y, z])
@@ -6473,15 +6497,38 @@ def forward_roll_sample(t):
     T = rx(turn * DEG)
     shoulder = hip + q_rot(T, np.array([-0.173, L_TRUNK, 0.0]))
     ahead, up = q_rot(T, np.array([0, 0, 1.0])), q_rot(T, np.array([0, 1.0, 0]))
-    down = splined([(0, 0), (0.14, 0.9), (0.22, 1), (0.25, 1), (0.31, 0), (1, 0)], t)
+    down = splined([(0, 0), (0.14, 0.9), (0.22, 1), (1, 1)], t)
     a = k(4, 60, 70, 70, 72, 74, 80, 78, 60, 4) * DEG  # the free arm, from hanging along the trunk to ahead of it
-    free = shoulder + 0.55 * (ahead * math.sin(a) - up * math.cos(a)) + np.array([0.02, 0, 0])
-    spot = np.array([-0.21, 0.018, 0.55])
     way = ahead * math.sin(a) - up * math.cos(a)
-    lift_ = math.atan2(-way[1], way[2]) * (1 - down)  # the heel of the hand comes off the floor first, the fingers last
-    arm = dict(on=tuple(free + (spot - free) * down), at=PALM, press=tuple(np.array([1.0 - down, -math.cos(lift_) * down, -math.sin(lift_) * down])),
-               into=(0.0, -math.sin(lift_), math.cos(lift_)), elbow=(-0.8, *(-ahead * 0.6 + up * -0.2)[1:]))
-    f = gym((0.0, y, z), turn, {"R": dict(angles=(thigh / DEG, shin / DEG, foot / DEG))}, {"R": arm}, neck=turn + k(0, 14, 44, 58, 48, 24, 10, -20, -18, 0), head=turn + k(0, 10, 66, 88, 70, 44, 16, -34, -26, 0))
+    free = shoulder + 0.55 * way + np.array([0.02, 0, 0])
+    spot = np.array([-0.21, 0.018, 0.55])
+    legs_ = {"R": dict(angles=(thigh / DEG, shin / DEG, foot / DEG))}
+    neck, head = turn + k(0, 14, 44, 58, 48, 24, 10, -20, -18, 0), turn + k(0, 10, 66, 88, 70, 44, 16, -34, -26, 0)
+    low = k(0, 0, 0, 1, 1, 1, 1, 0.5, 0, 0)  # the elbows behind the arms standing, and under them while it rolls
+    folds = np.array([-0.8, *(-ahead * 0.6 * (1 - low) + up * (-0.2 - 0.5 * low))[1:]])
+
+    def posed(on):
+        """The hands on the floor (1) or free (0)."""
+        lift_ = math.atan2(-way[1], way[2]) * (1 - on)
+        arm = dict(on=tuple(free + (spot - free) * on), at=PALM, press=(1.0 - on, -math.cos(lift_) * on, -math.sin(lift_) * on),
+                   into=(0.0, -math.sin(lift_), math.cos(lift_)), elbow=tuple(folds + (ON_FLOOR - folds) * on))
+        return gym((0.0, y, z), turn, legs_, {"R": arm}, neck=neck, head=head)
+
+    if ROLL_LETS_GO[0] <= t < ROLL_LETS_GO[1]:
+        # off the floor and round the outside of the shoulder to ahead of it, the forearm turning evenly from one end to the other
+        x = smooth((t - ROLL_LETS_GO[0]) / (ROLL_LETS_GO[1] - ROLL_LETS_GO[0]))
+        mix = lambda a, b: np.array(a, float) * (1 - x) + np.array(b, float) * x
+        ends = []
+        for on, way_ in ((1.0, ON_FLOOR), (0.0, folds / np.linalg.norm(folds))):
+            H = _qmat(posed(on)["q"]["hand.R"])
+            wrist = (spot if on else free) - H @ np.array(PALM)
+            ends.append((wrist, way_, *turned_and_bent(shoulder, wrist, H, way_)))
+        (w0, e0, t0, b0), (w1, e1, t1, b1) = ends
+        wrist, elbow = mix(w0, w1) + math.sin(math.pi * x) * ROLL_OUT, mix(e0, e1) + math.sin(math.pi * x) * ROLL_ELBOW_OUT
+        hand = _qmat(qmul(forearm_turned(shoulder, wrist, elbow, t0 + (t1 - t0) * x), q_slerp(b0, b1, smooth(min(1.0, 2 * x)))))
+        f = gym((0.0, y, z), turn, legs_, {"R": dict(on=tuple(wrist + hand @ np.array(PALM)), at=PALM, press=tuple(hand[:, 2]), into=tuple(-hand[:, 1]), elbow=tuple(elbow))}, neck=neck, head=head)
+    else:
+        f = posed(down if t < ROLL_LETS_GO[0] else 0.0)
     f["root"][2] = round(f["root"][2] - splined(ROLL_GONE, t), 4)
     return f
 
@@ -6522,26 +6569,31 @@ def back_tuck_pose(t):
     return gym((0, 1, 0), turn, {"R": dict(angles=(thigh, shin, foot))}, {"R": arm}, neck=turn + k(0, -6, -22, -10, 0, 14, 0, -4, 0, -10, -4, 0) , head=turn + k(0, -8, -34, -20, -6, 18, -10, -14, -4, -20, -8, 0)), foot
 
 
-def back_tuck_sample(t):
-    """A back tuck: a dip with the arms swung back, a jump straight up with the arms thrown overhead, the knees pulled in and the body turned once over backwards, opened, and landed on bent knees."""
+def thrown(pose, t, off, down, rise):
+    """A jump: `pose` stands on the balls of its feet but between `off` and `down`, when its weight flies as anything thrown does, `rise` high."""
     def stood(t):
-        f, foot = back_tuck_pose(t)
+        f = pose(t)
         q = f["q"]
         at = rig["pelvis"] + np.array(f["root"], float)
         hip = at + q_rot(q["pelvis"], rig["hip.l"] - rig["pelvis"])
         ball = hip + q_rot(q["thigh.L"], rig["knee.l"] - rig["hip.l"]) + q_rot(q["shin.L"], rig["ankle.l"] - rig["knee.l"]) + q_rot(q["foot.L"], TOE_JOINTS)
         f["root"] = np.array(f["root"]) + np.array([0.0, GYM_FEET[1] + TOE_JOINTS[1] - ball[1], GYM_FEET[2] + TOE_JOINTS[2] - ball[2]])
         return f
-    if t <= TUCK_OFF or t >= TUCK_DOWN:
+    if t <= off or t >= down:
         f = stood(t)
     else:
-        f, _ = back_tuck_pose(t)
-        v = (t - TUCK_OFF) / (TUCK_DOWN - TUCK_OFF)
-        a, b = middle_of_weight(stood(TUCK_OFF)), middle_of_weight(stood(TUCK_DOWN))
-        goal = a + (b - a) * v + np.array([4 * TUCK_RISE * v * (1 - v), 0.0])
+        f = pose(t)
+        v = (t - off) / (down - off)
+        a, b = middle_of_weight(stood(off)), middle_of_weight(stood(down))
+        goal = a + (b - a) * v + np.array([4 * rise * v * (1 - v), 0.0])
         f["root"] = np.array(f["root"]) + np.array([0.0, *(goal - middle_of_weight(f))])
     f["root"] = [round(float(v), 4) for v in f["root"]]
     return f
+
+
+def back_tuck_sample(t):
+    """A back tuck: a dip with the arms swung back, a jump straight up with the arms thrown overhead, the knees pulled in and the body turned once over backwards, opened, and landed on bent knees."""
+    return thrown(lambda t: back_tuck_pose(t)[0], t, TUCK_OFF, TUCK_DOWN, TUCK_RISE)
 
 
 GIANT_BAR = 2.75
@@ -6587,7 +6639,7 @@ def front_split():
 
 
 SKILLS = {"back-lever": back_lever_sample, "skin-the-cat": skin_the_cat_sample, "toes-to-bar": toes_to_bar_sample, "archer-pull-up": both_ways(archer_pull_up_side),
-          "handstand-push-up": handstand_push_up_sample, "archer-push-up": both_ways(archer_push_up_side), "pseudo-planche-push-up": push_up(0.235, 0.20, (0.45, 0.1, -1.0), yaw=-125, ahead=-0.21),
+          "handstand-push-up": handstand_push_up_sample, "archer-push-up": both_ways(archer_push_up_side), "pseudo-planche-push-up": push_up(0.25, 0.20, (0.42, 0.1, -1.0), yaw=-176, ahead=-0.25),
           "hindu-push-up": hindu_push_up_sample, "nordic-curl": nordic_curl_sample, "shrimp-squat": shrimp_squat_sample, "elbow-lever": elbow_lever_sample, "human-flag": human_flag_sample,
           "ring-dip": ring_dip_sample, "iron-cross": iron_cross_sample, "press-to-handstand": press_to_handstand_sample, "cartwheel": both_ways(cartwheel_side), "forward-roll": forward_roll_sample,
           "back-tuck": back_tuck_sample, "giant-swing": giant_swing_sample, "front-split": front_split()}
@@ -6612,13 +6664,13 @@ def hung_height(wide):
 
 def wide_pull_up_sample(t):
     """A wide-grip pull-up: the hands well outside the shoulders, the elbows drawn down to the sides until the chin is over the bar, and lowered."""
-    f, wide = rep(t, 0.44, 0.52), 0.355
+    f, wide = rep(t, 0.44, 0.52), 0.325
     low = hung_height(wide)
     y = HANG_BAR - low + (low - 0.175) * f
     trunk = 2 - 14 * f
     leg = -4 - 4 * f
-    arm = dict(point=(-wide, HANG_BAR, 0.0), axis=(1, 0, 0), elbow=(-0.9, -0.8, -0.3), grip="bar")
-    return bar_pull((0, y, -0.02 - 0.10 * f - 0.05 * math.sin(math.pi * f)), trunk, dict(angles=(leg, leg + 16 + 14 * f, 56)), arm, neck=-4 * f, head=-12 * f)
+    arm = dict(point=(-wide, HANG_BAR, 0.0), axis=(1, 0, 0), elbow=(-0.9, -0.8, -0.3), grip="bar", slant=14 * (1 - f))  # hanging, the hands turn a little with the arms' slope
+    return bar_pull((0, y, -0.02 - 0.12 * f - 0.05 * math.sin(math.pi * f)), trunk, dict(angles=(leg, leg + 16 + 14 * f, 56)), arm, neck=-4 * f, head=-12 * f)
 
 
 def l_sit_pull_up_sample(t):
@@ -6653,7 +6705,7 @@ def kipping_pull_up_sample(t):
     trunk = k(4, 20, -20, -26, -14, -12, -16, -6, 4)
     thigh = k(4, 34, -44, -52, -14, -10, -22, -16, 4)
     knee = k(6, 16, 6, 24, 18, 16, 12, 6, 6)
-    way = (k(-0.3, -0.3, -0.7, -0.8, -0.8, -0.8, -0.8, -0.6, -0.3), k(0, 0, -0.6, -0.8, -0.8, -0.8, -0.8, -0.4, 0), k(1, 1, 0.7, 0.5, 0.5, 0.5, 0.5, 0.8, 1))  # the elbows ahead in the arch
+    way = (k(-0.6, -0.6, -0.7, -0.8, -0.8, -0.8, -0.8, -0.7, -0.6), k(0, 0, -0.6, -0.8, -0.8, -0.8, -0.8, -0.4, 0), k(1, 1, 0.7, 0.5, 0.5, 0.5, 0.5, 0.8, 1))  # the elbows ahead in the arch
     arm = dict(point=(-wide, HANG_BAR, 0.0), axis=(1, 0, 0), elbow=way, grip="bar")
     return bar_pull((0, y, z), trunk, dict(angles=(thigh, thigh + knee, thigh + knee + POINT)), arm, neck=trunk * 0.5, head=k(0, 0, -6, -12, -12, -10, -8, -2, 0))
 
@@ -6840,6 +6892,175 @@ SKILLS.update({"wide-grip-pull-up": wide_pull_up_sample, "l-sit-pull-up": l_sit_
                "hanging-knee-raise": hanging_knee_raise_sample, "front-lever-row": front_lever_row_sample, "hanging-windshield-wipers": bar_wipers_sample, "straight-bar-dip": straight_bar_dip_sample,
                "back-hip-circle": back_hip_circle_sample, "ring-pull-up": ring_pull_up_sample, "ring-muscle-up": ring_muscle_up_sample, "ring-l-sit": ring_l_sit_sample, "ring-push-up": ring_push_up_sample,
                "ring-fly": ring_fly_sample, "ring-row": ring_row_sample})
+
+
+# The ones named and left out before (owner, 2026-12-28: "then the exercises you mention").
+def sissy_squat_sample(t):
+    """A sissy squat: up on the balls of the feet, the knees pushed ahead and the trunk and thighs leant back in one line, down until the knees are well bent, and back up."""
+    f = rep(t, 0.46, 0.52)
+    back, pitch = 1 + 43 * f, 1 + 55 * f
+    toes = toe_foot(-0.099, 0.0, GYM_FEET[2] + TOE_JOINTS[2], pitch)
+    ankle = np.array(toes["ankle"])
+    reach_ = (4 + 82 * f) * DEG
+    arm = dict(up=(-0.14, -math.cos(reach_), math.sin(reach_)), fo=(-0.02, -math.cos(reach_ + 0.12), math.sin(reach_ + 0.12)), thumb=(0.25 * f, math.sin(reach_ + 0.12), math.cos(reach_ + 0.12)))
+
+    def at(shin):
+        knee = ankle[1:] + L_SHIN * np.array([math.cos(shin * DEG), math.sin(shin * DEG)])
+        hip = knee + L_THIGH * np.array([math.cos(back * DEG), -math.sin(back * DEG)])
+        return gym((0.0, *hip), -back, {"R": dict(angles=(-back, shin, pitch))}, {"R": arm}, neck=-back * 0.7, head=-back * 0.45)
+    over = GYM_FEET[2] + 0.045 + (TOE_JOINTS[2] - 0.045) * smooth(min(1.0, 2.2 * f))  # the weight, from the middle of the feet to the balls of them
+    return at(level(lambda a: weight_at(at(a)), -5, 85, over))
+
+
+JUMP_OFF, JUMP_DOWN, JUMP_RISE = 0.33, 0.66, 0.42  # as a back tuck's
+
+
+def tuck_jump_pose(t):
+    k = by(t, 0, 0.09, 0.21, JUMP_OFF, 0.41, 0.48, 0.54, 0.61, JUMP_DOWN, 0.77, 0.90, 1)
+    turn = k(2, 12, 36, 2, 8, 14, 12, 6, 8, 34, 12, 2)
+    flex = k(0, 26, 88, -2, 84, 132, 126, 58, 26, 84, 30, 0)
+    knee = k(0, 28, 88, 2, 84, 122, 118, 56, 26, 86, 34, 0)
+    lift_ = k(0, 0, 0, 50, 44, 34, 34, 36, 32, 0, 0, 0)
+    ground = k(1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1)
+    thigh = turn - flex
+    shin = thigh + knee
+    foot = (shin + lift_) * (1 - ground) + lift_ * ground
+    a = k(4, -4, -46, 122, 104, 66, 66, 84, 80, 52, 20, 4)
+    b = a + k(8, 14, 10, 14, 30, 44, 44, 34, 30, 34, 22, 8)
+    way = lambda x, o: tuple(q_rot(rx(turn * DEG), np.array([o, -math.cos(x * DEG), math.sin(x * DEG)])))
+    arm = dict(up=way(a, -0.18), fo=way(b, -0.04), thumb=way(b + 90, 0.0))
+    return gym((0, 1, 0), turn, {"R": dict(angles=(thigh, shin, foot))}, {"R": arm}, neck=turn * 0.6, head=turn * 0.3)
+
+
+def tuck_jump_sample(t):
+    """A tuck jump: a dip with the arms swung back, a jump straight up, the knees pulled to the chest at the top, opened, and landed softly on bent knees."""
+    return thrown(tuck_jump_pose, t, JUMP_OFF, JUMP_DOWN, JUMP_RISE)
+
+
+def v_sit_sample(t):
+    """A V-sit on parallel bars: from a support the straight legs lifted level, and on up in front of the face as the trunk leans back and the hips come forward; held, and lowered the same way."""
+    k = out_and_back(t, 0, 0.05, 0.24, 0.42, held=0.64)
+    trunk, leg = k(2, 2, 4, -24), k(-1, -1, -90, -146)
+
+    def at(ahead):
+        shoulders = np.array([0.0, LSIT_BAR + math.sqrt(0.609 ** 2 - ahead ** 2), ahead])
+        hips = shoulders - q_rot(rx(trunk * DEG), np.array([0.0, L_TRUNK, 0.0]))
+        arm = dict(point=(-0.27, LSIT_BAR, 0.0), axis=(0, 0, 1), elbow=(-0.45, 0.1, -1.0), grip="bar")
+        return gym(tuple(hips), trunk, {"R": dict(angles=(leg, leg, leg + POINT))}, {"R": arm}, neck=trunk * 0.3, head=k(0, 0, 4, 4))
+    return at(level(lambda z: weight_at(at(z)), -0.45, 0.25))
+
+
+TYPE_WIDE, TYPE_SIDE = 0.41, 0.235  # the hands from the middle, and how far the shoulders go to each side
+
+
+def typewriter_pull_up_sample(t):
+    """A typewriter pull-up: pulled up on a wide grip and kept up while the body goes along under the bar to one hand and across to the other, the arm it leaves going out nearly straight; back to the middle, and lowered."""
+    f = by(t, 0, 0.17, 0.83, 1)(0, 1, 1, 0)
+    x = -TYPE_SIDE * by(t, 0, 0.20, 0.35, 0.41, 0.59, 0.65, 0.80, 1)(0, 0, 1, 1, -1, -1, 0, 0)  # to the right first
+    low = hung_height(TYPE_WIDE)
+    y = HANG_BAR - low + (low - 0.215) * f - 0.075 * (x / TYPE_SIDE) ** 2  # lower at the ends, for the arm that goes out
+    T = leaning(-10 * f, 10 * x / TYPE_SIDE)
+    legs = dict(angles=(-6 - 6 * f, 12 + 18 * f, 12 + 18 * f + POINT))
+
+    def arm(m):
+        far, near = max(0.0, -m * x / TYPE_SIDE), max(0.0, m * x / TYPE_SIDE)  # 1 when the body has gone all the way to the other hand, or to this one
+        return dict(point=(m * TYPE_WIDE, HANG_BAR, 0.0), axis=(-m, 0, 0), elbow=(m * (0.9 - 0.45 * near), -0.8 - 0.3 * far, -0.3 + 0.25 * near), grip="bar", slant=12 * (1 - f) + 30 * far)
+    return bar_pull((x, y, -0.03 - 0.09 * f), T, legs, {"R": arm(-1), "L": arm(1)}, neck=leaning(-4 * f, 4 * x / TYPE_SIDE), head=leaning(-10 * f, 0))
+
+
+KIP_T = [0, 0.09, 0.19, 0.28, 0.38, 0.47, 0.57, 0.67, 0.77, 0.87, 1]
+
+
+def kip_sample(t):
+    """A long-hang kip: from a support on the bar the body dropped back under it, folded, and stretched out into a swing ahead;
+    on the way back the feet lifted to the bar, and slid up it to the hips as the straight arms press the shoulders up behind it and over, to the support again."""
+    k = by(t, *KIP_T)
+    a = k(-172, -150, -84, -8, 32, 6, -30, -76, -132, -166, -172) * DEG  # the shoulders round the bar on straight arms: 0 under it, the way back negative
+    trunk = k(4, -12, -72, -66, -30, -44, -70, -78, -18, 16, 4)
+    leg = k(4, -26, -142, -140, -36, -104, -184, -159, -64, 0, 4)
+    long = k(0.613, 0.61, 0.606, 0.612, 0.613, 0.612, 0.61, 0.60, 0.60, 0.608, 0.613)
+    shoulders = np.array([0.0, HANG_BAR - long * math.cos(a), long * math.sin(a)])
+    arm = dict(point=(-0.25, HANG_BAR, 0.0), axis=(1, 0, 0), elbow=(-0.8, 0.6 * math.sin(a), 0.6 * math.cos(a)), grip="bar")
+    return bar_pull(shoulders, trunk, dict(angles=(leg, leg + 3, leg + 3 + POINT)), arm, neck=trunk * 0.8, head=trunk * 0.5)
+
+
+def over_backward(turn, pelvis, hips, legs, a, bend, cock, down, neck, head):
+    """Going over backward from the feet to the hands to the feet. A leg is (thigh, shin and foot free; how far it is planted, its
+    ball's z, its heel's lift); the arms are free, `a` from hanging along the trunk to ahead of it and overhead, their elbows bent by `bend` and their wrists back by `cock` (1, for the floor), or `down` on it."""
+    hip, T = np.array(hips), rx(turn * DEG)
+    whole = 2 * math.pi * round(turn / 360)
+    feet = {}
+    for S, (thigh, shin, foot, on, z, pitch) in legs.items():
+        ankle = np.array([0.0, *np.array(toe_foot(0.0, 0.0, z + TOE_JOINTS[2], pitch)["ankle"])[1:]])
+        th, sh, _ = two_link(hip, ankle, L_THIGH, L_SHIN, bend_forward=True)
+        near = lambda x, y: x + 2 * math.pi * round((y * DEG - x) / (2 * math.pi))
+        mix = lambda free, planted: free + (planted / DEG - free) * on
+        feet[S] = dict(angles=(mix(thigh, near(th, thigh)), mix(shin, near(sh, shin)), mix(foot, near(pitch * DEG, foot))))
+    ahead, up = q_rot(T, np.array([0, 0, 1.0])), q_rot(T, np.array([0, 1.0, 0]))
+    along = lambda x: ahead * math.sin(x * DEG) - up * math.cos(x * DEG)
+    shoulder = hip + q_rot(T, np.array([-0.173, L_TRUNK, 0.0]))
+    way = along(a + bend * 0.5)
+    turned = smooth(min(1.0, max(0.0, a / 130)))
+    free = shoulder + (0.622 - 0.0012 * bend) * along(a + bend * 0.5) + np.array([-0.05, 0, 0])
+    palm = -(ahead * math.cos((a + bend) * DEG) + up * math.sin((a + bend) * DEG)) * turned + np.array([1.0, 0, 0]) * (1 - turned)
+    on = free + (np.array([-0.20, 0.018, 0.06]) - free) * down  # the wrists under the shoulders
+    palm, e, flat = palm / np.linalg.norm(palm), 74 * cock * DEG, smooth(down) ** 2
+    arm = dict(on=tuple(on), at=PALM, press=tuple((palm * math.cos(e) + way * math.sin(e)) * (1 - flat) + np.array([0, -1.0, 0]) * flat),
+               into=tuple((way * math.cos(e) - palm * math.sin(e)) * (1 - flat) + np.array([-0.4, 0, 1.0]) * flat), elbow=tuple(np.array([-0.7, 0, 0]) + along(a - 90) * 0.6))
+    return gym(hips, turn, feet, {"R": arm}, pelvis=pelvis, neck=neck, head=head)
+
+
+KICKOVER = (0.79, -0.35)  # the feet's places before and after, from the hands'
+KICKOVER_GONE = [(0, 0), (0.12, 0), (0.24, -0.12), (0.36, -0.44), (0.48, -0.63), (0.60, -0.83), (0.74, -1.02), (0.88, -1.12), (1, -1.14)]
+
+
+def bridge_kickover_sample(t):
+    """A bridge kickover: from standing the arms reached up and the body arched back until the hands are on the floor behind, one leg
+    kicked over and the other after it through a split handstand, the feet landing one by one, and standing up."""
+    k = by(t, 0, 0.10, 0.22, 0.34, 0.42, 0.50, 0.58, 0.66, 0.74, 0.80, 0.90, 1)
+    turn = k(0, -6, -58, -120, -132, -152, -180, -204, -230, -246, -318, -360)
+    y = k(1.388, 1.382, 1.02, 0.55, 0.555, 0.60, 0.612, 0.612, 0.610, 0.63, 1.17, 1.388)
+    z = KICKOVER[0] * k(1, 0.98, 0.68, 0.09, 0.05, 0.02, 0, 0, 0, 0, 0, 0) + k(0, 0, 0, 0, 0, 0, 0, -0.005, -0.01, -0.02, -0.13, KICKOVER[1] - 0.01)
+    hips = np.array([0.0, y, z]) - q_rot(rx(turn * DEG), np.array([0.0, L_TRUNK, 0.0]))
+    left = (k(-4, -10, -40, -52, -96, -146, -200, -250, -302, -340, -355, -360), k(-4, 6, 10, 0, -60, -128, -192, -236, -272, -320, -350, -360))
+    right = (k(-4, -10, -40, -52, -56, -92, -132, -178, -226, -290, -340, -360), k(-4, 6, 10, 0, -16, -66, -118, -170, -214, -240, -320, -360))
+    on = lambda gone, back: max(1 - smooth(min(max((t - gone) / 0.06, 0), 1)), smooth(min(max((t - back + 0.06) / 0.06, 0), 1)))
+    place = GYM_FEET[2] + (KICKOVER[0] if t < 0.55 else KICKOVER[1])
+    heel = lambda *v: k(*v)
+    legs = {"L": (*left, left[1] + POINT, on(0.35, 0.745), place, heel(0, 0, 6, 10, 20, 20, 48, 48, 46, 20, 0, 0)),
+            "R": (*right, right[1] + POINT, on(0.425, 0.87), place, heel(0, 0, 6, 10, 34, 40, 40, 40, 40, 40, 14, 0))}
+    down = by(t, 0, 0.24, 0.335, 0.80, 0.86, 1)(0, 0, 1, 1, 0, 0)
+    f = over_backward(turn, turn + k(0, 2, 16, 14, 8, 0, 0, 0, 0, 0, 0, 0), hips, legs, k(4, 140, 176, 184, 180, 176, 178, 172, 150, 128, 60, 4), k(8, 14, 6, 4, 4, 4, 4, 4, 4, 6, 14, 8), by(t, 0, 0.12, 0.31, 0.80, 0.89, 1)(0, 0, 1, 1, 0, 0), down,
+                      turn + k(0, -8, -16, -14, -14, -14, -16, -14, -4, 8, 4, 0), turn + k(0, -16, -30, -28, -30, -34, -36, -30, -10, 14, 8, 0))
+    f["root"][2] = round(f["root"][2] - KICKOVER[0] - splined(KICKOVER_GONE, t), 4)
+    return f
+
+
+SPRING = (1.05, -0.60)  # as KICKOVER
+SPRING_GONE = [(0, 0), (0.10, 0), (0.21, -0.20), (0.31, -0.40), (0.41, -0.66), (0.48, -0.86), (0.56, -1.12), (0.64, -1.34), (0.75, -1.56), (0.88, -1.64), (1, -1.65)]
+
+
+def back_handspring_sample(t):
+    """A back handspring: the arms swung down as the body sits back off its balance, thrown up and over as the legs jump, the hands
+    landing behind in an arch, over through a handstand, and the legs snapped down to the feet."""
+    k = by(t, 0, 0.10, 0.21, 0.31, 0.40, 0.475, 0.55, 0.61, 0.65, 0.70, 0.76, 0.87, 1)
+    turn = k(0, -2, 20, -30, -88, -138, -182, -206, -228, -268, -316, -344, -360)
+    y = k(0.846, 0.846, 0.56, 0.79, 0.93, 0.955, 1.11, 1.09, 1.02, 0.84, 0.66, 0.74, 0.846)
+    z = k(1.04, 1.03, 0.78, 0.69, 0.55, 0.37, -0.01, -0.20, -0.36, -0.52, -0.70, -0.66, -0.61)
+    thigh = k(0, -4, -80, -22, -52, -104, -178, -214, -262, -330, -400, -384, -360)
+    shin = k(0, 4, 18, -24, -26, -78, -164, -206, -250, -304, -336, -342, -360)
+    on = max(1 - smooth(min(max((t - 0.315) / 0.05, 0), 1)), smooth(min(max((t - 0.70) / 0.05, 0), 1)))
+    place = GYM_FEET[2] + (SPRING[0] if t < 0.55 else SPRING[1])
+    legs = {"R": (thigh, shin, shin + POINT, on, place, k(0, 0, 0, 42, 40, 40, 40, 40, 40, 34, 24, 0, 0))}
+    down = by(t, 0, 0.40, 0.47, 0.60, 0.65, 1)(0, 0, 1, 1, 0, 0)
+    f = over_backward(turn, turn + k(0, 0, 0, 6, 16, 14, 0, -4, -6, 0, 0, 0, 0), (0.0, y, z), legs, k(4, 80, -26, 156, 186, 182, 178, 172, 168, 146, 104, 50, 4), k(8, 14, 8, 6, 4, 4, 4, 6, 8, 10, 16, 14, 8), by(t, 0, 0.30, 0.45, 0.60, 0.70, 1)(0, 0, 1, 1, 0, 0), down,
+                      turn + k(0, 0, -8, -10, -18, -18, -14, -4, 6, 6, 0, 0, 0), turn + k(0, 0, -16, -20, -36, -38, -34, -14, 8, 10, 2, 0, 0))
+    f["root"][2] = round(f["root"][2] - SPRING[0] - splined(SPRING_GONE, t), 4)
+    return f
+
+
+SKILLS.update({"sissy-squat": sissy_squat_sample, "tuck-jump": tuck_jump_sample, "v-sit": v_sit_sample, "typewriter-pull-up": typewriter_pull_up_sample,
+               "kip": kip_sample, "bridge-kickover": bridge_kickover_sample, "back-handspring": back_handspring_sample})
 
 
 # ---------- water sports ----------
@@ -7064,7 +7285,7 @@ def free_hands(samples):
     return {S: settle_arms._around(np.array(v), 1.8) for S, v in out.items()}  # peeled off the floor, not flicked
 
 
-CLIMB_SAMPLES = {"dyno": 160, "campus": 128}
+CLIMB_SAMPLES = {"dyno": 160, "bridge-kickover": 160, "back-handspring": 160, "campus": 128}
 CLIPS.update({n: (fn, "designed climbing movement, tools/myo/designed_clip.py") for n, fn in CLIMBS.items()})
 CLIPS.update({n: (fn, "designed lift, tools/myo/designed_clip.py") for n, fn in GYM.items()})
 CLIPS.update({n: (fn, "designed skill, tools/myo/designed_clip.py") for n, fn in SKILLS.items()})
