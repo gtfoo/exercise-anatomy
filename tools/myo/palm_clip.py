@@ -25,6 +25,9 @@ FLAT = json.load(open(os.path.join(HERE, "..", "..", "src", "lib", "grips.json")
 TOP = {"scale-pose": 0.133, "one-arm-dumbbell-row": 0.405, "bench-dip": 0.42, "incline-push-up": 0.42}  # what the hands press, if not the floor
 AHEAD = {"shoulder-tap": 0.055}  # hands set down this much further ahead, under the shoulders: the wrists bent back past what they can
 NEAR = (0.02, 0.07)  # a hand this near it is down; this far, in the air
+# Elbows turned out by this many degrees once they bend, about the line from shoulder to hand: with the hands together
+# under the chest the palms go flat only by turning the forearm further than it can.
+OUTWARD = {"diamond-push-up": 22.0}
 BLADE = math.radians(16)  # as far as a shoulder blade is moved
 FACING = (0.55, 0.85)  # how squarely the palm faces it
 
@@ -143,6 +146,14 @@ def lay(fig, slug):
             for _ in range(2):
                 c.carry(k, c.frame(k), S + "Hand", aims[S][k], ends[S][k], axis)
             short[S] = max(short.get(S, 0), 1000 * float(np.linalg.norm(c.frame(k)[1][fig.at[MX(S + "Hand")]] - aims[S][k])))
+
+    def swivel(S, turned):
+        """The arm turned about the line from the shoulder to the hand, the hand staying as it is."""
+        for k in np.flatnonzero(np.abs(turned) > 1e-3):
+            w = c.frame(k)
+            s, f = (w[1][fig.at[b]] for b in LIMBS[S + "Hand"][::2])
+            w = c.turn(k, w, LIMBS[S + "Hand"][0], Rotation.from_rotvec(unit(f - s) * turned[k]))
+            c.turn(k, w, LIMBS[S + "Hand"][2], ends[S][k] * Rotation.from_matrix(w[0][fig.at[LIMBS[S + "Hand"][2]]]).inv())
     # an elbow in the floor, turned up about the line from the shoulder to the hand
     arms = [fig.low(w, ("Arm",))["Arm"] for w in base]
     under = np.maximum(0, np.minimum(arms, -0.004) - np.array([fig.low(c.frame(k), ("Arm",))["Arm"] for k in range(n)]))
@@ -158,12 +169,15 @@ def lay(fig, slug):
             rise = np.array([(Rotation.from_rotvec(line * side * a).apply(r) - r)[1] for a in tries])
             good = np.flatnonzero(rise >= under[k] * 1.3)
             turned[k] = side * tries[good[0] if len(good) else int(np.argmax(rise))]
-        turned = ease(turned)
-        for k in np.flatnonzero(np.abs(turned) > 1e-3):
-            w = c.frame(k)
-            s, f = (w[1][fig.at[b]] for b in LIMBS[S + "Hand"][::2])
-            w = c.turn(k, w, LIMBS[S + "Hand"][0], Rotation.from_rotvec(unit(f - s) * turned[k]))
-            c.turn(k, w, LIMBS[S + "Hand"][2], ends[S][k] * Rotation.from_matrix(w[0][fig.at[LIMBS[S + "Hand"][2]]]).inv())
+        swivel(S, ease(turned))
+    for S in aims if slug in OUTWARD else ():
+        turned = np.zeros(n)
+        for k in range(n):
+            s, e, f = (c.frame(k)[1][fig.at[b]] for b in LIMBS[S + "Hand"])
+            bent = math.degrees(math.acos(np.clip(unit(e - s) @ unit(f - e), -1, 1)))
+            out = np.cross(unit(f - s), e - s)[0] * (1 if S == "Left" else -1)  # which way about the line takes the elbow from the middle
+            turned[k] = math.copysign(math.radians(OUTWARD[slug]), out) * smooth(np.clip((bent - 20) / 50, 0, 1)) * on[S][k]
+        swivel(S, ease(turned))
     if slug in AHEAD:  # an almost straight elbow that bends out of its hinge: the upper arm turned until it does not
         for S, sx in (("Left", 1.0), ("Right", -1.0)):
             arm, rest = fig.at[MX(S + "Arm")], REST[0][fig.at[MX(S + "Arm")]]

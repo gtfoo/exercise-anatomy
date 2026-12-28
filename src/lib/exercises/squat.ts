@@ -1,13 +1,7 @@
 import type { CurvePoint, Exercise } from "./types";
 import type { MotionClip3D } from "@/lib/kinematics/types";
-import { withEstimatedActivation, type EstimatedActivation } from "./estimated";
 import motion from "@/lib/motion/bodyweight-squat.json";
 import motion3d from "@/lib/motion/bodyweight-squat-3d.json";
-// The OpenSim lower-limb estimate. The MyoFullBody whole-body run
-// (src/lib/activation/squat-myofullbody.json) was shown for a day and pulled:
-// it saturated tibialis anterior, the rotator cuff and the elbow flexors in a
-// bodyweight squat and jittered frame to frame. See TASKS.md before using it.
-import estimated from "@/lib/activation/bodyweight-squat.json";
 
 // Curves are qualitative: shape and relative ordering by role, not measured
 // EMG. No muscle here carries a `source`, so the UI shows bands, never numbers.
@@ -19,32 +13,30 @@ import estimated from "@/lib/activation/bodyweight-squat.json";
 
 const scaled = (c: readonly CurvePoint[], k: number): CurvePoint[] => c.map(([x, y]) => [x, y * k] as CurvePoint);
 const KNEE_EXTENSOR: CurvePoint[] = [[0, 0.15], [0.25, 0.45], [0.45, 0.9], [0.55, 1], [0.7, 0.8], [0.85, 0.4], [1, 0.15]];
-const HIP_EXTENSOR: CurvePoint[] = [[0, 0.15], [0.25, 0.35], [0.45, 0.8], [0.55, 1], [0.7, 0.75], [0.85, 0.35], [1, 0.15]];
+// Without a load the hip has only the trunk to lift, so its muscles stay below the vasti; the loaded squats take them higher.
+const HIP_EXTENSOR: CurvePoint[] = [[0, 0.1], [0.25, 0.25], [0.45, 0.55], [0.55, 0.7], [0.7, 0.55], [0.85, 0.25], [1, 0.1]];
 const HAMSTRING: CurvePoint[] = [[0, 0.1], [0.3, 0.3], [0.5, 0.4], [0.7, 0.4], [0.9, 0.2], [1, 0.1]];
 const HIP_STABILISER: CurvePoint[] = [[0, 0.15], [0.3, 0.35], [0.5, 0.45], [0.7, 0.45], [0.9, 0.25], [1, 0.15]];
 const MINOR_ADDUCTOR: CurvePoint[] = [[0, 0.1], [0.3, 0.2], [0.5, 0.3], [0.7, 0.3], [1, 0.1]];
 const TWO_JOINT_CALF: CurvePoint[] = [[0, 0.1], [0.3, 0.2], [0.5, 0.25], [0.7, 0.25], [1, 0.1]];
 const BRACE: CurvePoint[] = [[0, 0.1], [0.5, 0.3], [1, 0.1]];
 
-// The hand-shaped baseline. Every muscle the MyoFullBody estimate covers
-// (tools/myo, run locally) is then overridden; only transversus abdominis,
-// which the model lacks, stays as written. The earlier OpenSim estimate
-// (src/lib/activation/bodyweight-squat.json, lower limb only) is kept as a
-// cross-check.
-const baseline: Exercise = {
+// The page showed an OpenSim estimate of the hip and thigh until 2026-12-28. It gave the vastus medialis half and the
+// intermedius a third of the lateralis's work, the hamstrings next to none, and an ankle that hung on where under the foot
+// the weight was assumed to sit, so the owner chose the curves by role. The estimate is kept in src/lib/activation, not shown.
+export const squat: Exercise = {
   slug: "bodyweight-squat",
   category: "Legs and hips",
   name: "Bodyweight squat",
-  durationMs: 3200, // the estimate analyses the rep at this tempo; keep the two in step
-  // One captured rep (tools/mocap). `motion` (four sagittal angles) feeds the
-  // activation estimate; `motion3d` (per-bone rotations from the same clip)
+  durationMs: 3200, // tools/opensim analyses the rep at this tempo; keep the two in step
+  // One captured rep (tools/mocap). `motion` (four sagittal angles) feeds
+  // tools/opensim; `motion3d` (per-bone rotations from the same clip)
   // drives the figure. Remove both to fall back to the designed joint-angle function.
   motion,
   motion3d: motion3d as unknown as MotionClip3D, // JSON arrays are number[] to TypeScript; the extractor guarantees the shapes
   // What is displayed: the same Mixamo clip, converted onto the rigged figure's own skeleton (tools/blender/convert_clip.py).
   native: { clip: "/models/clips/bodyweight-squat.glb" },
-  disclaimer:
-    "Hip and thigh activation is estimated by musculoskeletal simulation of the captured movement; the trunk and lower leg are shown qualitatively by role. The simulation shares the knee's work among the three vasti by their modelled strength, the lateralis taking most; in people they share it more evenly.",
+  disclaimer: "",
   phases: [
     { name: "descent", t0: 0, t1: 0.42 },
     { name: "bottom", t0: 0.42, t1: 0.58 },
@@ -144,7 +136,7 @@ const baseline: Exercise = {
       group: "Adductors",
       role: "synergist",
       note: "The largest adductor, and a hip extensor from a flexed position — assists increasingly at depth.",
-      curve: [[0, 0.1], [0.3, 0.3], [0.5, 0.7], [0.65, 0.6], [0.85, 0.25], [1, 0.1]],
+      curve: [[0, 0.1], [0.3, 0.25], [0.5, 0.55], [0.65, 0.5], [0.85, 0.2], [1, 0.1]],
     },
     {
       id: "adductor-longus",
@@ -264,10 +256,3 @@ const baseline: Exercise = {
     },
   ],
 };
-
-// The JSON's curves are number[][] to TypeScript; the pipeline guarantees [t, level] pairs.
-// The ankle muscles keep their qualitative curves (2026-12-28). How hard they work depends on where under the foot the
-// body's weight sits, and with no force plate the estimate had to assume it: right under the centre of mass, which put
-// the soleus at 1% and the tibialis anterior at 43% of a squat no one does that way.
-const ASSUMED = ["soleus", "gastrocnemius-medial", "gastrocnemius-lateral", "tibialis-anterior"];
-export const squat: Exercise = withEstimatedActivation(baseline, estimated as unknown as EstimatedActivation, ASSUMED);

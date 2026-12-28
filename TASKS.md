@@ -6,14 +6,13 @@ letter and a one-line task strands the *why*.
 
 ## Open
 
-- [ ] **The bodyweight squat's estimate: keep it?** The OpenSim run gives the
-      vastus medialis half and the intermedius a third of the lateralis's work,
-      which people do not show. Its ankle muscles were a consequence of assuming
-      where the weight sits under the foot (no force plate) and are now drawn
-      qualitatively (`ASSUMED` in `squat.ts`); the hip and thigh stay estimated,
-      and the page says how the vasti are shared. Showing the whole page
-      qualitatively is the owner's to decide.
-      `from: owner, 2026-12-28 · the accuracy review sheet`
+- [x] **The bodyweight squat is qualitative.** Done 2026-12-28. The OpenSim
+      estimate gave the vastus medialis half and the intermedius a third of the
+      lateralis's work and the hamstrings almost none, and its ankle hung on an
+      assumed point under the foot. Every curve is by role now, the hip below
+      the vasti because nothing is carried. The tool and its result stay in the
+      repo, unshown; no page shows an estimate.
+      `from: owner, 2026-12-28 · "go qualitative for bodyweight squat, and the small leftover"`
 - [x] **The accuracy review, five deep muscles, and pointed feet.** Done
       2026-12-28. The review's claims were checked against the clips' own feet,
       hands and trunk: sprint, stairs, cycling, breaststroke, freestyle,
@@ -25,8 +24,8 @@ letter and a one-line task strands the *why*.
       left off where the hip turns out or drives straight (`NO_TFL`). The
       upward dog, camel, bow, dancer and prone surfing had ankles pointed up to
       90 degrees, so the talus stood out below like a heel; none goes past 60
-      now (`eased_ankles`). Left: the backhand's left wrist and the diamond
-      push-up's forearms are 5 degrees past range for a moment.
+      now (`eased_ankles`). The backhand's left wrist and the diamond
+      push-up's forearms, the last past range, were eased the same day.
       `from: owner, 2026-12-28 · "fix the not perfect, also upward dog the feet are facing wrong side"`
 - [x] **Rope climb, monkey bars, balance beam, Jacob's ladder.** Done
       2026-12-26 (`obstacles.ts`, gear in `track-gear.ts`): the figure stays in

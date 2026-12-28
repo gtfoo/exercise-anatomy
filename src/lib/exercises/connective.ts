@@ -110,7 +110,7 @@ const peak = (m: MuscleActivation) => Math.max(...m.curve.map(([, v]) => v), ...
  * when one of its muscles scores WORKED.
  */
 const ROLE_WEIGHT = { "prime-mover": 1, synergist: 0.8, stabiliser: 0.5 } as const;
-const WORKED = 0.4; // at 0.5 the estimated squat lost its hip: its gluteus maximus peaks at 0.42 against a saturated vastus lateralis
+const WORKED = 0.4; // set for the squat's estimate, whose gluteus maximus peaked at 0.42; every page has been read against it since
 
 const list = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
 

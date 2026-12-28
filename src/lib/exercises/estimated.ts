@@ -12,6 +12,8 @@ export type EstimatedActivation = {
 };
 
 /**
+ * Not used by any page now: the squat's estimate was the last one shown (until 2026-12-28; squat.ts says why).
+ *
  * Replace the qualitative curve of every muscle the estimate covers, and mark
  * it as estimated. Muscles the model has no actuator for (the trunk) keep their
  * role-based curve and stay "qualitative" in the UI, and so do those named in

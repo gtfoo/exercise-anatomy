@@ -44,16 +44,18 @@ Every muscle curve is one of:
   shaped to it by hand. No `source`. The panel prints "Qualitative — not
   measured" and never a number.
 - **estimated** — static optimisation on a published musculoskeletal model,
-  from the motion shown: OpenSim (`tools/opensim`, lower limb only) is what
-  the squat displays. MyoFullBody in MuJoCo (`tools/myo`, whole body, 416
-  muscles) runs but is NOT displayed: its first results saturated muscles
+  from the motion shown. NO page shows one now: the bodyweight squat showed
+  OpenSim's (`tools/opensim`, lower limb only) until 2026-12-28, when the owner
+  chose curves by role, because it shared the knee's work among the vasti as
+  people do not and assumed where the weight sits under the foot.
+  MyoFullBody in MuJoCo (`tools/myo`, whole body, 416 muscles) runs but is NOT displayed: its first results saturated muscles
   that cannot be maximal in a bodyweight squat and jittered, and the owner
   saw it at once (2026-09-10). It stays a tool until its curves are credible;
   `TASKS.md` says what that needs. `source.measure` is `estimated-activation`;
   the panel prints "Estimated, not measured" with the citation, and
   `conditions` carries the reserve torques, which say how far the model was
-  from able to do the movement. Muscles no displayed model has (the whole
-  trunk, arms and shoulders today) stay qualitative.
+  from able to do the movement. Muscles a displayed model lacks stay
+  qualitative.
 - **measured** — `%MVIC` from a cited EMG study *with the conditions it was
   measured under*. None yet. Do not add a percentage without both.
 
@@ -84,7 +86,7 @@ skeleton (`convert_clip.py`, one small GLB per exercise in
 retargeting. `tools/mocap/` turns a captured clip into angles or a
 `MotionClip3D` for our rig, which `convert_clip.py` accepts; `tools/myo/`
 estimates whole-body activation (MuJoCo, runs in WSL); `tools/opensim/` is
-the lower-limb estimate the squat displays. All are re-runnable
+the lower-limb estimate the squat displayed. All are re-runnable
 and documented in their own READMEs. This laptop is ARM64: Blender runs from
 the Windows ARM64 build in `C:\Users\gtfoo\tools\blender\`, and OpenSim has
 no ARM64 build at all, so it runs in GitHub Actions (`.github/workflows/
