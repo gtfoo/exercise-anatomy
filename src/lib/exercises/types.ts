@@ -158,6 +158,8 @@ export type Exercise = {
       };
   /** When each hand lets go of what it holds and takes hold again, as shares of the cycle (past 1 it runs on through the loop). */
   lets?: Partial<Record<"Left" | "Right", readonly [from: number, to: number]>>;
+  /** Whether a fixed bar may lie diagonally across the palms, where an arm goes out along it. */
+  aslant?: boolean;
   /** When a thrown ball leaves the hands and is caught, and how high it touches the wall. */
   flight?: { from: number; to: number; top: number };
   /** Lines on the floor `every` metres, going by under a figure that travels but is kept in view: how far it has come at each time of the cycle, in all a whole number of them. */

@@ -107,6 +107,8 @@ const ROPE_LIE: Lie = { from: (42 * Math.PI) / 180, to: (88 * Math.PI) / 180, sl
 /** A barbell, held squarer across the palm. */
 const BARBELL_LIE: Lie = { from: (70 * Math.PI) / 180, to: (118 * Math.PI) / 180, slack: (20 * Math.PI) / 180, bend: WRIST_BEND };
 const BAR_LIE: Lie = { from: (68 * Math.PI) / 180, to: (104 * Math.PI) / 180, slack: (20 * Math.PI) / 180, bend: WRIST_BEND };
+/** A pull-up bar with the arm gone out along it, the body at the other hand. */
+const ASLANT_LIE: Lie = { ...BAR_LIE, slack: (30 * Math.PI) / 180 };
 
 /** The sine of an elbow's bend below which the way it is bent is not to be trusted, and above which it is. */
 const ELBOW_SURE = [0.17, 0.4];
@@ -437,7 +439,7 @@ export function holdEquipment(scene: THREE.Object3D, exercise: Exercise): Hold {
         right.hold(l, mid.addScaledVector(l.dir, -half));
         return;
       }
-      const lie = line === "rope" ? ROPE_LIE : exercise.props === "barbell" ? BARBELL_LIE : cable?.attachment === "bar" ? BAR_LIE : undefined;
+      const lie = line === "rope" ? ROPE_LIE : exercise.props === "barbell" ? BARBELL_LIE : cable?.attachment === "bar" ? BAR_LIE : exercise.aslant ? ASLANT_LIE : undefined;
       left.hold(l, nearest(l, L), 1, lie);
       right.hold(r, nearest(r, R), 1, lie);
     },

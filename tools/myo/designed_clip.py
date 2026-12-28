@@ -6958,7 +6958,7 @@ def typewriter_pull_up_sample(t):
     f = by(t, 0, 0.17, 0.83, 1)(0, 1, 1, 0)
     x = -TYPE_SIDE * by(t, 0, 0.20, 0.35, 0.41, 0.59, 0.65, 0.80, 1)(0, 0, 1, 1, -1, -1, 0, 0)  # to the right first
     low = hung_height(TYPE_WIDE)
-    y = HANG_BAR - low + (low - 0.215) * f - 0.075 * (x / TYPE_SIDE) ** 2  # lower at the ends, for the arm that goes out
+    y = HANG_BAR - low + (low - 0.215) * f - 0.095 * (x / TYPE_SIDE) ** 2  # lower at the ends, for the arm that goes out
     T = leaning(-10 * f, 10 * x / TYPE_SIDE)
     legs = dict(angles=(-6 - 6 * f, 12 + 18 * f, 12 + 18 * f + POINT))
 
@@ -6984,9 +6984,10 @@ def kip_sample(t):
     return bar_pull(shoulders, trunk, dict(angles=(leg, leg + 3, leg + 3 + POINT)), arm, neck=trunk * 0.8, head=trunk * 0.5)
 
 
-def over_backward(turn, pelvis, hips, legs, a, bend, cock, down, neck, head):
+def over_backward(turn, pelvis, hips, legs, a, bend, cock, down, neck, head, spot=(-0.20, 0.06), out=-0.4, elbow=(-0.7, 0.6), late=2.4):
     """Going over backward from the feet to the hands to the feet. A leg is (thigh, shin and foot free; how far it is planted, its
-    ball's z, its heel's lift); the arms are free, `a` from hanging along the trunk to ahead of it and overhead, their elbows bent by `bend` and their wrists back by `cock` (1, for the floor), or `down` on it."""
+    ball's z, its heel's lift); the arms are free, `a` from hanging along the trunk to ahead of it and overhead, their elbows bent by `bend` and their wrists back by `cock` (1, for the floor), or `down` on it, the right one
+    at `spot` with its fingers `out` to the side, flat only `late` in the way down; `elbow`, how far out and how far behind the arm it points."""
     hip, T = np.array(hips), rx(turn * DEG)
     whole = 2 * math.pi * round(turn / 360)
     feet = {}
@@ -7003,35 +7004,35 @@ def over_backward(turn, pelvis, hips, legs, a, bend, cock, down, neck, head):
     turned = smooth(min(1.0, max(0.0, a / 130)))
     free = shoulder + (0.622 - 0.0012 * bend) * along(a + bend * 0.5) + np.array([-0.05, 0, 0])
     palm = -(ahead * math.cos((a + bend) * DEG) + up * math.sin((a + bend) * DEG)) * turned + np.array([1.0, 0, 0]) * (1 - turned)
-    on = free + (np.array([-0.20, 0.018, 0.06]) - free) * down  # the wrists under the shoulders
-    palm, e, flat = palm / np.linalg.norm(palm), 74 * cock * DEG, smooth(down) ** 2
+    on = free + (np.array([spot[0], 0.018, spot[1]]) - free) * down  # the wrists under the shoulders
+    palm, e, flat = palm / np.linalg.norm(palm), 74 * cock * DEG, smooth(down) ** late
     arm = dict(on=tuple(on), at=PALM, press=tuple((palm * math.cos(e) + way * math.sin(e)) * (1 - flat) + np.array([0, -1.0, 0]) * flat),
-               into=tuple((way * math.cos(e) - palm * math.sin(e)) * (1 - flat) + np.array([-0.4, 0, 1.0]) * flat), elbow=tuple(np.array([-0.7, 0, 0]) + along(a - 90) * 0.6))
+               into=tuple((way * math.cos(e) - palm * math.sin(e)) * (1 - flat) + np.array([out, 0, 1.0]) * flat), elbow=tuple(np.array([elbow[0], 0, 0]) + along(a - 90) * elbow[1]))
     return gym(hips, turn, feet, {"R": arm}, pelvis=pelvis, neck=neck, head=head)
 
 
-KICKOVER = (0.79, -0.35)  # the feet's places before and after, from the hands'
-KICKOVER_GONE = [(0, 0), (0.12, 0), (0.24, -0.12), (0.36, -0.44), (0.48, -0.63), (0.60, -0.83), (0.74, -1.02), (0.88, -1.12), (1, -1.14)]
+KICKOVER = (0.65, -0.35)  # the feet's places before and after, from the hands'
+KICKOVER_GONE = [(0, 0), (0.12, 0), (0.24, -0.105), (0.36, -0.386), (0.48, -0.553), (0.6, -0.728), (0.74, -0.895), (0.88, -0.982), (1, -1.0)]
 
 
 def bridge_kickover_sample(t):
     """A bridge kickover: from standing the arms reached up and the body arched back until the hands are on the floor behind, one leg
     kicked over and the other after it through a split handstand, the feet landing one by one, and standing up."""
     k = by(t, 0, 0.10, 0.22, 0.34, 0.42, 0.50, 0.58, 0.66, 0.74, 0.80, 0.90, 1)
-    turn = k(0, -6, -58, -120, -132, -152, -180, -204, -230, -246, -318, -360)
-    y = k(1.388, 1.382, 1.02, 0.55, 0.555, 0.60, 0.612, 0.612, 0.610, 0.63, 1.17, 1.388)
-    z = KICKOVER[0] * k(1, 0.98, 0.68, 0.09, 0.05, 0.02, 0, 0, 0, 0, 0, 0) + k(0, 0, 0, 0, 0, 0, 0, -0.005, -0.01, -0.02, -0.13, KICKOVER[1] - 0.01)
+    turn = k(0, -6, -58, -123, -123, -154, -180, -204, -230, -246, -318, -360)
+    y = k(1.388, 1.382, 1.02, 0.556, 0.530, 0.586, 0.612, 0.612, 0.610, 0.63, 1.17, 1.388)
+    z = KICKOVER[0] * k(1, 0.98, 0.693, 0.033, -0.020, -0.076, 0, 0, 0, 0, 0, 0) + k(0, 0, 0, 0, 0, 0, 0, -0.005, -0.01, -0.02, -0.13, KICKOVER[1] - 0.01)
     hips = np.array([0.0, y, z]) - q_rot(rx(turn * DEG), np.array([0.0, L_TRUNK, 0.0]))
     left = (k(-4, -10, -40, -52, -96, -146, -200, -250, -302, -340, -355, -360), k(-4, 6, 10, 0, -60, -128, -192, -236, -272, -320, -350, -360))
     right = (k(-4, -10, -40, -52, -56, -92, -132, -178, -226, -290, -340, -360), k(-4, 6, 10, 0, -16, -66, -118, -170, -214, -240, -320, -360))
     on = lambda gone, back: max(1 - smooth(min(max((t - gone) / 0.06, 0), 1)), smooth(min(max((t - back + 0.06) / 0.06, 0), 1)))
     place = GYM_FEET[2] + (KICKOVER[0] if t < 0.55 else KICKOVER[1])
     heel = lambda *v: k(*v)
-    legs = {"L": (*left, left[1] + POINT, on(0.35, 0.745), place, heel(0, 0, 6, 10, 20, 20, 48, 48, 46, 20, 0, 0)),
-            "R": (*right, right[1] + POINT, on(0.425, 0.87), place, heel(0, 0, 6, 10, 34, 40, 40, 40, 40, 40, 14, 0))}
-    down = by(t, 0, 0.24, 0.335, 0.80, 0.86, 1)(0, 0, 1, 1, 0, 0)
+    legs = {"L": (*left, left[1] + POINT, on(0.35, 0.745), place, heel(0, 0, 11, 22, 32, 20, 48, 48, 46, 20, 0, 0)),
+            "R": (*right, right[1] + POINT, on(0.425, 0.87), place, heel(0, 0, 9, 32, 44, 40, 40, 40, 40, 40, 14, 0))}
+    down = by(t, 0, 0.232, 0.355, 0.80, 0.86, 1)(0, 0, 1, 1, 0, 0)
     f = over_backward(turn, turn + k(0, 2, 16, 14, 8, 0, 0, 0, 0, 0, 0, 0), hips, legs, k(4, 140, 176, 184, 180, 176, 178, 172, 150, 128, 60, 4), k(8, 14, 6, 4, 4, 4, 4, 4, 4, 6, 14, 8), by(t, 0, 0.12, 0.31, 0.80, 0.89, 1)(0, 0, 1, 1, 0, 0), down,
-                      turn + k(0, -8, -16, -14, -14, -14, -16, -14, -4, 8, 4, 0), turn + k(0, -16, -30, -28, -30, -34, -36, -30, -10, 14, 8, 0))
+                      turn + k(0, -8, -16, -14, -14, -14, -16, -14, -4, 8, 4, 0), turn + k(0, -16, -30, -28, -30, -34, -36, -30, -10, 14, 8, 0), spot=(-0.29, 0.039), out=-0.26, elbow=(-0.27, 0.92), late=2.7)
     f["root"][2] = round(f["root"][2] - KICKOVER[0] - splined(KICKOVER_GONE, t), 4)
     return f
 
@@ -7044,15 +7045,15 @@ def back_handspring_sample(t):
     """A back handspring: the arms swung down as the body sits back off its balance, thrown up and over as the legs jump, the hands
     landing behind in an arch, over through a handstand, and the legs snapped down to the feet."""
     k = by(t, 0, 0.10, 0.21, 0.31, 0.40, 0.475, 0.55, 0.61, 0.65, 0.70, 0.76, 0.87, 1)
-    turn = k(0, -2, 20, -30, -88, -138, -182, -206, -228, -268, -316, -344, -360)
-    y = k(0.846, 0.846, 0.56, 0.79, 0.93, 0.955, 1.11, 1.09, 1.02, 0.84, 0.66, 0.74, 0.846)
-    z = k(1.04, 1.03, 0.78, 0.69, 0.55, 0.37, -0.01, -0.20, -0.36, -0.52, -0.70, -0.66, -0.61)
+    turn = k(0, -2, 20, -30, -89, -146, -171, -206, -228, -268, -316, -344, -360)
+    y = k(0.846, 0.846, 0.56, 0.79, 0.916, 0.963, 1.109, 1.09, 1.02, 0.84, 0.66, 0.74, 0.846)
+    z = k(1.04, 1.03, 0.78, 0.69, 0.561, 0.317, -0.159, -0.20, -0.36, -0.52, -0.70, -0.66, -0.61)
     thigh = k(0, -4, -80, -22, -52, -104, -178, -214, -262, -330, -400, -384, -360)
     shin = k(0, 4, 18, -24, -26, -78, -164, -206, -250, -304, -336, -342, -360)
     on = max(1 - smooth(min(max((t - 0.315) / 0.05, 0), 1)), smooth(min(max((t - 0.70) / 0.05, 0), 1)))
     place = GYM_FEET[2] + (SPRING[0] if t < 0.55 else SPRING[1])
     legs = {"R": (thigh, shin, shin + POINT, on, place, k(0, 0, 0, 42, 40, 40, 40, 40, 40, 34, 24, 0, 0))}
-    down = by(t, 0, 0.40, 0.47, 0.60, 0.65, 1)(0, 0, 1, 1, 0, 0)
+    down = by(t, 0, 0.405, 0.488, 0.60, 0.65, 1)(0, 0, 1, 1, 0, 0)
     f = over_backward(turn, turn + k(0, 0, 0, 6, 16, 14, 0, -4, -6, 0, 0, 0, 0), (0.0, y, z), legs, k(4, 80, -26, 156, 186, 182, 178, 172, 168, 146, 104, 50, 4), k(8, 14, 8, 6, 4, 4, 4, 6, 8, 10, 16, 14, 8), by(t, 0, 0.30, 0.45, 0.60, 0.70, 1)(0, 0, 1, 1, 0, 0), down,
                       turn + k(0, 0, -8, -10, -18, -18, -14, -4, 6, 6, 0, 0, 0), turn + k(0, 0, -16, -20, -36, -38, -34, -14, 8, 10, 2, 0, 0))
     f["root"][2] = round(f["root"][2] - SPRING[0] - splined(SPRING_GONE, t), 4)

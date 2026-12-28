@@ -15,7 +15,10 @@ letter and a one-line task strands the *why*.
       evenly; the pseudo planche's hands point back toward the feet; wrists in
       the cartwheel, human flag, archer push-up, Nordic curl, wide-grip and
       kipping pull-ups.
-      `from: owner, 2026-12-28 · "then work on the small flaws still there then the exercises you mention"`
+      Then the last three joints past their range: the typewriter's far hand lies
+      diagonally on the bar (`aslant`), the bridge is shorter with the heels up,
+      and the handspring's shoulders come over the hands sooner.
+      `from: owner, 2026-12-28 · "then work on the small flaws still there then the exercises you mention"` · `"fix the ones still slightly off"`
 - [x] **Calisthenics, gymnastics, the rings and the bar.** Done 2026-12-28, 35
       pages, all designed (`SKILLS` in `designed_clip.py`), all curves by role.
       `skills.ts`: back lever, skin the cat, toes to bar, archer pull-up and
