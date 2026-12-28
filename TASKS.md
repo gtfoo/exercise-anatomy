@@ -6,6 +6,13 @@ letter and a one-line task strands the *why*.
 
 ## Open
 
+- [x] **The review's small notes.** Done 2026-12-28. Every row not marked accurate
+      was read again against the site's data. The iliopsoas joined the front
+      lever and dragon flag; Warrior I shows its back rectus femoris on stretch;
+      parallel turns gained the front of the shoulder for the pole plant; the
+      lunge's rectus femoris is a synergist below the vasti; the diamond and
+      wide push-ups work the chest alike; four notes reworded.
+      `from: owner, 2026-12-28 · "yes push and continue"`
 - [x] **The bodyweight squat is qualitative.** Done 2026-12-28. The OpenSim
       estimate gave the vastus medialis half and the intermedius a third of the
       lateralis's work and the hamstrings almost none, and its ankle hung on an

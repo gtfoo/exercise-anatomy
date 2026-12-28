@@ -267,12 +267,12 @@ const pushUp = (slug: string, name: string, camera: Camera, load: { chest: numbe
   ], { props: undefined, ...extra });
 };
 
-export const diamondPushUp = pushUp("diamond-push-up", "Diamond push-up", at([2.9, 1.3, 1.9], [0, 0.3, 0.05]), { chest: 0.75, front: 0.85, triceps: 1 }, {
-  chest: "Presses with the arms close in; the hands are together under the chest.",
+export const diamondPushUp = pushUp("diamond-push-up", "Diamond push-up", at([2.9, 1.3, 1.9], [0, 0.3, 0.05]), { chest: 0.9, front: 0.85, triceps: 1 }, {
+  chest: "Presses with the arms close in; with the hands together it works at least as hard as with them wide.",
   front: "Raises the upper arms from beside the ribs.",
   triceps: "Straightens the elbows; with the hands together it does more than in any other push-up here.",
 });
-export const widePushUp = pushUp("wide-push-up", "Wide push-up", at([2.9, 1.4, 1.9], [0, 0.3, 0.05]), { chest: 1, front: 0.8, triceps: 0.6 }, {
+export const widePushUp = pushUp("wide-push-up", "Wide push-up", at([2.9, 1.4, 1.9], [0, 0.3, 0.05]), { chest: 0.9, front: 0.8, triceps: 0.6 }, {
   chest: "Draws the wide-set arms toward each other; it is stretched most at the bottom.",
   front: "Presses with the chest.",
   triceps: "Straightens the elbows; with the hands wide they bend less, so it does less.",

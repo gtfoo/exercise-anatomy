@@ -62,7 +62,7 @@ export const romanianDeadlift = lift("romanian-deadlift", "Romanian deadlift", 3
   { id: "semimembranosus", name: "Semimembranosus", group: "Hamstrings", role: "prime-mover", note: "Hip extension on stretch.", curve: HINGE, stretch: t([0, 0.05], [0.3, 0.6], [0.5, 0.95], [0.7, 0.6], [1, 0.05]) },
   { id: "gluteus-maximus", name: "Gluteus maximus", group: "Hamstrings", role: "prime-mover", note: "Drives the hips forward to stand.", curve: HINGE, stretch: t([0, 0.05], [0.3, 0.4], [0.5, 0.7], [0.7, 0.4], [1, 0.05]) },
   { id: "adductor-magnus", name: "Adductor magnus", group: "Hamstrings", role: "synergist", note: "Hip extension from the hinge.", curve: HINGE },
-  { id: "erector-spinae", name: "Erector spinae", group: "Back", role: "prime-mover", note: "Holds the back flat as the trunk hinges to near level: the largest lever in the gym.", curve: t([0, 0.4], [0.3, 0.85], [0.5, 1], [0.7, 0.9], [1, 0.4]) },
+  { id: "erector-spinae", name: "Erector spinae", group: "Back", role: "prime-mover", note: "Holds the back flat as the trunk hinges to near level, where the bar pulls on it with the most leverage.", curve: t([0, 0.4], [0.3, 0.85], [0.5, 1], [0.7, 0.9], [1, 0.4]) },
   { id: "latissimus-dorsi", name: "Latissimus dorsi", group: "Back", role: "synergist", note: "Keeps the bar close to the legs as it slides down the shins.", curve: BRACE },
   { id: "middle-trapezius", name: "Middle trapezius", group: "Back", role: "stabiliser", note: "Holds the shoulder blades back.", curve: BRACE },
   { id: "rhomboids", name: "Rhomboids", group: "Back", role: "stabiliser", note: "Shoulder blade control.", curve: BRACE },

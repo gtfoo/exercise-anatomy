@@ -44,7 +44,7 @@ const yoga = (slug: string, name: string, sanskrit: string, camera: Exercise["ca
 export const warrior1 = yoga("warrior-1", "Warrior I", "Virabhadrasana I, the left foot forward", { position: [3.2, 1.5, 1.6], target: [0, 0.9, 0] }, [
   m("vastus-lateralis", "Vastus lateralis", "Front leg", "prime-mover", 0.85, "Left: holds the bent front knee at a right angle under the body.", 0.3),
   m("vastus-medialis", "Vastus medialis", "Front leg", "prime-mover", 0.85, "Left: front knee with the other vasti.", 0.3),
-  m("rectus-femoris", "Rectus femoris", "Front leg", "synergist", 0.6, "Left: front knee. Right: on stretch across the extended back hip.", 0.25),
+  st(m("rectus-femoris", "Rectus femoris", "Front leg", "synergist", 0.6, "Left: front knee. Right: on stretch across the extended back hip.", 0.25), 0.05, 0.5),
   m("gluteus-maximus", "Gluteus maximus", "Hips", "synergist", 0.7, "Left: holds the front hip from sinking. Right: extends the back hip.", 0.6),
   m("gluteus-medius", "Gluteus medius", "Hips", "stabiliser", 0.6, "Left: keeps the front knee over the foot.", 0.4),
   st(m("pectineus", "Pectineus", "Hips", "stabiliser", 0.2, "Right: the back hip's flexors on stretch.", 0.2), 0.05, 0.7),

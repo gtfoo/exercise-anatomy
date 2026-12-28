@@ -56,6 +56,8 @@ const DEEP: Record<string, readonly Add[]> = {
   "v-up": [flexes(1, "prime-mover", LIFTS)],
   "boat-pose": [flexes(1, "prime-mover", "Holds the thighs up and the trunk from falling back: the angle at the hip.")],
   "l-sit": [flexes(1, "prime-mover", LIFTS + " Hardest with the legs level, where it is short.")],
+  "front-lever": [flexes(1, "prime-mover", "Holds the straight legs level with the trunk, and draws the knees in for the tuck.")],
+  "dragon-flag": [flexes(1, "stabiliser", "Holds the legs in line with the trunk, against their weight.")],
   "standing-leg-raise": [flexes(1, "prime-mover", LIFTS)],
   "scale-pose": [flexes(1, "prime-mover", "Holds the crossed legs up off the floor.")],
   "single-leg-rdl-knee-up": [flexes(0.95, "prime-mover", "Right: drives the knee up at the top.")],

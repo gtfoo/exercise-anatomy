@@ -58,7 +58,8 @@ export const parallelTurns = ski(
     { id: "external-obliques", name: "External obliques", group: "Trunk", role: "synergist", note: "Hold the upper body facing down the hill while the legs turn beneath it.", curve: scale(OUTSIDE_R, 0.6, 0.2), right: scale(OUTSIDE_L, 0.6, 0.2) },
     { id: "internal-obliques", name: "Internal obliques", group: "Trunk", role: "synergist", note: "Counter-rotation with the opposite external oblique.", curve: scale(OUTSIDE_L, 0.6, 0.2), right: scale(OUTSIDE_R, 0.6, 0.2) },
     { id: "erector-spinae", name: "Erector spinae", group: "Trunk", role: "stabiliser", note: "Hold the trunk leaning forward over the skis.", curve: FLAT(0.45) },
-    { id: "triceps-long-head", name: "Triceps, long head", group: "Arms", role: "stabiliser", note: "Reaches the pole forward to plant, the left before the left turn and the right before the right.", curve: t([0, 0.55], [0.1, 0.2], [0.9, 0.2], [1, 0.55]), right: t([0, 0.2], [0.4, 0.2], [0.5, 0.55], [0.6, 0.2], [1, 0.2]) },
+    { id: "anterior-deltoid", name: "Anterior deltoid", group: "Arms", role: "synergist", note: "Reaches the pole forward to plant, the left before the left turn and the right before the right; holds the hands in front between.", curve: t([0, 0.6], [0.1, 0.3], [0.9, 0.3], [1, 0.6]), right: t([0, 0.3], [0.4, 0.3], [0.5, 0.6], [0.6, 0.3], [1, 0.3]) },
+    { id: "triceps-long-head", name: "Triceps, long head", group: "Arms", role: "stabiliser", note: "Straightens the elbow as the pole goes out to plant.", curve: t([0, 0.55], [0.1, 0.2], [0.9, 0.2], [1, 0.55]), right: t([0, 0.2], [0.4, 0.2], [0.5, 0.55], [0.6, 0.2], [1, 0.2]) },
   ],
 );
 

@@ -18,6 +18,7 @@ const leftHalf = (c: CurvePoint[]) => inHalf(c, 0, c[0][1]);
 const rightHalf = (c: CurvePoint[]) => inHalf(c, 1, c[0][1]);
 // Front-leg extensors: load builds through the descent, peaks on the drive back up.
 const EXTENSOR = t([0, 0.1], [0.3, 0.45], [0.54, 0.8], [0.7, 1], [0.85, 0.5], [1, 0.1]);
+const TWO_JOINT = t([0, 0.1], [0.3, 0.3], [0.54, 0.5], [0.7, 0.65], [0.85, 0.35], [1, 0.1]); // rectus femoris: slack over the bent hip
 const HIP_EXT = t([0, 0.1], [0.35, 0.3], [0.54, 0.7], [0.72, 0.95], [0.88, 0.4], [1, 0.1]);
 // Hamstrings and adductors steady the knee and hip through the deep part.
 const STEADY = t([0, 0.1], [0.4, 0.45], [0.54, 0.6], [0.7, 0.55], [0.9, 0.2], [1, 0.1]);
@@ -45,7 +46,7 @@ export const lunge: Exercise = {
     { name: "recover", t0: 0.925, t1: 1 },
   ],
   muscles: [
-    { id: "rectus-femoris", name: "Rectus femoris", group: "Quadriceps", role: "prime-mover", note: "Extends the front knee on the drive back up; also flexes the hip of the stepping leg.", curve: leftHalf(EXTENSOR), stretch: inHalf([[0, 0.1], [0.3, 0.4], [0.55, 0.7], [0.75, 0.4], [1, 0.1]], 1, 0.05), stretchRight: inHalf([[0, 0.1], [0.3, 0.4], [0.55, 0.7], [0.75, 0.4], [1, 0.1]], 0, 0.05), right: rightHalf(EXTENSOR) },
+    { id: "rectus-femoris", name: "Rectus femoris", group: "Quadriceps", role: "synergist", note: "Helps the vasti extend the front knee on the drive back up, held back by the bent hip; also flexes the hip of the stepping leg.", curve: leftHalf(TWO_JOINT), stretch: inHalf([[0, 0.1], [0.3, 0.4], [0.55, 0.7], [0.75, 0.4], [1, 0.1]], 1, 0.05), stretchRight: inHalf([[0, 0.1], [0.3, 0.4], [0.55, 0.7], [0.75, 0.4], [1, 0.1]], 0, 0.05), right: rightHalf(TWO_JOINT) },
     { id: "vastus-lateralis", name: "Vastus lateralis", group: "Quadriceps", role: "prime-mover", note: "The front knee's main extensor, hardest on the way up.", curve: leftHalf(EXTENSOR), right: rightHalf(EXTENSOR) },
     { id: "vastus-medialis", name: "Vastus medialis", group: "Quadriceps", role: "prime-mover", note: "Extends the front knee and keeps the kneecap tracking straight.", curve: leftHalf(EXTENSOR), right: rightHalf(EXTENSOR) },
     { id: "vastus-intermedius", name: "Vastus intermedius", group: "Quadriceps", role: "prime-mover", note: "Deep knee extensor under rectus femoris.", curve: leftHalf(EXTENSOR), right: rightHalf(EXTENSOR) },

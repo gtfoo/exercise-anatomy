@@ -311,7 +311,7 @@ export const cableLateralRaise = cable(
   RAISE_PHASES,
   [
     { id: "middle-deltoid", name: "Middle deltoid", group: "Shoulder", role: "prime-mover", note: "Raises the arm out to the side; the crossed cable loads it from the bottom.", curve: WORK, stretch: t([0, 0.3], [0.3, 0.05], [0.5, 0], [0.8, 0.15], [1, 0.3]) },
-    { id: "supraspinatus", name: "Supraspinatus", group: "Rotator cuff", role: "synergist", note: "Starts the raise and keeps the head of the arm in its socket.", curve: t([0, 0.55], [0.15, 0.8], [0.42, 0.7], [0.5, 0.65], [1, 0.55]) },
+    { id: "supraspinatus", name: "Supraspinatus", group: "Rotator cuff", role: "synergist", note: "Raises the arm together with the deltoid, and keeps its head in the socket.", curve: t([0, 0.55], [0.15, 0.8], [0.42, 0.7], [0.5, 0.65], [1, 0.55]) },
     { id: "anterior-deltoid", name: "Anterior deltoid", group: "Shoulder", role: "synergist", note: "Helps, as the arms rise a little ahead of the sides.", curve: scale(WORK, 0.6, 0.2) },
     { id: "posterior-deltoid", name: "Posterior deltoid", group: "Shoulder", role: "synergist", note: "Helps at the back of the shoulder.", curve: scale(WORK, 0.4, 0.15) },
     { id: "upper-trapezius", name: "Upper trapezius", group: "Back", role: "synergist", note: "Turns the shoulder blade up as the arm passes halfway; kept quiet, not shrugging.", curve: scale(FINISH, 0.6, 0.15) },
