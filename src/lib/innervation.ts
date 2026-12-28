@@ -31,6 +31,7 @@ export const INNERVATION: Readonly<Record<string, string>> = {
   "middle-trapezius": "the accessory nerve (cranial nerve XI)",
   "lower-trapezius": "the accessory nerve (cranial nerve XI)",
   rhomboids: "the dorsal scapular nerve",
+  "levator-scapulae": "the dorsal scapular nerve, and the third and fourth cervical nerves",
   // Arm
   "biceps-brachii": "the musculocutaneous nerve",
   brachialis: "the musculocutaneous nerve, with a small share from the radial nerve",
@@ -47,11 +48,15 @@ export const INNERVATION: Readonly<Record<string, string>> = {
   "internal-obliques": "the lower intercostal and subcostal nerves and the iliohypogastric and ilioinguinal nerves, T7 to L1",
   "transversus-abdominis": "the lower intercostal and subcostal nerves and the iliohypogastric and ilioinguinal nerves, T7 to L1",
   "erector-spinae": "the posterior rami of the spinal nerves, segment by segment",
+  "quadratus-lumborum": "the subcostal nerve and the first branches of the lumbar plexus, T12 to L4",
   // Gluteals
   "gluteus-maximus": "the inferior gluteal nerve",
   "gluteus-medius": "the superior gluteal nerve",
   "gluteus-minimus": "the superior gluteal nerve",
   "tensor-fasciae-latae": "the superior gluteal nerve",
+  // Deep hip
+  iliopsoas: "the femoral nerve for iliacus, and branches straight from the lumbar plexus (L1 to L3) for psoas major",
+  "deep-hip-rotators": "small branches of the sacral plexus (L5 to S2), and the obturator nerve for obturator externus",
   // Adductors
   "adductor-magnus": "the obturator nerve, and the tibial part of the sciatic nerve for its hamstring part",
   "adductor-longus": "the obturator nerve",
@@ -72,6 +77,7 @@ export const INNERVATION: Readonly<Record<string, string>> = {
   "gastrocnemius-lateral": "the tibial nerve",
   soleus: "the tibial nerve",
   "tibialis-anterior": "the deep fibular nerve",
+  "tibialis-posterior": "the tibial nerve",
   fibularis: "the superficial fibular nerve",
 };
 

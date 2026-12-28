@@ -5,14 +5,18 @@ import { shifted } from "./types";
 // carried over, converted bone for bone: 0.88 m up in four strides. The climb
 // is held in place (tools/myo/loop_clip.py) and the staircase, drawn to its
 // rise and run, comes down under it, so it goes on without a drop. Each leg
-// steps up twice per cycle. Activation is qualitative.
+// steps up twice per cycle, so every curve repeats at the half (TWICE). Timed
+// from the clip's own feet (2026-12-28): the left foot bears the body from
+// 0.30 to 0.64 and again from 0.80 to 0.14, the right a quarter later.
+// Activation is qualitative.
 
 const scaled = (c: readonly CurvePoint[], k: number): CurvePoint[] => c.map(([x, y]) => [x, y * k] as CurvePoint);
 const t = (...pts: [number, number][]): CurvePoint[] => pts;
-const FOUR = (a: number, b: number): CurvePoint[] => t([0, b], [0.08, a], [0.18, b], [0.25, b], [0.33, a], [0.43, b], [0.5, b], [0.58, a], [0.68, b], [0.75, b], [0.83, a], [0.93, b], [1, b]);
-const STEP_UP = FOUR(1, 0.35); // the stance leg lifts the body onto the next step
-const PUSH = FOUR(0.85, 0.35);
-const SWING = t([0, 0.4], [0.12, 0.4], [0.2, 0.8], [0.25, 0.4], [0.37, 0.4], [0.45, 0.8], [0.5, 0.4], [0.62, 0.4], [0.7, 0.8], [0.75, 0.4], [0.87, 0.4], [0.95, 0.8], [1, 0.4]);
+const TWICE = (...pts: [number, number][]): CurvePoint[] => [...pts, ...pts.slice(1).map(([x, y]) => [x + 0.5, y] as CurvePoint)]; // the first half of the cycle, and again
+const STEP_UP = TWICE([0, 0.65], [0.08, 0.4], [0.14, 0.25], [0.22, 0.25], [0.28, 0.45], [0.35, 1], [0.42, 0.9], [0.5, 0.65]); // the leg on the upper step lifts the body
+const PELVIS = TWICE([0, 0.7], [0.1, 0.55], [0.16, 0.3], [0.25, 0.3], [0.33, 0.8], [0.42, 0.75], [0.5, 0.7]);
+const PUSH = TWICE([0, 0.55], [0.1, 0.85], [0.16, 0.4], [0.22, 0.2], [0.3, 0.3], [0.42, 0.4], [0.5, 0.55]); // the trailing foot's push
+const SWING = TWICE([0, 0.25], [0.1, 0.3], [0.17, 0.8], [0.24, 0.75], [0.3, 0.35], [0.4, 0.25], [0.5, 0.25]); // the leg carried up to the next step
 const BRACE = t([0, 0.45], [0.5, 0.5], [1, 0.45]);
 
 export const stairs: Exercise = {
@@ -29,10 +33,10 @@ export const stairs: Exercise = {
   disclaimer:
     "Climbing in place: the stairs come down as fast as the figure goes up.",
   phases: [
-    { name: "left step", t0: 0, t1: 0.25 },
-    { name: "right step", t0: 0.25, t1: 0.5 },
-    { name: "left step", t0: 0.5, t1: 0.75 },
-    { name: "right step", t0: 0.75, t1: 1 },
+    { name: "right leg lifts", t0: 0, t1: 0.25 },
+    { name: "left leg lifts", t0: 0.25, t1: 0.5 },
+    { name: "right leg lifts", t0: 0.5, t1: 0.75 },
+    { name: "left leg lifts", t0: 0.75, t1: 1 },
   ],
   muscles: [
     { id: "vastus-lateralis", name: "Vastus lateralis", group: "Knee", role: "prime-mover", note: "Straightens the knee to lift the body onto the step.", curve: STEP_UP, right: shifted(STEP_UP, 0.25) },
@@ -40,14 +44,14 @@ export const stairs: Exercise = {
     { id: "vastus-intermedius", name: "Vastus intermedius", group: "Knee", role: "prime-mover", note: "Deep knee extensor.", curve: STEP_UP, right: shifted(STEP_UP, 0.25) },
     { id: "rectus-femoris", name: "Rectus femoris", group: "Knee", role: "synergist", note: "Extends the knee and lifts the swinging leg to the next step.", curve: SWING, right: shifted(SWING, 0.25) },
     { id: "gluteus-maximus", name: "Gluteus maximus", group: "Hip", role: "prime-mover", note: "Extends the hip to drive the body up each step.", curve: STEP_UP, right: shifted(STEP_UP, 0.25) },
-    { id: "gluteus-medius", name: "Gluteus medius", group: "Hip", role: "stabiliser", note: "Levels the pelvis on each single-leg step.", curve: FOUR(0.8, 0.35), right: shifted(FOUR(0.8, 0.35), 0.25) },
-    { id: "biceps-femoris", name: "Biceps femoris", group: "Hip", role: "synergist", note: "Helps extend the hip.", curve: FOUR(0.6, 0.3), right: shifted(FOUR(0.6, 0.3), 0.25) },
-    { id: "adductor-magnus", name: "Adductor magnus", group: "Hip", role: "synergist", note: "Its hamstring-like part adds hip extension.", curve: FOUR(0.55, 0.3), right: shifted(FOUR(0.55, 0.3), 0.25) },
+    { id: "gluteus-medius", name: "Gluteus medius", group: "Hip", role: "stabiliser", note: "Levels the pelvis on each single-leg step.", curve: PELVIS, right: shifted(PELVIS, 0.25) },
+    { id: "biceps-femoris", name: "Biceps femoris", group: "Hip", role: "synergist", note: "Helps extend the hip.", curve: scaled(STEP_UP, 0.6), right: scaled(shifted(STEP_UP, 0.25), 0.6) },
+    { id: "adductor-magnus", name: "Adductor magnus", group: "Hip", role: "synergist", note: "Its hamstring-like part adds hip extension.", curve: scaled(STEP_UP, 0.55), right: scaled(shifted(STEP_UP, 0.25), 0.55) },
     { id: "gastrocnemius-medial", name: "Gastrocnemius (medial)", group: "Ankle", role: "prime-mover", note: "Pushes off the trailing foot.", curve: PUSH, right: shifted(PUSH, 0.25) },
     { id: "gastrocnemius-lateral", name: "Gastrocnemius (lateral)", group: "Ankle", role: "prime-mover", note: "Pushes off the trailing foot.", curve: PUSH, right: shifted(PUSH, 0.25) },
     { id: "soleus", name: "Soleus", group: "Ankle", role: "synergist", note: "Push-off and ankle stiffness.", curve: PUSH, right: shifted(PUSH, 0.25) },
     { id: "tibialis-anterior", name: "Tibialis anterior", group: "Ankle", role: "synergist", note: "Lifts the toes over the next step.", curve: SWING, right: shifted(SWING, 0.25) },
-    { id: "fibularis", name: "Fibularis longus and brevis", group: "Ankle", role: "stabiliser", note: "Steady the ankle from the outside against tibialis anterior.", curve: scaled(SWING, 0.8), right: scaled(shifted(SWING, 0.25), 0.8) },
+    { id: "fibularis", name: "Fibularis longus and brevis", group: "Ankle", role: "stabiliser", note: "Steadies the ankle from the outside and helps the calf point the foot at push-off.", curve: scaled(PUSH, 0.7), right: scaled(shifted(PUSH, 0.25), 0.7) },
     { id: "erector-spinae", name: "Erector spinae", group: "Trunk", role: "stabiliser", note: "Holds the trunk upright on the lean.", curve: BRACE },
     { id: "rectus-abdominis", name: "Rectus abdominis", group: "Trunk", role: "stabiliser", note: "Braces the trunk.", curve: BRACE },
   ],

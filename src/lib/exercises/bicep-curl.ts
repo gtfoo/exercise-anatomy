@@ -39,8 +39,6 @@ export const bicepCurl: Exercise = {
     { id: "forearm-flexors", name: "Forearm flexors", group: "Arm", role: "stabiliser", note: "Grip the dumbbell and hold the wrist straight.", curve: GRIP },
     { id: "forearm-extensors", name: "Forearm extensors", group: "Arm", role: "stabiliser", note: "Hold the wrist steady from the back against the flexors' grip.", curve: scaled(GRIP, 0.6) },
     { id: "anterior-deltoid", name: "Anterior deltoid", group: "Shoulder", role: "stabiliser", note: "Keeps the upper arm still at the side as the elbow bends.", ...arm(HELP) },
-    { id: "serratus-anterior", name: "Serratus anterior", group: "Shoulder", role: "synergist", note: "Pins the shoulder blade to the ribs and pulls it forward as the arm reaches or presses.", ...arm(HELP) },
-    { id: "coracobrachialis", name: "Coracobrachialis", group: "Shoulder", role: "stabiliser", note: "Helps lift the arm forward and draws it in to the body.", ...arm(HELP) },
     { id: "upper-trapezius", name: "Upper trapezius", group: "Shoulder", role: "stabiliser", note: "Steadies the shoulder girdle under the load.", curve: BRACE },
     { id: "erector-spinae", name: "Erector spinae", group: "Trunk", role: "stabiliser", note: "Keeps the trunk upright and still.", curve: BRACE },
     { id: "rectus-abdominis", name: "Rectus abdominis", group: "Trunk", role: "stabiliser", note: "Braces so the body does not swing the weight up.", curve: BRACE },

@@ -248,7 +248,7 @@ const pushUp = (slug: string, name: string, camera: Camera, load: { chest: numbe
   const push = load.push ?? PUSH;
   const deep = load.deep ?? LONG_AT_BOTTOM;
   return lift(slug, name, "Push and pull", 2600, camera, LOWERED, [
-    m("pectoralis-major", "Chest", load.chest >= 0.75 ? PRIME : HELP, scaled(push, load.chest), notes.chest, { stretch: scaled(deep, load.chest) }),
+    m("pectoralis-major", "Chest", PRIME, scaled(push, load.chest), notes.chest, { stretch: scaled(deep, load.chest) }),
     m("pectoralis-minor", "Chest", HOLD, scaled(push, load.chest * 0.55), "Steadies the shoulder blades under the pectoralis major."),
     m("anterior-deltoid", "Shoulder", PRIME, scaled(push, load.front), notes.front, { stretch: scaled(deep, 0.8) }),
     m("coracobrachialis", "Shoulder", HELP, scaled(push, 0.45), "Helps bring the upper arms forward."),

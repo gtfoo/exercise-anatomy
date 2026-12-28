@@ -1,6 +1,7 @@
 import { exercises } from "./exercises";
 import type { Exercise } from "./exercises/types";
 import { MUSCLES } from "./muscles";
+import { withDeepMuscles } from "./exercises/deep";
 
 // The exercise search: by name, by the other names people use, by category, and by the muscle an exercise mainly works.
 
@@ -129,7 +130,12 @@ const MUSCLE_WORDS: Record<string, readonly string[]> = {
   chest: ["pectoralis"],
   delts: ["deltoid"],
   shoulders: ["deltoid"],
-  "lower back": ["erector-spinae"],
+  "lower back": ["erector-spinae", "quadratus-lumborum"],
+  "hip flexors": ["iliopsoas"],
+  psoas: ["iliopsoas"],
+  iliacus: ["iliopsoas"],
+  piriformis: ["deep-hip-rotators"],
+  ql: ["quadratus-lumborum"],
   "inner thigh": ["adductor", "gracilis", "pectineus"],
   biceps: ["biceps-brachii"],
   triceps: ["triceps"],
@@ -151,7 +157,7 @@ type Entry = { exercise: Exercise; name: string[]; runs: string[]; also: string[
 
 const NAMES = new Map(MUSCLES.map((m) => [m.id, m.name]));
 const index: readonly Entry[] = exercises.map((exercise) => {
-  const prime = exercise.static ? [] : exercise.muscles.filter((m) => m.role === "prime-mover");
+  const prime = exercise.static ? [] : withDeepMuscles(exercise).muscles.filter((m) => m.role === "prime-mover");
   const name = words(exercise.name);
   const also = [...words(ALSO[exercise.slug] ?? ""), ...name.flatMap((w) => ROMAN[w] ?? [])];
   return {

@@ -15,8 +15,11 @@ const scaled = (c: readonly CurvePoint[], k: number): CurvePoint[] => c.map(([x,
 const PULL = t([0, 0.3], [0.12, 0.45], [0.25, 0.85], [0.45, 1], [0.58, 0.75], [0.68, 0.3], [1, 0.3]);
 const PUSH = t([0, 0.2], [0.3, 0.3], [0.45, 0.75], [0.58, 1], [0.66, 0.35], [1, 0.2]);
 const RECOVER = t([0, 0.6], [0.12, 0.35], [0.6, 0.25], [0.7, 0.7], [0.85, 0.75], [1, 0.6]);
-// Six beats a cycle, the legs in opposition: three upbeats each.
-const KICK = t([0, 0.4], [0.08, 0.85], [0.17, 0.4], [0.25, 0.4], [0.42, 0.85], [0.5, 0.4], [0.58, 0.4], [0.75, 0.85], [0.83, 0.4], [1, 0.4]);
+// Six beats a cycle, the legs in opposition: three upbeats each, the left's as its knee snaps straight at 0.14,
+// 0.47 and 0.81 (measured from the clip, 2026-12-28), and the downbeats halfway between.
+const UP = t([0, 0.4], [0.06, 0.5], [0.14, 0.85], [0.22, 0.45], [0.31, 0.35], [0.39, 0.5], [0.47, 0.85], [0.55, 0.45], [0.64, 0.35], [0.73, 0.5], [0.81, 0.85], [0.89, 0.45], [0.97, 0.35], [1, 0.4]);
+// The trunk rolls onto the pulling side: to the left in the left arm's pull, by the right external oblique.
+const ROLL = t([0, 0.3], [0.12, 0.45], [0.25, 0.65], [0.38, 0.5], [0.5, 0.25], [0.8, 0.22], [1, 0.3]);
 const STEADY = (v: number) => t([0, v], [1, v]);
 
 export const backstroke: Exercise = {
@@ -48,12 +51,12 @@ export const backstroke: Exercise = {
     { id: "anterior-deltoid", name: "Anterior deltoid", group: "Shoulder", role: "synergist", note: "Lifts the straight arm out of the water and up over the shoulder.", curve: RECOVER, right: shifted(RECOVER, 0.5) },
     { id: "middle-deltoid", name: "Middle deltoid", group: "Shoulder", role: "synergist", note: "Carries the recovering arm up and back to the entry behind the head.", curve: scaled(RECOVER, 0.85), right: scaled(shifted(RECOVER, 0.5), 0.85) },
     { id: "infraspinatus", name: "Infraspinatus", group: "Rotator cuff", role: "stabiliser", note: "Steadies the shoulder as the arm turns over the top of its recovery.", curve: scaled(RECOVER, 0.6), right: scaled(shifted(RECOVER, 0.5), 0.6) },
-    { id: "external-obliques", name: "External obliques", group: "Trunk", role: "synergist", note: "Roll the body onto the pulling side with each stroke.", curve: scaled(PULL, 0.6), right: scaled(shifted(PULL, 0.5), 0.6) },
+    { id: "external-obliques", name: "External obliques", group: "Trunk", role: "synergist", note: "Roll the body onto the pulling side: the right one as the left arm pulls, the left one as the right does.", curve: shifted(ROLL, 0.5), right: ROLL },
     { id: "rectus-abdominis", name: "Rectus abdominis", group: "Trunk", role: "stabiliser", note: "Holds the hips up near the surface and the body long.", curve: STEADY(0.45) },
     { id: "erector-spinae", name: "Erector spinae", group: "Trunk", role: "stabiliser", note: "Keeps the body straight along the water.", curve: STEADY(0.35) },
-    { id: "rectus-femoris", name: "Rectus femoris", group: "Legs", role: "prime-mover", note: "Drives each upbeat of the kick, the propulsive one on the back: the hip lifts and the knee snaps straight.", curve: KICK, right: shifted(KICK, 1 / 6) },
-    { id: "vastus-lateralis", name: "Vastus lateralis", group: "Legs", role: "synergist", note: "Straightens the knee in the upbeat.", curve: scaled(KICK, 0.8), right: scaled(shifted(KICK, 1 / 6), 0.8) },
-    { id: "gluteus-maximus", name: "Gluteus maximus", group: "Legs", role: "synergist", note: "Takes the leg back down in the downbeat and keeps the hips high.", curve: scaled(shifted(KICK, 1 / 12), 0.7), right: scaled(shifted(KICK, 1 / 4), 0.7) },
+    { id: "rectus-femoris", name: "Rectus femoris", group: "Legs", role: "prime-mover", note: "Drives each upbeat of the kick, the propulsive one on the back: the hip lifts and the knee snaps straight.", curve: UP, right: shifted(UP, 1 / 6) },
+    { id: "vastus-lateralis", name: "Vastus lateralis", group: "Legs", role: "synergist", note: "Straightens the knee in the upbeat.", curve: scaled(UP, 0.8), right: scaled(shifted(UP, 1 / 6), 0.8) },
+    { id: "gluteus-maximus", name: "Gluteus maximus", group: "Legs", role: "synergist", note: "Takes the leg back down in the downbeat and keeps the hips high.", curve: scaled(shifted(UP, 1 / 6), 0.7), right: scaled(UP, 0.7) },
     { id: "gastrocnemius-medial", name: "Gastrocnemius, medial head", group: "Legs", role: "stabiliser", note: "Holds the toes pointed, the foot in line with the shin.", curve: STEADY(0.4) },
   ],
 };

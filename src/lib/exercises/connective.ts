@@ -1,6 +1,7 @@
 import type { CurvePoint, Exercise, MuscleActivation } from "./types";
 import { LIGAMENTS } from "@/lib/ligaments";
 import { TENDONS } from "@/lib/tendons";
+import { withDeepMuscles } from "./deep";
 
 /**
  * What every exercise page gets beyond its own file (owner, 2026-11-22: "now add them to the exercises"):
@@ -12,6 +13,9 @@ import { TENDONS } from "@/lib/tendons";
  * - The tensor fasciae latae (a named muscle since 2026-11-22), which no exercise file lists: it abducts and steadies
  *   the hip with the gluteus medius, so where that muscle is listed it follows its curve at 70%; in the hip-flexion
  *   moves where it helps lift the thigh, it follows the rectus femoris at half. Qualitative, as every curve there.
+ *   It also turns the thigh in and flexes the hip, so it is left off where the gluteus medius is listed for turning the
+ *   thigh out, or beside a hip driven straight (NO_TFL).
+ * - The deep muscles of deep.ts.
  *
  * The atlas page is left as it is.
  */
@@ -25,6 +29,7 @@ const MUSCLE_JOINTS: Record<string, readonly Joint[]> = {
   "internal-obliques": ["spine-lumbar", "spine-thoracic", "abdomen"],
   "transversus-abdominis": ["spine-lumbar", "abdomen"],
   "erector-spinae": ["spine-lumbar", "spine-thoracic"],
+  "quadratus-lumborum": ["spine-lumbar"],
   "vastus-lateralis": ["knee"],
   "vastus-medialis": ["knee"],
   "vastus-intermedius": ["knee"],
@@ -36,6 +41,8 @@ const MUSCLE_JOINTS: Record<string, readonly Joint[]> = {
   "gluteus-medius": ["hip"],
   "gluteus-minimus": ["hip"],
   "tensor-fasciae-latae": ["hip", "knee"],
+  iliopsoas: ["hip", "spine-lumbar"],
+  "deep-hip-rotators": ["hip"],
   "adductor-longus": ["hip"],
   "adductor-brevis": ["hip"],
   "adductor-magnus": ["hip"],
@@ -46,6 +53,7 @@ const MUSCLE_JOINTS: Record<string, readonly Joint[]> = {
   soleus: ["ankle"],
   "tibialis-anterior": ["ankle", "foot"],
   fibularis: ["ankle", "foot"],
+  "tibialis-posterior": ["ankle", "foot"],
   "anterior-deltoid": ["shoulder"],
   "middle-deltoid": ["shoulder"],
   "posterior-deltoid": ["shoulder"],
@@ -61,6 +69,7 @@ const MUSCLE_JOINTS: Record<string, readonly Joint[]> = {
   "middle-trapezius": ["shoulder-girdle"],
   "lower-trapezius": ["shoulder-girdle"],
   rhomboids: ["shoulder-girdle"],
+  "levator-scapulae": ["shoulder-girdle", "neck"],
   "serratus-anterior": ["shoulder-girdle"],
   "pectoralis-minor": ["shoulder-girdle"],
   "triceps-long-head": ["elbow", "shoulder"],
@@ -135,8 +144,11 @@ const scaled = (c: readonly CurvePoint[] | undefined, k: number): CurvePoint[] |
 /** Where it helps lift the thigh rather than steady the hip: the hip-flexion moves without a gluteus medius. */
 const TFL_FLEXION = new Set(["cycling", "flutter-kicks", "hanging-leg-raise", "straight-leg-raise", "straight-leg-hold", "v-up", "bicycle-crunch", "l-sit", "boat-pose", "hollow-hold", "sprint"]);
 
+/** Where the gluteus medius works at turning the thigh out or beside a hip driven straight, which this muscle works against. */
+const NO_TFL = new Set(["clamshell", "butterfly-stretch", "figure-four-stretch", "glute-bridge", "hip-thrust", "bridge-pose", "sumo-deadlift", "donkey-kick", "glute-kickback"]);
+
 function withTensorFasciaeLatae(e: Exercise): Exercise {
-  if (e.muscles.some((m) => m.id === "tensor-fasciae-latae")) return e;
+  if (NO_TFL.has(e.slug) || e.muscles.some((m) => m.id === "tensor-fasciae-latae")) return e;
   const gm = e.muscles.find((m) => m.id === "gluteus-medius");
   const rf = e.muscles.find((m) => m.id === "rectus-femoris");
   let tfl: MuscleActivation | null = null;
@@ -164,9 +176,9 @@ function withTensorFasciaeLatae(e: Exercise): Exercise {
   return tfl ? { ...e, muscles: [...e.muscles, tfl] } : e;
 }
 
-/** An exercise as its page shows it: the tensor fasciae latae where it works, and the ligaments and tendons. */
+/** An exercise as its page shows it: the tensor fasciae latae and the deep muscles where they work, and the ligaments and tendons. */
 export function enrichExercise(e: Exercise): Exercise {
   if (e.static) return e;
-  const withTfl = withTensorFasciaeLatae(e);
-  return { ...withTfl, ...connective(withTfl) };
+  const whole = withDeepMuscles(withTensorFasciaeLatae(e));
+  return { ...whole, ...connective(whole) };
 }

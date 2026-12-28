@@ -2155,9 +2155,9 @@ BACKHAND = [
     (0.43, 60, 10, 26, (0.36, 0.86, 0.12), (0.35, -0.55, -0.75), (0.93, 0.1, 0.3)),  # the head dropped below the ball
     (0.53, 18, 8, 20, (0.25, 0.90, 0.44), (0.95, -0.18, 0.22), (-0.20, -0.05, 0.98)),  # contact, out in front
     (0.61, -8, 6, 16, (0.05, 1.12, 0.52), (0.45, 0.50, 0.74), (-0.85, 0.0, 0.50)),  # through the ball and up
-    (0.69, -30, 5, 15, (-0.17, 1.36, 0.36), (-0.10, 0.98, 0.10), (-0.92, -0.1, 0.40)),
-    (0.78, -38, 5, 15, (-0.22, 1.42, 0.27), (-0.42, 0.72, -0.50), (-0.80, -0.45, 0.30)),  # the finish, over the right shoulder
-    (0.90, -14, 6, 17, (-0.09, 1.22, 0.36), (-0.12, 0.96, 0.18), (-0.98, -0.05, 0.25)),  # and back to ready
+    (0.69, -30, 5, 15, (-0.17, 1.36, 0.36), (0.0, 0.99, 0.12), (-0.92, -0.1, 0.40)),
+    (0.78, -38, 5, 15, (-0.22, 1.42, 0.27), (-0.08, 0.84, -0.50), (-0.80, -0.45, 0.30)),  # the finish, over the right shoulder
+    (0.90, -14, 6, 17, (-0.09, 1.22, 0.36), (0.0, 0.95, 0.22), (-0.98, -0.05, 0.25)),  # and back to ready
 ]
 
 
@@ -5335,7 +5335,7 @@ PUSH_BOX, PUSH_STEP = 0.42, 0.36  # the box under the hands, and the one under t
 GYM.update({"clapping-push-up": clapping_push_up_sample, "dumbbell-bench-press": dumbbell_bench_press_sample, "close-grip-bench-press": close_grip_press_sample, "arnold-press": arnold_press_sample, "upright-row": upright_row_sample,
             "preacher-curl": preacher_curl_sample, "back-extension": back_extension_sample, "hip-abduction": hip_abduction_sample, "hip-adduction": hip_adduction_sample,
             "seated-calf-raise": seated_calf_raise_sample, "pec-deck": pec_deck_sample, "donkey-kick": both_ways(donkey_kick_side), "reverse-crunch": reverse_crunch_sample, "thruster": thruster_sample,
-            "diamond-push-up": push_up(0.27, 0.094, (0.25, 0.1, -1.0), yaw=22, ahead=-0.02), "wide-push-up": push_up(0.205, 0.36, (1.0, 0.1, -0.45), yaw=-18),
+            "diamond-push-up": push_up(0.27, 0.094, (0.8, 0.1, -1.0), yaw=26, ahead=0.0), "wide-push-up": push_up(0.205, 0.36, (1.0, 0.1, -0.45), yaw=-18),
             "incline-push-up": push_up(0.215, 0.22, (0.6, 0.1, -1.0), hands=PUSH_BOX, ahead=-0.04), "decline-push-up": push_up(0.205, 0.22, (0.7, 0.1, -1.0), feet=PUSH_STEP)})
 
 
@@ -5609,7 +5609,8 @@ EASED = {"shoulder-tap", "sun-salutation", "childs-pose", "crab-walk", "seated-t
 # carried out by this many degrees. And where the site turns the hand further onto its handle, the upper arm takes
 # this much of it.
 FLARE = {"cycling": 22.0, "pull-up": 14.0}
-ONTO_HANDLE = {"deadlift": 20.0, "romanian-deadlift": 20.0, "straight-arm-pulldown": 45.0, "face-pull": 60.0}
+# (The diamond push-up's is for palm_clip.py, which turns the forearm further as it lays the palms flat.)
+ONTO_HANDLE = {"diamond-push-up": 21.0, "deadlift": 20.0, "romanian-deadlift": 20.0, "straight-arm-pulldown": 45.0, "face-pull": 60.0}
 
 
 # ---------- stretches ----------
@@ -5642,11 +5643,27 @@ LIES = dict(hips=(0, 0.115, 0), pelvis=(-90, 0, 0), trunk=(-90, 0, 0), neck=(-90
 FLAT_LEG = lambda s, x=0.10: {"ankle" + s: ((x if s == "L" else -x), 0.062, 0.775), "knee" + s: (0, 1, 0), "toe" + s: (0.2 if s == "L" else -0.2, 0.9, 0.3), "sole" + s: (0, -0.25, 1)}
 
 
+POINTED = 60.0  # an ankle points about this far: any further pushes the talus out at the front, where it looks like a heel
+
+
+def eased_ankles(f):
+    """No ankle pointed past POINTED: the foot turned back up about its own side-to-side line."""
+    q = f["q"]
+    for S in "LRLR":  # twice, for a foot turned aside as well
+        front = q_rot([-q["shin." + S][0], -q["shin." + S][1], -q["shin." + S][2], q["shin." + S][3]], q_rot(q["foot." + S], np.array([0.0, 0, 1])))
+        over = -math.degrees(math.asin(max(-1.0, min(1.0, float(front[1]))))) - POINTED
+        if front[2] < 0:  # past straight on
+            over = 180 - 2 * POINTED - over
+        if over > 0:
+            q["foot." + S] = qmul(q["foot." + S], rx(-over * DEG))
+    return f
+
+
 def stretch_pose(k):
     foot = lambda S: dict(ankle=k["ankle" + S], knee=k["knee" + S], turn=foot_turn(k["toe" + S], k["sole" + S]))
     arm = lambda S: dict(on=k["on" + S], press=k["press" + S], into=k["into" + S], elbow=k["elbow" + S], at=PALM)
-    return gym(k["hips"], leaning(*k["trunk"]), {S: foot(S) for S in "LR"}, {S: arm(S) for S in "LR"},
-               pelvis=leaning(*k["pelvis"]), neck=leaning(*k["neck"]), head=leaning(*k["head"]))
+    return eased_ankles(gym(k["hips"], leaning(*k["trunk"]), {S: foot(S) for S in "LR"}, {S: arm(S) for S in "LR"},
+                            pelvis=leaning(*k["pelvis"]), neck=leaning(*k["neck"]), head=leaning(*k["head"])))
 
 
 def arm_turns(q, S):
@@ -5826,20 +5843,20 @@ def mirrored_sides(**k):
 
 
 FACE_DOWN = dict(UPRIGHT, hips=(0, 0.115, 0), pelvis=(90, 0, 0), trunk=(89, 0, 0), neck=(88, 0, 0), head=(84, 0, 0),
-             **mirrored_sides(ankle=(-0.09, 0.055, -0.783), knee=(0, -1, 0.0), toe=(0.05, 0, -1), sole=(0, 1, 0), on=(-0.27, 0.05, 0.03), press=(0.3, 1, 0), into=(0, 0, -1), elbow=(-1, 0.2, 0)))
+             **mirrored_sides(ankle=(-0.09, 0.085, -0.789), knee=(0, -1, 0.0), toe=(0.05, -0.5, -0.87), sole=(0, 0.87, -0.5), on=(-0.27, 0.05, 0.03), press=(0.3, 1, 0), into=(0, 0, -1), elbow=(-1, 0.2, 0)))
 
 
 def upward_dog():
     start = dict(FACE_DOWN, **mirrored_sides(on=(-0.235, 0.012, 0.33), press=(0, -1, 0), into=(0.05, 0, 1), elbow=(-0.35, 1, -0.9)))
-    half = dict(start, hips=(0, 0.13, 0.005), pelvis=(80, 0, 0), trunk=(62, 0, 0), neck=(48, 0, 0), head=(34, 0, 0))
-    up = dict(start, hips=(0, 0.172, 0.022), pelvis=(62, 0, 0), trunk=(32, 0, 0), neck=(12, 0, 0), head=(-8, 0, 0), **mirrored_sides(ankle=(-0.09, 0.062, -0.745), elbow=(-0.5, 0.2, -1)))
+    half = dict(start, hips=(0, 0.13, 0.005), pelvis=(80, 0, 0), trunk=(62, 0, 0), neck=(48, 0, 0), head=(34, 0, 0), **mirrored_sides(ankle=(-0.09, 0.086, -0.784)))
+    up = dict(start, hips=(0, 0.186, 0.022), pelvis=(62, 0, 0), trunk=(32, 0, 0), neck=(12, 0, 0), head=(-8, 0, 0), **mirrored_sides(ankle=(-0.09, 0.088, -0.762), elbow=(-0.5, 0.2, -1)))
     return stretch((0, start), (0.2, half), (0.4, up), resting=True)
 
 
 def camel_pose():
-    kneel = dict(UPRIGHT, hips=(0, KNEELING + L_THIGH - 0.003, 0), **mirrored_sides(ankle=(-0.10, 0.055, -0.372), knee=(-0.02, 0, 1), toe=(0, 0, -1), sole=(0, 1, 0), on=(-0.215, 0.415, 0.03)))
-    back = dict(kneel, hips=(0, KNEELING + L_THIGH - 0.006, 0.03), pelvis=(-6, 0, 0), trunk=(-28, 0, 0), neck=(-34, 0, 0), head=(-34, 0, 0), **mirrored_sides(on=(-0.25, 0.32, -0.24), press=(0.6, -0.2, -0.3), into=(0.05, -1, -0.25), elbow=(-0.6, 0.2, -1)))
-    held = dict(kneel, hips=(0, KNEELING + L_THIGH - 0.014, 0.075), pelvis=(-16, 0, 0), trunk=(-62, 0, 0), neck=(-84, 0, 0), head=(-104, 0, 0), **mirrored_sides(on=(-0.150, 0.105, -0.355), press=(0.9, -0.25, -0.2), into=(0.1, -0.95, -0.25), elbow=(-0.6, 0, -1)))
+    kneel = dict(UPRIGHT, hips=(0, KNEELING + L_THIGH - 0.003, 0), **mirrored_sides(ankle=(-0.10, 0.085, -0.370), knee=(-0.02, 0, 1), toe=(0, -0.5, -0.87), sole=(0, 0.87, -0.5), on=(-0.215, 0.415, 0.03)))
+    back = dict(kneel, hips=(0, KNEELING + L_THIGH - 0.006, 0.02), pelvis=(-6, 0, 0), trunk=(-28, 0, 0), neck=(-34, 0, 0), head=(-34, 0, 0), **mirrored_sides(on=(-0.25, 0.33, -0.24), press=(0.6, -0.2, -0.3), into=(0.05, -1, -0.25), elbow=(-0.8, 0.1, -0.7)))
+    held = dict(kneel, hips=(0, KNEELING + L_THIGH - 0.012, 0.0), pelvis=(-16, 0, 0), trunk=(-58, 0, 0), neck=(-82, 0, 0), head=(-104, 0, 0), **mirrored_sides(on=(-0.146, 0.165, -0.392), press=(0.9, -0.25, -0.2), into=(0.1, -0.95, -0.25), elbow=(-1, 0, -0.5)))
     return stretch((0, kneel), (0.2, back), (0.4, held))
 
 
@@ -6196,7 +6213,7 @@ def sup_paddling():
 
 
 def canoe_stroke():
-    knees = both_feet((0.17, 0.485, -0.155), (0.4, -0.6, 1), (0, -0.25, -1), (0, 1, -0.25))
+    knees = both_feet((0.17, 0.505, -0.155), (0.4, -0.6, 1), (0, -0.5, -0.87), (0, 0.87, -0.5))
     stage = lambda pelvis, trunk, top, way: dict(knees, hips=(0, 0.80, 0), pelvis=pelvis, trunk=trunk, neck=(trunk[0] * 0.5, 0, trunk[2] * 0.4), head=(6, 0, 0), top=top, way=way)
     catch = stage((10, 0, 6), (28, 0, 22), (-0.10, 1.36, 0.47), (-0.17, -0.93, 0.34))
     return afloat([
@@ -6275,7 +6292,7 @@ def surf_turns():
     return afloat([(0, flat), (0.24, low), (0.34, low), (0.54, flat), (0.76, round_), (0.84, round_), (1, flat)], open_arms)
 
 
-PRONE = dict(hips=(0, DECK + 0.105, -0.10), pelvis=(88, 0, 0), trunk=(72, 0, 0), neck=(44, 0, 0), head=(20, 0, 0), **both_feet((0.08, DECK + 0.075, -0.885), (0, -1, 0.1), (0, -0.2, -1), (0, 1, -0.2)))
+PRONE = dict(hips=(0, DECK + 0.105, -0.10), pelvis=(88, 0, 0), trunk=(72, 0, 0), neck=(44, 0, 0), head=(20, 0, 0), **both_feet((0.08, DECK + 0.095, -0.885), (0, -1, 0.1), (0, -0.5, -0.87), (0, 0.87, -0.5)))
 
 
 def surf_paddling():

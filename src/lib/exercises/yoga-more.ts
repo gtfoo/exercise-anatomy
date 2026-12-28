@@ -229,14 +229,15 @@ export const lowLunge = yoga("low-lunge", "Low lunge", "Anjaneyasana, from stand
 
 export const treePose = yoga("tree-pose", "Tree pose", "Vrksasana, standing on the left leg", { position: [3.0, 1.4, 1.8], target: [0, 0.95, 0] }, [
   m("gluteus-medius", "Gluteus medius", "Standing leg", "prime-mover", 0.85, "Left: keeps the pelvis level on one foot. Right: turns the lifted thigh out.", 0.5),
-  m("gluteus-minimus", "Gluteus minimus", "Standing leg", "synergist", 0.65, "Left: pelvis control with the medius.", 0.4),
+  m("gluteus-minimus", "Gluteus minimus", "Standing leg", "synergist", 0.65, "Left: pelvis control with the medius.", 0.3),
+  m("tensor-fasciae-latae", "Tensor fasciae latae", "Standing leg", "stabiliser", 0.55, "Left: steadies the standing hip from the front and side, and tightens the iliotibial band. Right: it turns the thigh in, so it stays quiet as the thigh turns out.", 0.1),
   m("gluteus-maximus", "Gluteus maximus", "Standing leg", "synergist", 0.5, "Left: holds the standing hip. Right: turns the lifted thigh out.", 0.55),
   m("vastus-lateralis", "Vastus lateralis", "Standing leg", "stabiliser", 0.45, "Left: holds the standing knee.", 0.1),
   m("soleus", "Soleus", "Standing leg", "stabiliser", 0.55, "Left: ankle balance.", 0.1),
   m("fibularis", "Fibularis longus and brevis", "Standing leg", "stabiliser", 0.6, "Left: balances the standing ankle from the outside.", 0.1),
   m("tibialis-anterior", "Tibialis anterior", "Standing leg", "stabiliser", 0.55, "Left: ankle balance from the front.", 0.1),
-  st(m("adductor-longus", "Adductor longus", "Lifted leg", "stabiliser", 0.15, "Right: lengthened by the turned-out, lifted thigh. Left: presses the standing thigh against the foot.", 0.4), 0.05, 0.6),
-  st(m("pectineus", "Pectineus", "Lifted leg", "stabiliser", 0.15, "Right: lengthened with the adductors.", 0.3), 0.05, 0.5),
+  st(m("adductor-longus", "Adductor longus", "Both legs", "stabiliser", 0.4, "Left: presses the standing thigh back against the foot. Right: lengthened by the turned-out, lifted thigh.", 0.2), 0.05, 0.6),
+  st(m("pectineus", "Pectineus", "Both legs", "stabiliser", 0.3, "Left: presses inward with the adductors. Right: lengthened with them.", 0.15), 0.05, 0.5),
   m("biceps-femoris", "Biceps femoris", "Lifted leg", "synergist", 0.2, "Right: holds the knee bent with the foot on the thigh.", 0.45),
   m("erector-spinae", "Erector spinae", "Trunk", "stabiliser", 0.5, "Keeps the trunk tall over the standing leg."),
   m("external-obliques", "External obliques", "Trunk", "stabiliser", 0.45, "Steady the trunk against tipping.", 0.45),
@@ -296,8 +297,8 @@ export const bridgePose = yoga("bridge-pose", "Bridge pose", "Setu Bandha Sarvan
 ]);
 
 export const seatedTwist = yoga("seated-twist", "Seated twist", "Ardha Matsyendrasana, twisting to the left", { position: [2.6, 1.3, 2.4], target: [0, 0.45, 0.1] }, [
-  m("external-obliques", "External obliques", "Trunk", "prime-mover", 0.8, "Right: turns the trunk to the left. Left: lengthened by the same turn.", 0.3),
-  m("internal-obliques", "Internal obliques", "Trunk", "prime-mover", 0.35, "Left: turns the trunk to the left with the right external oblique.", 0.75),
+  m("external-obliques", "External obliques", "Trunk", "prime-mover", 0.3, "Right: turns the trunk to the left. Left: lengthened by the same turn.", 0.8),
+  m("internal-obliques", "Internal obliques", "Trunk", "prime-mover", 0.75, "Left: turns the trunk to the left with the right external oblique.", 0.35),
   m("erector-spinae", "Erector spinae", "Trunk", "synergist", 0.6, "Keeps the spine tall through the twist; its deeper fibres rotate it."),
   m("rectus-abdominis", "Rectus abdominis", "Trunk", "stabiliser", 0.35, "Keeps the trunk upright, not slumped."),
   m("gluteus-maximus", "Gluteus maximus", "Hips", "stabiliser", 0.2, "Left: lengthened by the crossed, flexed hip.", 0.2),

@@ -11,7 +11,7 @@ export const MUSCLES: readonly MuscleInfo[] = [
   { id: "anterior-deltoid", name: "Anterior deltoid", group: "Shoulder", note: "Front of the shoulder: raises the arm forward." },
   { id: "middle-deltoid", name: "Middle deltoid", group: "Shoulder", note: "Cap of the shoulder: raises the arm out to the side." },
   { id: "posterior-deltoid", name: "Posterior deltoid", group: "Shoulder", note: "Back of the shoulder: draws the arm backward." },
-  { id: "supraspinatus", name: "Supraspinatus", group: "Shoulder", note: "Rotator cuff: starts the arm's lift to the side and seats the joint." },
+  { id: "supraspinatus", name: "Supraspinatus", group: "Shoulder", note: "Rotator cuff: lifts the arm to the side with the deltoid and seats the joint." },
   { id: "infraspinatus", name: "Infraspinatus", group: "Shoulder", note: "Rotator cuff: rotates the arm outward and steadies the joint." },
   { id: "teres-minor", name: "Teres minor", group: "Shoulder", note: "Rotator cuff: outward rotation with infraspinatus." },
   { id: "subscapularis", name: "Subscapularis", group: "Shoulder", note: "The fourth rotator cuff muscle, on the front of the shoulder blade: rotates the arm inward and holds the joint." },
@@ -26,6 +26,7 @@ export const MUSCLES: readonly MuscleInfo[] = [
   { id: "middle-trapezius", name: "Middle trapezius", group: "Back", note: "Pulls the shoulder blades together." },
   { id: "lower-trapezius", name: "Lower trapezius", group: "Back", note: "Pulls the shoulder blade down and helps rotate it upward." },
   { id: "rhomboids", name: "Rhomboids", group: "Back", note: "Between the shoulder blades: retract and steady them." },
+  { id: "levator-scapulae", name: "Levator scapulae", group: "Back", note: "From the upper neck to the top corner of the shoulder blade: lifts the blade, or tips the neck to its own side." },
   // Arm
   { id: "biceps-brachii", name: "Biceps brachii", group: "Arm", note: "Front of the upper arm: bends the elbow and turns the palm up." },
   { id: "brachialis", name: "Brachialis", group: "Arm", note: "Under the biceps; the strongest elbow flexor." },
@@ -42,11 +43,15 @@ export const MUSCLES: readonly MuscleInfo[] = [
   { id: "internal-obliques", name: "Internal obliques", group: "Trunk", note: "Under the external obliques, fibres the other way: rotate and brace with them." },
   { id: "transversus-abdominis", name: "Transversus abdominis", group: "Trunk", note: "Deepest abdominal; a corset that stiffens the trunk." },
   { id: "erector-spinae", name: "Erector spinae", group: "Trunk", note: "Long muscles either side of the spine that hold it upright and extend it." },
+  { id: "quadratus-lumborum", name: "Quadratus lumborum", group: "Trunk", note: "Deep beside the lower spine, from the lowest rib to the pelvis: bends the trunk to its side and holds the pelvis level." },
   // Gluteals
   { id: "gluteus-maximus", name: "Gluteus maximus", group: "Gluteals", note: "The largest hip extensor: standing up, climbing, driving forward." },
   { id: "gluteus-medius", name: "Gluteus medius", group: "Gluteals", note: "Abducts the hip and levels the pelvis when standing on one leg." },
   { id: "gluteus-minimus", name: "Gluteus minimus", group: "Gluteals", note: "Deep to gluteus medius; abducts and steadies the hip." },
   { id: "tensor-fasciae-latae", name: "Tensor fasciae latae", group: "Gluteals", note: "At the front of the outer hip: flexes, abducts and turns the hip in, and tightens the iliotibial band that runs down the outside of the thigh to the knee." },
+  // Deep hip
+  { id: "iliopsoas", name: "Iliopsoas", group: "Deep hip", note: "Psoas major and iliacus, from the lower spine and the inside of the pelvis to the top of the thigh: the strongest hip flexor." },
+  { id: "deep-hip-rotators", name: "Deep hip rotators", group: "Deep hip", note: "Piriformis, the gemelli, the obturators and quadratus femoris, behind the hip joint under gluteus maximus: turn the thigh outward and hold the joint together." },
   // Adductors
   { id: "adductor-magnus", name: "Adductor magnus", group: "Adductors", note: "The largest adductor; its back part also extends the hip." },
   { id: "adductor-longus", name: "Adductor longus", group: "Adductors", note: "Pulls the thigh inward and helps flex the hip." },
@@ -67,5 +72,6 @@ export const MUSCLES: readonly MuscleInfo[] = [
   { id: "gastrocnemius-lateral", name: "Gastrocnemius, lateral head", group: "Lower leg", note: "Outer calf: points the foot and helps bend the knee." },
   { id: "soleus", name: "Soleus", group: "Lower leg", note: "Deep calf muscle under gastrocnemius; the main ankle plantarflexor when the knee is bent." },
   { id: "tibialis-anterior", name: "Tibialis anterior", group: "Lower leg", note: "Front of the shin: lifts the foot and toes." },
+  { id: "tibialis-posterior", name: "Tibialis posterior", group: "Lower leg", note: "The deepest muscle of the calf: turns the sole inward, helps point the foot and holds up its arch." },
   { id: "fibularis", name: "Fibularis longus and brevis", group: "Lower leg", note: "Outside of the lower leg: turn the sole outward and steady the ankle." },
 ];

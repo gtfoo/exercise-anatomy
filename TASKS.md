@@ -6,11 +6,32 @@ letter and a one-line task strands the *why*.
 
 ## Open
 
+- [ ] **The bodyweight squat's estimate: keep it?** The OpenSim run gives the
+      vastus medialis half and the intermedius a third of the lateralis's work,
+      which people do not show. Its ankle muscles were a consequence of assuming
+      where the weight sits under the foot (no force plate) and are now drawn
+      qualitatively (`ASSUMED` in `squat.ts`); the hip and thigh stay estimated,
+      and the page says how the vasti are shared. Showing the whole page
+      qualitatively is the owner's to decide.
+      `from: owner, 2026-12-28 · the accuracy review sheet`
+- [x] **The accuracy review, five deep muscles, and pointed feet.** Done
+      2026-12-28. The review's claims were checked against the clips' own feet,
+      hands and trunk: sprint, stairs, cycling, breaststroke, freestyle,
+      backstroke, bicycle crunch and the classic stride had curves early, late
+      or on the wrong side, and the obliques were swapped in kayaking, paddling,
+      sled pull, seated twist and shoulder tap. New on the figure: iliopsoas,
+      deep hip rotators, quadratus lumborum, levator scapulae, tibialis
+      posterior, put on their pages by `deep.ts`. The tensor fasciae latae is
+      left off where the hip turns out or drives straight (`NO_TFL`). The
+      upward dog, camel, bow, dancer and prone surfing had ankles pointed up to
+      90 degrees, so the talus stood out below like a heel; none goes past 60
+      now (`eased_ankles`). Left: the backhand's left wrist and the diamond
+      push-up's forearms are 5 degrees past range for a moment.
+      `from: owner, 2026-12-28 · "fix the not perfect, also upward dog the feet are facing wrong side"`
 - [x] **Rope climb, monkey bars, balance beam, Jacob's ladder.** Done
       2026-12-26 (`obstacles.ts`, gear in `track-gear.ts`): the figure stays in
       view and the rope, rungs or beam go by; a hand opens as it lets go
-      (`lets`). The iliopsoas and tibialis posterior are not in the model, so
-      these pages cannot name them.
+      (`lets`).
       `from: owner, 2026-12-26 · "add rope climb, monkey bar, balancing beam, jacob ladder"`
 - [x] **The rest of Hyrox, and hovering a name shows the muscle.** Done
       2026-12-26. Six stations: SkiErg, sled push, sled pull, burpee broad

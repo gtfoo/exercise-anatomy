@@ -2,17 +2,20 @@ import type { CurvePoint, Exercise } from "./types";
 
 // One breaststroke cycle from a Mixamo clip (converted bone for bone onto
 // the rig): arms sweep out and in, then recover forward; legs draw up, kick
-// out and squeeze together, then glide. Timed to the arms: t = 0 is the
-// glide with the arms extended and the legs drawn. Activation is
+// out and squeeze together, then glide. Timed from the clip's own hands and
+// feet (2026-12-28): the cycle opens with the legs drawn up and the arms
+// going out in front, the kick runs to 0.42, a short glide to 0.5, the arms
+// pull to 0.75, and the legs draw up as the hands recover. Activation is
 // qualitative: no water, no propulsive forces, so nothing can be estimated.
 
 const scaled = (c: readonly CurvePoint[], k: number): CurvePoint[] => c.map(([x, y]) => [x, y * k] as CurvePoint);
 const t = (...pts: [number, number][]): CurvePoint[] => pts;
-const PULL = t([0, 0.3], [0.1, 0.7], [0.25, 1], [0.4, 0.6], [0.55, 0.3], [0.8, 0.25], [1, 0.3]);
-const RECOVER = t([0, 0.25], [0.3, 0.3], [0.45, 0.75], [0.6, 0.85], [0.75, 0.4], [1, 0.25]);
-const KICK = t([0, 0.25], [0.35, 0.3], [0.5, 0.7], [0.62, 1], [0.75, 0.7], [0.9, 0.35], [1, 0.25]);
-const DRAW = t([0, 0.3], [0.2, 0.3], [0.35, 0.7], [0.5, 0.8], [0.6, 0.4], [1, 0.3]);
-const BRACE = t([0, 0.35], [0.3, 0.55], [0.6, 0.55], [1, 0.35]);
+const PULL = t([0, 0.25], [0.42, 0.25], [0.5, 0.5], [0.57, 0.9], [0.65, 1], [0.75, 0.75], [0.85, 0.4], [1, 0.25]);
+const RECOVER = t([0, 0.55], [0.1, 0.8], [0.3, 0.85], [0.42, 0.5], [0.5, 0.3], [0.8, 0.25], [0.9, 0.4], [1, 0.55]);
+const KICK = t([0, 0.3], [0.1, 0.55], [0.2, 0.95], [0.32, 1], [0.45, 0.65], [0.55, 0.35], [0.7, 0.25], [1, 0.3]);
+const POINT = t([0, 0.2], [0.15, 0.3], [0.28, 0.75], [0.38, 0.95], [0.5, 0.65], [0.62, 0.35], [1, 0.2]); // the feet point as the kick ends
+const DRAW = t([0, 0.75], [0.1, 0.5], [0.2, 0.3], [0.55, 0.3], [0.7, 0.6], [0.85, 0.8], [1, 0.75]);
+const BRACE = t([0, 0.4], [0.3, 0.55], [0.5, 0.55], [0.7, 0.35], [1, 0.4]);
 
 export const breaststroke: Exercise = {
   slug: "breaststroke",
@@ -28,10 +31,10 @@ export const breaststroke: Exercise = {
   disclaimer:
     "Captured on land, not in water.",
   phases: [
-    { name: "pull", t0: 0, t1: 0.4 },
-    { name: "recover", t0: 0.4, t1: 0.6 },
-    { name: "kick", t0: 0.6, t1: 0.8 },
-    { name: "glide", t0: 0.8, t1: 1 },
+    { name: "kick", t0: 0, t1: 0.42 },
+    { name: "glide", t0: 0.42, t1: 0.5 },
+    { name: "pull", t0: 0.5, t1: 0.75 },
+    { name: "recover", t0: 0.75, t1: 1 },
   ],
   muscles: [
     { id: "pectoralis-major", name: "Pectoralis major", group: "Arms", role: "prime-mover", note: "Sweeps the arms in against the water.", curve: PULL },
@@ -55,8 +58,8 @@ export const breaststroke: Exercise = {
     { id: "vastus-medialis", name: "Vastus medialis", group: "Kick", role: "synergist", note: "Straightens the knees with the other vasti.", curve: KICK },
     { id: "biceps-femoris", name: "Biceps femoris", group: "Kick", role: "synergist", note: "Draws the heels up toward the hips before the kick.", curve: DRAW },
     { id: "semitendinosus", name: "Semitendinosus", group: "Kick", role: "synergist", note: "Draws the heels up with biceps femoris.", curve: DRAW },
-    { id: "gastrocnemius-medial", name: "Gastrocnemius (medial)", group: "Kick", role: "stabiliser", note: "Points the feet at the end of the kick.", curve: KICK },
-    { id: "gastrocnemius-lateral", name: "Gastrocnemius (lateral)", group: "Kick", role: "stabiliser", note: "Points the feet at the end of the kick.", curve: KICK },
+    { id: "gastrocnemius-medial", name: "Gastrocnemius (medial)", group: "Kick", role: "stabiliser", note: "Points the feet at the end of the kick.", curve: POINT },
+    { id: "gastrocnemius-lateral", name: "Gastrocnemius (lateral)", group: "Kick", role: "stabiliser", note: "Points the feet at the end of the kick.", curve: POINT },
     { id: "tibialis-anterior", name: "Tibialis anterior", group: "Kick", role: "synergist", note: "Flexes the feet to catch the water on the outsweep.", curve: DRAW },
     { id: "fibularis", name: "Fibularis longus and brevis", group: "Kick", role: "stabiliser", note: "Steady the ankle from the outside against tibialis anterior.", curve: scaled(DRAW, 0.8) },
     { id: "erector-spinae", name: "Erector spinae", group: "Trunk", role: "synergist", note: "Lifts the chest for the breath as the arms sweep in.", curve: PULL },

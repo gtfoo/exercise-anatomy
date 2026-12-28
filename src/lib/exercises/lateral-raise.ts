@@ -9,7 +9,7 @@ const scaled = (c: readonly CurvePoint[], k: number): CurvePoint[] => c.map(([x,
 const t = (...pts: [number, number][]): CurvePoint[] => pts;
 // Abductors: rising through the lift, hardest near the top, still working on the way down.
 const LIFT = t([0, 0.2], [0.2, 0.6], [0.45, 1], [0.55, 0.95], [0.75, 0.7], [0.95, 0.25], [1, 0.2]);
-const START = t([0, 0.4], [0.15, 0.8], [0.45, 0.6], [0.55, 0.55], [1, 0.4]); // the supraspinatus starts the movement
+const START = t([0, 0.4], [0.15, 0.8], [0.45, 0.6], [0.55, 0.55], [1, 0.4]); // the supraspinatus, hardest low in the lift
 const SCAPULA = t([0, 0.3], [0.45, 0.8], [0.55, 0.8], [1, 0.3]);
 const BRACE = t([0, 0.35], [0.45, 0.5], [0.55, 0.5], [1, 0.35]);
 
@@ -31,10 +31,9 @@ export const lateralRaise: Exercise = {
   ],
   muscles: [
     { id: "middle-deltoid", name: "Middle deltoid", group: "Shoulder", role: "prime-mover", note: "Lifts the arm out to the side; the muscle the exercise is for.", curve: LIFT },
-    { id: "supraspinatus", name: "Supraspinatus", group: "Shoulder", role: "synergist", note: "Rotator cuff: starts the lift and keeps the humeral head seated.", curve: START },
-    { id: "anterior-deltoid", name: "Anterior deltoid", group: "Shoulder", role: "synergist", note: "Adds to the lift as the arm comes a little forward of the body.", curve: LIFT },
-    { id: "serratus-anterior", name: "Serratus anterior", group: "Shoulder", role: "synergist", note: "Pins the shoulder blade to the ribs and pulls it forward as the arm reaches or presses.", curve: scaled(LIFT, 0.8) },
-    { id: "coracobrachialis", name: "Coracobrachialis", group: "Shoulder", role: "stabiliser", note: "Helps lift the arm forward and draws it in to the body.", curve: scaled(LIFT, 0.5) },
+    { id: "supraspinatus", name: "Supraspinatus", group: "Shoulder", role: "synergist", note: "Rotator cuff: lifts the arm with the deltoid all the way up, most needed low down where the deltoid pulls poorly, and keeps the ball of the joint seated.", curve: START },
+    { id: "anterior-deltoid", name: "Anterior deltoid", group: "Shoulder", role: "synergist", note: "Adds to the lift as the arm comes a little forward of the body.", curve: scaled(LIFT, 0.6) },
+    { id: "serratus-anterior", name: "Serratus anterior", group: "Shoulder", role: "synergist", note: "Swings the shoulder blade upward and round the ribs as the arm rises.", curve: scaled(LIFT, 0.8) },
     { id: "posterior-deltoid", name: "Posterior deltoid", group: "Shoulder", role: "stabiliser", note: "Steadies the shoulder from behind.", curve: BRACE },
     { id: "upper-trapezius", name: "Upper trapezius", group: "Shoulder blade", role: "synergist", note: "Rotates the shoulder blade upward as the arm passes horizontal.", curve: SCAPULA },
     { id: "lower-trapezius", name: "Lower trapezius", group: "Shoulder blade", role: "synergist", note: "Upward rotation with the upper fibres, and keeps the blade down.", curve: SCAPULA },

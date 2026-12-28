@@ -14,14 +14,15 @@ export type EstimatedActivation = {
 /**
  * Replace the qualitative curve of every muscle the estimate covers, and mark
  * it as estimated. Muscles the model has no actuator for (the trunk) keep their
- * role-based curve and stay "qualitative" in the UI.
+ * role-based curve and stay "qualitative" in the UI, and so do those named in
+ * `but`: ones the estimate covers but cannot answer for.
  */
-export function withEstimatedActivation(exercise: Exercise, est: EstimatedActivation): Exercise {
+export function withEstimatedActivation(exercise: Exercise, est: EstimatedActivation, but: readonly string[] = []): Exercise {
   return {
     ...exercise,
     muscles: exercise.muscles.map((m) => {
       const e = est.muscles[m.id];
-      if (!e) return m;
+      if (!e || but.includes(m.id)) return m;
       return {
         ...m,
         curve: e.curve,

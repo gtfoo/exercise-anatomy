@@ -94,7 +94,7 @@ export const sledPull = lift("sled-pull", "Sled pull", "Weights", 1500, { positi
   alternating("brachioradialis", "Arms", HELP, scaled(HAUL, 0.7), "Bends the elbow from the forearm."),
   alternating("forearm-flexors", "Arms", PRIME, scaled(HAUL, 0.9), "Close the hand on the rope."),
   m("erector-spinae", "Trunk", PRIME, steady(0.7), "Holds the back straight against the pull."),
-  alternating("external-obliques", "Trunk", HELP, t([0, 0.5], [0.25, 0.65], [0.5, 0.5], [1, 0.5]), "Turn the chest with each pull."),
+  alternating("external-obliques", "Trunk", HELP, t([0, 0.5], [0.5, 0.5], [0.75, 0.65], [1, 0.5]), "Turn the chest with each pull: the left one as the right hand pulls, the right one as the left does."),
   alternating("internal-obliques", "Trunk", HELP, t([0, 0.55], [0.25, 0.7], [0.5, 0.5], [1, 0.55]), "Turn the chest with the external obliques opposite."),
   m("gluteus-maximus", "Legs", HELP, steady(0.65), "Holds the bent hips against the sled's weight."),
   m("vastus-lateralis", "Legs", HELP, steady(0.65), "Holds the bent knees."),

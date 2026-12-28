@@ -147,6 +147,7 @@ export const sidePlank: Exercise = {
   phases: PHASES,
   muscles: [
     st(m("external-obliques", "External obliques", "Trunk", "prime-mover", 0.9, "The lower (left) side holds the hips up off the floor; the top side only braces.", 0.35), 0.05, 0.45),
+    m("internal-obliques", "Internal obliques", "Trunk", "prime-mover", 0.8, "Left: hold the waist up with the external obliques of the same side; the top side only braces.", 0.3),
     m("transversus-abdominis", "Transversus abdominis", "Trunk", "synergist", 0.7, "Deep brace along the whole trunk."),
     m("rectus-abdominis", "Rectus abdominis", "Trunk", "synergist", 0.55, "Keeps the body a straight line."),
     m("erector-spinae", "Erector spinae", "Trunk", "stabiliser", 0.5, "Keeps the spine long."),

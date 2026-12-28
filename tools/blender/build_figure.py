@@ -102,6 +102,20 @@ TARGETS = {
     "gracilis": ["Gracilis muscle"],
     "pectineus": ["Pectineus muscle"],
     "fibularis": ["Fibularis longus muscle", "Fibularis brevis muscle"],
+    # An accuracy review of 2026-12-28 found the deep hip flexor missing from sixteen pages that need it; these five
+    # had only been part of the unnamed context mesh.
+    "iliopsoas": ["Psoas major", "Iliacus muscle"],
+    "deep-hip-rotators": [
+        "Piriformis muscle",
+        "Superior gemellus muscle",
+        "Inferior gemellus muscle",
+        "Obturator internus",
+        "Obturator externus",
+        "Quadratus femoris muscle",
+    ],
+    "quadratus-lumborum": ["Quadratus lumborum muscle"],
+    "levator-scapulae": ["Levator scapulae"],
+    "tibialis-posterior": ["Tibialis posterior muscle"],
     "forearm-flexors": [
         "Flexor digitorum profundus",
         "Humero-ulnar head of flexor digitorum superficialis",

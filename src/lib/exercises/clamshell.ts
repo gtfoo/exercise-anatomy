@@ -21,7 +21,7 @@ export const clamshell: Exercise = {
   // The body lies along X, head toward +X; look at it from the front, a little above.
   camera: { position: [-0.3, 0.9, 3.0], target: [0, 0.3, 0] },
   disclaimer:
-    "The tensor fasciae latae and the deep rotators (piriformis and the gemelli) are not in the atlas.",
+    "",
   phases: [
     { name: "open", t0: 0, t1: 0.42 },
     { name: "hold", t0: 0.42, t1: 0.58 },
@@ -30,7 +30,7 @@ export const clamshell: Exercise = {
   muscles: [
     // The top leg is the right one: the work is on the right side; the bottom (left) hip only rests on the floor.
     { id: "gluteus-medius", name: "Gluteus medius", group: "Gluteals", role: "prime-mover", note: "Abducts and externally rotates the top (right) hip to open the knee; the muscle the exercise is for.", curve: t([0, 0.2], [1, 0.2]), right: OPEN },
-    { id: "gluteus-minimus", name: "Gluteus minimus", group: "Gluteals", role: "prime-mover", note: "Works under gluteus medius on the same movement, top side.", curve: t([0, 0.15], [1, 0.15]), right: OPEN },
+    { id: "gluteus-minimus", name: "Gluteus minimus", group: "Gluteals", role: "synergist", note: "Works under gluteus medius on the same side; less, as its front fibres turn the thigh the other way.", curve: t([0, 0.15], [1, 0.15]), right: scaled(OPEN, 0.6) },
     { id: "gluteus-maximus", name: "Gluteus maximus", group: "Gluteals", role: "synergist", note: "Its upper fibres help rotate the top hip outward.", curve: t([0, 0.1], [1, 0.1]), right: t([0, 0.15], [0.42, 0.6], [0.58, 0.55], [1, 0.15]) },
     { id: "external-obliques", name: "External obliques", group: "Trunk", role: "stabiliser", note: "Keep the pelvis from rolling back as the knee opens.", curve: BRACE },
     { id: "internal-obliques", name: "Internal obliques", group: "Trunk", role: "stabiliser", note: "Brace and rotate the trunk with the external obliques, fibres the other way.", curve: BRACE },

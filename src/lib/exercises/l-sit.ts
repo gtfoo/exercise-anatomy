@@ -25,7 +25,7 @@ export const lSit: Exercise = {
   native: { clip: "/models/clips/l-sit.glb" },
   camera: { position: [2.9, 1.3, 2.3], target: [0, 0.85, 0.25] },
   disclaimer:
-    "The iliopsoas, the deepest hip flexor, is not in the atlas.",
+    "",
   phases: [
     { name: "support", t0: 0, t1: 0.08 },
     { name: "raise", t0: 0.08, t1: 0.42 },

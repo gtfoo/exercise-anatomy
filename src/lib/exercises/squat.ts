@@ -44,7 +44,7 @@ const baseline: Exercise = {
   // What is displayed: the same Mixamo clip, converted onto the rigged figure's own skeleton (tools/blender/convert_clip.py).
   native: { clip: "/models/clips/bodyweight-squat.glb" },
   disclaimer:
-    "Lower-limb activation is estimated by musculoskeletal simulation of the captured movement; trunk muscles are shown qualitatively by role.",
+    "Hip and thigh activation is estimated by musculoskeletal simulation of the captured movement; the trunk and lower leg are shown qualitatively by role. The simulation shares the knee's work among the three vasti by their modelled strength, the lateralis taking most; in people they share it more evenly.",
   phases: [
     { name: "descent", t0: 0, t1: 0.42 },
     { name: "bottom", t0: 0.42, t1: 0.58 },
@@ -266,4 +266,8 @@ const baseline: Exercise = {
 };
 
 // The JSON's curves are number[][] to TypeScript; the pipeline guarantees [t, level] pairs.
-export const squat: Exercise = withEstimatedActivation(baseline, estimated as unknown as EstimatedActivation);
+// The ankle muscles keep their qualitative curves (2026-12-28). How hard they work depends on where under the foot the
+// body's weight sits, and with no force plate the estimate had to assume it: right under the centre of mass, which put
+// the soleus at 1% and the tibialis anterior at 43% of a squat no one does that way.
+const ASSUMED = ["soleus", "gastrocnemius-medial", "gastrocnemius-lateral", "tibialis-anterior"];
+export const squat: Exercise = withEstimatedActivation(baseline, estimated as unknown as EstimatedActivation, ASSUMED);

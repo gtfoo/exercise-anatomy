@@ -102,8 +102,8 @@ export const shoulderTap = core("shoulder-tap", "Shoulder tap", "in a high plank
   { name: "right hand", t0: 0, t1: 0.5 },
   { name: "left hand", t0: 0.5, t1: 1 },
 ], [
-  { id: "external-obliques", name: "External obliques", group: "Trunk", role: "prime-mover", note: "Stop the hips turning as one hand leaves the floor; the side opposite the planted hand works hardest.", curve: t([0, 0.5], [0.15, 0.7], [0.35, 0.7], [0.5, 0.5], [0.65, 0.95], [0.85, 0.95], [1, 0.5]), right: t([0, 0.5], [0.15, 0.95], [0.35, 0.95], [0.5, 0.5], [0.65, 0.7], [0.85, 0.7], [1, 0.5]) },
-  { id: "internal-obliques", name: "Internal obliques", group: "Trunk", role: "prime-mover", note: "Anti-rotation with the external obliques.", curve: t([0, 0.5], [0.15, 0.9], [0.35, 0.9], [0.5, 0.5], [0.65, 0.7], [0.85, 0.7], [1, 0.5]), right: t([0, 0.5], [0.15, 0.7], [0.35, 0.7], [0.5, 0.5], [0.65, 0.9], [0.85, 0.9], [1, 0.5]) },
+  { id: "external-obliques", name: "External obliques", group: "Trunk", role: "prime-mover", note: "Stop the hips turning as one hand leaves the floor; the planted hand's side works hardest.", curve: t([0, 0.5], [0.15, 0.95], [0.35, 0.95], [0.5, 0.5], [0.65, 0.7], [0.85, 0.7], [1, 0.5]), right: t([0, 0.5], [0.15, 0.7], [0.35, 0.7], [0.5, 0.5], [0.65, 0.95], [0.85, 0.95], [1, 0.5]) },
+  { id: "internal-obliques", name: "Internal obliques", group: "Trunk", role: "prime-mover", note: "Stop the turn with the other side's external oblique.", curve: t([0, 0.5], [0.15, 0.7], [0.35, 0.7], [0.5, 0.5], [0.65, 0.9], [0.85, 0.9], [1, 0.5]), right: t([0, 0.5], [0.15, 0.9], [0.35, 0.9], [0.5, 0.5], [0.65, 0.7], [0.85, 0.7], [1, 0.5]) },
   { id: "transversus-abdominis", name: "Transversus abdominis", group: "Trunk", role: "synergist", note: "Deep brace the whole time.", curve: t([0, 0.7], [1, 0.7]) },
   { id: "rectus-abdominis", name: "Rectus abdominis", group: "Trunk", role: "synergist", note: "Holds the plank line.", curve: t([0, 0.6], [1, 0.6]) },
   { id: "serratus-anterior", name: "Serratus anterior", group: "Arms", role: "prime-mover", note: "The planted arm's shoulder blade holds the whole upper body.", curve: TAP_R, right: TAP_L },

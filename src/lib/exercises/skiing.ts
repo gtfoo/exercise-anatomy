@@ -1,4 +1,4 @@
-import type { CurvePoint, Exercise } from "./types";
+import { shifted, type CurvePoint, type Exercise } from "./types";
 
 // Skiing, designed (tools/myo/designed_clip.py's skiing section, owner's request 2026-11-07: "the most common
 // movements"): no free capture skis. Seen from the skier, who stays in place facing down the hill while the snow
@@ -95,10 +95,13 @@ export const snowplough = ski(
   ],
 );
 
-// The diagonal stride: the right arm pushes 0-0.5 while the left leg glides and the right leg kicks; then the
-// mirror. KICK is the kicking leg's push-off, POLE the pushing arm's.
-const KICK_R = t([0, 0.85], [0.15, 1], [0.3, 0.45], [0.5, 0.2], [0.85, 0.25], [1, 0.85]);
-const KICK_L = t([0, 0.25], [0.35, 0.25], [0.5, 0.85], [0.65, 1], [0.8, 0.45], [1, 0.25]);
+// The diagonal stride, timed from the clip's own feet (2026-12-28): from 0 to 0.5 the right arm pushes its pole and the
+// right leg swings forward, while the left leg glides under the body and then kicks, hardest at 0.45; then the mirror.
+const KICK_L = t([0, 0.2], [0.25, 0.3], [0.35, 0.55], [0.45, 1], [0.52, 0.85], [0.6, 0.3], [0.75, 0.2], [1, 0.2]);
+const KICK_R = shifted(KICK_L, 0.5);
+const STANCE_L = t([0, 0.45], [0.1, 0.7], [0.4, 0.7], [0.5, 0.4], [0.6, 0.25], [0.9, 0.25], [1, 0.45]);
+const SWING_L = t([0, 0.2], [0.35, 0.2], [0.45, 0.4], [0.55, 0.6], [0.75, 0.55], [0.9, 0.25], [1, 0.2]);
+const TRAIL_L = t([0, 0.1], [0.4, 0.1], [0.53, 0.5], [0.7, 0.1], [1, 0.1]); // the leg left behind after its kick
 const POLE_R = t([0, 0.7], [0.15, 1], [0.35, 0.8], [0.5, 0.2], [0.9, 0.2], [1, 0.7]);
 const POLE_L = t([0, 0.2], [0.4, 0.2], [0.5, 0.7], [0.65, 1], [0.85, 0.8], [1, 0.2]);
 
@@ -111,8 +114,8 @@ export const crossCountryClassic = ski(
   { position: [3.2, 1.4, 1.4], target: [0, 0.8, 0.0] },
   "The diagonal stride in a classic track: one ski glides forward under a bent knee while the other leg kicks back long, and the opposite arm plants its pole ahead by the gliding foot and pushes back past the hip to a long arm behind; then the other side.",
   [
-    { name: "right pole, left glide", t0: 0, t1: 0.5 },
-    { name: "left pole, right glide", t0: 0.5, t1: 1 },
+    { name: "right pole, left glide and kick", t0: 0, t1: 0.5 },
+    { name: "left pole, right glide and kick", t0: 0.5, t1: 1 },
   ],
   [
     { id: "gluteus-maximus", name: "Gluteus maximus", group: "Gluteals", role: "prime-mover", note: "Drives the kicking leg back.", curve: KICK_L, right: KICK_R },
@@ -120,8 +123,8 @@ export const crossCountryClassic = ski(
     { id: "soleus", name: "Soleus", group: "Lower leg", role: "synergist", note: "Pushes through the ankle with the gastrocnemius.", curve: scale(KICK_L, 0.85, 0.2), right: scale(KICK_R, 0.85, 0.2) },
     { id: "vastus-lateralis", name: "Vastus lateralis", group: "Quadriceps", role: "synergist", note: "Straightens the knee in the kick and holds the gliding knee bent.", curve: scale(KICK_L, 0.8, 0.35), right: scale(KICK_R, 0.8, 0.35) },
     { id: "biceps-femoris", name: "Biceps femoris", group: "Hamstrings", role: "synergist", note: "Hip extension in the kick.", curve: scale(KICK_L, 0.7, 0.2), right: scale(KICK_R, 0.7, 0.2) },
-    { id: "rectus-femoris", name: "Rectus femoris", group: "Quadriceps", role: "synergist", note: "Swings the leg forward after its kick; lengthened as the kick ends.", curve: scale(KICK_R, 0.6, 0.2), right: scale(KICK_L, 0.6, 0.2), stretch: t([0, 0.1], [0.5, 0.1], [0.65, 0.5], [0.8, 0.1], [1, 0.1]), stretchRight: t([0, 0.4], [0.15, 0.5], [0.3, 0.1], [1, 0.4]) },
-    { id: "gluteus-medius", name: "Gluteus medius", group: "Gluteals", role: "stabiliser", note: "Balances the hips over the gliding ski.", curve: scale(KICK_R, 0.7, 0.3), right: scale(KICK_L, 0.7, 0.3) },
+    { id: "rectus-femoris", name: "Rectus femoris", group: "Quadriceps", role: "synergist", note: "Swings the leg forward after its kick; lengthened as the kick ends.", curve: SWING_L, right: shifted(SWING_L, 0.5), stretch: TRAIL_L, stretchRight: shifted(TRAIL_L, 0.5) },
+    { id: "gluteus-medius", name: "Gluteus medius", group: "Gluteals", role: "stabiliser", note: "Balances the hips over the gliding ski.", curve: STANCE_L, right: shifted(STANCE_L, 0.5) },
     { id: "latissimus-dorsi", name: "Latissimus dorsi", group: "Back and arms", role: "prime-mover", note: "Pulls the planted pole back past the body.", curve: POLE_L, right: POLE_R },
     { id: "triceps-long-head", name: "Triceps, long head", group: "Back and arms", role: "prime-mover", note: "Straightens the arm through the end of the push.", curve: POLE_L, right: POLE_R },
     { id: "teres-major", name: "Teres major", group: "Back and arms", role: "synergist", note: "Draws the arm back with the latissimus.", curve: scale(POLE_L, 0.8, 0.2), right: scale(POLE_R, 0.8, 0.2) },

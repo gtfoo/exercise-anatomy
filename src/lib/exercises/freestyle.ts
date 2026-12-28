@@ -4,19 +4,24 @@ import type { MotionClip3D } from "@/lib/kinematics/types";
 import motion3d from "@/lib/motion/freestyle-3d.json";
 
 // One stroke cycle (two arm pulls) from CMU subject 126 trial 12, captured on
-// land with the subject miming the stroke. Timed to the LEFT arm: t = 0 is its
-// entry in front, the pull runs to ~0.45, recovery over the water follows; the
-// right arm is half a cycle out of phase. Activation is qualitative: no water,
-// no propulsive forces, so nothing can be estimated.
+// land with the subject miming the stroke. Timed to the LEFT arm from the
+// clip's own hands (2026-12-28): t = 0 is just after its entry, it reaches out
+// in front to 0.3, pulls to 0.55, pushes past the hip to 0.65 and recovers over
+// the water; the right arm is half a cycle out of phase. The legs flutter five
+// beats a cycle. Activation is qualitative: no water, no propulsive forces, so
+// nothing can be estimated.
 
 const scaled = (c: readonly CurvePoint[], k: number): CurvePoint[] => c.map(([x, y]) => [x, y * k] as CurvePoint);
 const t = (...pts: [number, number][]): CurvePoint[] => pts;
-// Left-arm timing; the right arm is shifted by half a cycle, and both sides are one mesh, so curves are summed roughly.
-const PULLER = t([0, 0.35], [0.15, 0.85], [0.3, 1], [0.45, 0.7], [0.55, 0.45], [0.65, 0.75], [0.8, 0.95], [0.9, 0.6], [1, 0.35]);
-const FINISH = t([0, 0.2], [0.25, 0.55], [0.4, 0.85], [0.5, 0.4], [0.7, 0.55], [0.85, 0.85], [1, 0.2]);
-const RECOVERY = t([0, 0.2], [0.45, 0.35], [0.55, 0.7], [0.7, 0.8], [0.85, 0.5], [1, 0.2]);
+const PULLER = t([0, 0.25], [0.2, 0.3], [0.3, 0.6], [0.4, 0.95], [0.48, 1], [0.56, 0.75], [0.64, 0.35], [0.75, 0.2], [1, 0.25]);
+const FINISH = t([0, 0.2], [0.35, 0.3], [0.48, 0.65], [0.57, 0.95], [0.64, 0.5], [0.75, 0.25], [1, 0.2]);
+const RECOVERY = t([0, 0.35], [0.1, 0.25], [0.5, 0.25], [0.6, 0.5], [0.7, 0.85], [0.82, 0.8], [0.92, 0.55], [1, 0.35]);
+const BICEPS = t([0, 0.3], [0.25, 0.4], [0.38, 0.7], [0.5, 0.45], [0.6, 0.25], [0.72, 0.5], [0.85, 0.45], [1, 0.3]);
+const ROLL = t([0, 0.8], [0.1, 0.85], [0.25, 0.45], [0.4, 0.3], [0.65, 0.3], [0.85, 0.5], [1, 0.8]); // rolls the left shoulder forward, onto the reach
 const CUFF = t([0, 0.4], [0.5, 0.5], [1, 0.4]);
-const KICK = t([0, 0.55], [0.12, 0.8], [0.25, 0.55], [0.37, 0.8], [0.5, 0.55], [0.62, 0.8], [0.75, 0.55], [0.87, 0.8], [1, 0.55]);
+// The left leg's downbeats, five a cycle; its upbeats, and the right leg's downbeats, fall between them.
+const DOWN: CurvePoint[] = Array.from({ length: 11 }, (_, i) => [i / 10, i % 2 ? 0.45 : 0.85] as CurvePoint);
+const UP = shifted(DOWN, 0.1);
 const BRACE = t([0, 0.35], [0.5, 0.45], [1, 0.35]);
 
 export const freestyle: Exercise = {
@@ -38,10 +43,10 @@ export const freestyle: Exercise = {
   disclaimer:
     "Captured on land, not in water.",
   phases: [
-    { name: "catch", t0: 0, t1: 0.15 },
-    { name: "pull", t0: 0.15, t1: 0.35 },
-    { name: "push", t0: 0.35, t1: 0.5 },
-    { name: "recovery", t0: 0.5, t1: 1 },
+    { name: "left reach, right pull", t0: 0, t1: 0.3 },
+    { name: "left pull", t0: 0.3, t1: 0.55 },
+    { name: "left push", t0: 0.55, t1: 0.65 },
+    { name: "left recovery", t0: 0.65, t1: 1 },
   ],
   muscles: [
     // Back and shoulder
@@ -157,7 +162,7 @@ export const freestyle: Exercise = {
       group: "Arm",
       role: "synergist",
       note: "Bends the elbow into the high-elbow catch, then relaxes.",
-      curve: t([0, 0.55], [0.1, 0.75], [0.25, 0.5], [0.5, 0.25], [0.6, 0.5], [0.75, 0.6], [1, 0.55]), right: shifted(t([0, 0.55], [0.1, 0.75], [0.25, 0.5], [0.5, 0.25], [0.6, 0.5], [0.75, 0.6], [1, 0.55]), 0.5),
+      curve: BICEPS, right: shifted(BICEPS, 0.5),
     },
     {
       id: "forearm-flexors",
@@ -191,7 +196,7 @@ export const freestyle: Exercise = {
       group: "Trunk",
       role: "synergist",
       note: "Drive and control the body roll from one side to the other.",
-      curve: t([0, 0.6], [0.25, 0.4], [0.5, 0.6], [0.75, 0.4], [1, 0.6]),
+      curve: ROLL, right: shifted(ROLL, 0.5),
     },
     {
       id: "internal-obliques",
@@ -199,7 +204,7 @@ export const freestyle: Exercise = {
       group: "Trunk",
       role: "synergist",
       note: "Brace and rotate the trunk with the external obliques, fibres the other way.",
-      curve: t([0, 0.6], [0.25, 0.4], [0.5, 0.6], [0.75, 0.4], [1, 0.6]),
+      curve: shifted(ROLL, 0.5), right: ROLL,
     },
     {
       id: "erector-spinae",
@@ -217,7 +222,7 @@ export const freestyle: Exercise = {
       group: "Kick",
       role: "prime-mover",
       note: "Powers the upbeat of the flutter kick with the hamstrings.",
-      curve: KICK,
+      curve: UP, right: DOWN,
     },
     {
       id: "rectus-femoris",
@@ -225,7 +230,7 @@ export const freestyle: Exercise = {
       group: "Kick",
       role: "prime-mover",
       note: "Flexes the hip for the downbeat, the propulsive half of the kick.",
-      curve: KICK,
+      curve: DOWN, right: UP,
     },
     {
       id: "biceps-femoris",
@@ -233,7 +238,7 @@ export const freestyle: Exercise = {
       group: "Kick",
       role: "synergist",
       note: "Extends the hip on the upbeat and controls the knee.",
-      curve: KICK,
+      curve: UP, right: DOWN,
     },
     {
       id: "gastrocnemius-medial",
